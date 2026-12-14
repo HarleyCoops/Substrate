@@ -5,27 +5,54 @@ import signal
 import subprocess
 import time
 
-def query(cli,prompt,timeout,session=None):
+def query(cli,prompt,timeout,session=None,on_tool=None):
+    """Run one native Hermes turn, retaining only tool metadata and the final response."""
+    import tempfile
+    import threading
     args=[cli,"--format","stream-json","-t","file","-q",prompt]
     if session:
         args+=["--resume",session]
-    with subprocess.Popen(args,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,
-                          stderr=subprocess.PIPE,text=True,start_new_session=True) as proc:
+    result=None
+    tools=[]
+    with tempfile.TemporaryFile(mode="w+",encoding="utf8",errors="replace") as err, \
+         subprocess.Popen(args,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,
+                          stderr=err,text=True,start_new_session=True) as proc:
+        def stop():
+            try:
+                os.killpg(proc.pid,signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        timer=threading.Timer(timeout,stop)
+        timer.start()
         try:
-            stdout,stderr=proc.communicate(timeout=timeout)
-        except BaseException:
-            os.killpg(proc.pid,signal.SIGKILL)
+            for line in proc.stdout:
+                if not line.startswith("{"):
+                    continue
+                event=json.loads(line)
+                kind=event.get("type")
+                if kind in ("tool_use","tool_result"):
+                    item={k:event[k] for k in ("type","name","tool_call_id","is_error","duration_ms") if k in event}
+                    tools.append(item)
+                    if on_tool:
+                        on_tool(item)
+                elif kind=="result":
+                    result=event
             proc.wait()
+            if not timer.is_alive() and proc.returncode:
+                raise TimeoutError(f"Hermes exceeded {timeout}s. No tool calls were replayed.")
+        except BaseException:
+            if proc.poll() is None:
+                stop()
             raise
-    events=[]
-    for line in stdout.splitlines():
-        if line.startswith("{"):
-            events.append(json.loads(line))
-    result=next((e for e in reversed(events) if e.get("type")=="result"),None)
-    if proc.returncode or not result or not result.get("session_id") or result.get("exit_code"):
-        raise RuntimeError(f"Hermes exit {proc.returncode}, events {[e.get('type') for e in events]}, stderr {stderr[-400:]}")
-    result["read_ok"]=any(e.get("type")=="tool_result" and e.get("name")=="read_file"
-                          and not e.get("is_error") for e in events)
+        finally:
+            timer.cancel()
+        if proc.returncode or not result or not result.get("session_id") or result.get("exit_code") or result.get("error"):
+            err.seek(0)
+            detail=(result or {}).get("error") or err.read()[-600:]
+            raise RuntimeError(f"Hermes exit {proc.returncode}: {detail}")
+    result["tools"]=tools
+    result["read_ok"]=any(e["type"]=="tool_result" and e.get("name")=="read_file"
+                          and not e.get("is_error") for e in tools)
     return result
 
 def overnight(station,hours=6,interval=600):
