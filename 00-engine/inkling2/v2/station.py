@@ -109,7 +109,7 @@ class Station:
             self.proc=subprocess.Popen([str(self.binary),"-m",str(self.model),"--host","127.0.0.1",
                 "--port",str(self.port),"-c",str(REQUESTED),"-np","1",
                 "-b","256","-ub","128","--alias","inkling-2-mini","--no-mmproj","--no-webui",
-                "--no-warmup","--jinja","--fit","on","--metrics"],stdout=log,stderr=log,env=env)
+                "--no-warmup","--jinja","--fit","on","--metrics"],stdout=log,stderr=log,env=env,start_new_session=True)
         try:
             for sec in range(600):
                 if self.proc.poll() is not None:

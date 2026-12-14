@@ -39,7 +39,17 @@ class API(BaseHTTPRequestHandler):
         print("request",n,[t["function"]["name"] for t in (req.get("tools") or [])],flush=True)
         github=any(t["function"]["name"]=="github" for t in (req.get("tools") or []))
         desktop=any(t["function"]["name"]=="desktop" for t in (req.get("tools") or []))
-        if "CLI ROUND TRIP" in str(req["messages"]):
+        turns=req["messages"]
+        if "SUBSTRATE RECALL" in str(turns):
+            assert req["model"]=="inkling"
+            assert any(m["role"]=="user" and "CLI ROUND TRIP" in str(m) for m in turns)
+            assert any(m["role"]=="assistant" and "LOCAL_CLI_OK" in str(m) for m in turns)
+            assert any(t["function"]["name"]=="read_file" for t in req.get("tools",[]))
+            actions=["read_file"]
+            if n:
+                assert any(m["role"]=="tool" and "FILE_8127" in str(m) for m in turns)
+                msg["content"]="LOCAL_CLI_OK FILE_8127"
+        elif "CLI ROUND TRIP" in str(req["messages"]):
             assert req["model"]=="inkling"
             actions=[]
             msg["content"]="LOCAL_CLI_OK"
@@ -68,12 +78,14 @@ class API(BaseHTTPRequestHandler):
             actions=[]
         if n<len(actions):
             args={"action":actions[n]}
-            if github:
+            if actions[n]=="read_file":
+                args={"path":"probe.txt"}
+            elif github:
                 args["path"]="docs/ASTRA_PIPELINE.md"
                 args["start"]=max(n,1)
             elif n==2:
                 args["expression"]="list(dict.fromkeys(items))"
-            tool=dict(id=f"call_{n}",type="function",function=dict(name="github" if github else "desktop" if desktop else "workspace",arguments=json.dumps(args)))
+            tool=dict(id=f"call_{n}",type="function",function=dict(name="read_file" if actions[n]=="read_file" else "github" if github else "desktop" if desktop else "workspace",arguments=json.dumps(args)))
             if req.get("stream"):
                 tool["index"]=0
             msg.update(content=None,tool_calls=[tool])
@@ -192,8 +204,14 @@ else:
                 profile=tempfile.mkdtemp(prefix="cli-",dir=os.environ["RUNNER_TEMP"])
                 (cache/"cli-profile").symlink_to(profile,target_is_directory=True)
             cli=install_cli(app)
-            answer=subprocess.check_output([cli,"-Q","-q","CLI ROUND TRIP"],text=True,timeout=90)
-            assert "LOCAL_CLI_OK" in answer,answer
+            assert os.getsid(pid)==pid
+            (cache/"workspace"/"probe.txt").write_text("FILE_8127")
+            from soak import query
+            first=query(cli,"CLI ROUND TRIP",90)
+            assert "LOCAL_CLI_OK" in first["text"]
+            second=query(cli,"SUBSTRATE RECALL. Read probe.txt.",90,first["session_id"])
+            assert "LOCAL_CLI_OK FILE_8127" in second["text"] and second["read_ok"]
+            print("PASS resumed native CLI with real read_file and tool result")
             assert app.proc.pid==pid and app.proc.poll() is None
             print("Verified native Hermes CLI and three tasks on server PID",pid)
         finally:
