@@ -1,4 +1,4 @@
-# Substrate
+![Substrate on Colab. Hermes Agent connects to Inkling 2 Mini on the L4, workspace tools and an optional desktop test.](assets/substrate.svg)
 
 Run an open-weight model and a tool-using agent together on a single Colab GPU. Substrate keeps **Inkling 2 Mini** loaded across tasks. **Hermes Agent** decides when to call a tool and uses the result to plan its next step.
 
@@ -25,16 +25,6 @@ print(answer["answer"])
 Repository tools inspect the public default branch. Use a repo with the relevant files on that branch. A successful read verifies access. Check substantive claims against the cited code.
 
 ## What runs where
-
-```mermaid
-flowchart TD
-    N[Colab notebook] --> H[Hermes task worker]
-    H -->|Loopback chat API| S[Resident llama.cpp server]
-    S --> G[Inkling 2 Mini on the GPU]
-    H --> F[Controlled Python fixture]
-    H --> R[Public GitHub file reads]
-    H --> D[Optional Linux desktop test]
-```
 
 The task worker checks the rendered prompt before each model request. It tracks time, tool use and space for the answer. When a limit approaches it asks for a final response using the evidence collected so far. A hard timeout stops the worker. The model stays resident. Each new task starts with fresh conversation state.
 

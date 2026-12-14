@@ -5,7 +5,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 base="$1"
 shift
 test "$(id -u)" != 0
-export PATH="$base/node/bin:$base/node-tools/node_modules/.bin:$base/station/hermes/.venv/bin:$PATH"
+export PATH="$HOME/.local/bin:$base/node/bin:$base/node-tools/node_modules/.bin:$base/station/hermes/.venv/bin:$PATH"
 if [[ "${1:-}" == build ]]; then
     cd "$base"
     if [[ ! -x node/bin/node ]] && [[ "$(node -v 2>/dev/null || true)" != v26.12.1 ]]; then
@@ -13,6 +13,9 @@ if [[ "${1:-}" == build ]]; then
         echo "6170b2d474e1c626f43cff3adc118df9fe3b573258a4fc3d850c8dbc6b079bbd  node.tar.xz" | sha256sum -c -
         mkdir -p node
         tar -xf node.tar.xz -C node --strip-components=1
+    fi
+    if ! command -v uv >/dev/null; then
+        python3 -m pip install --user uv
     fi
     bash "$here/install.sh" "$base/station"
     cd "$base/station/hermes"
@@ -40,14 +43,14 @@ for i in {1..36}; do
     sleep 4
     scrot -o "$base/start.png"
     words="$(tesseract "$base/start.png" stdout 2>/dev/null)"
-    if [[ -n "$words" ]] && ! grep -Eiq 'Loading the desktop|opens here as soon' <<<"$words"; then break; fi
+    if grep -Eiq 'New ?chat|Set up your agent|Hermes Market' <<<"$words"; then break; fi
 done
 if [[ -n "${GITHUB_ACTIONS:-}" ]]; then tail -30 "$base/desktop.log"; fi
 sleep 3
 xdotool search --onlyvisible --name '[Hh]ermes' getwindowname
 cd "$base"
 if [[ $# == 0 ]]; then
-    python "$here/desktop_probe.py"
+    python "$here/smoke.py" --desktop-test
 else
     timeout 180 python -u "$here/hermes_task.py" "$1" "$2" "$3" --desktop --ask "Inspect Hermes and open Settings. Report what changed." --max-iterations 4 --max-tokens 1024 --time-budget-seconds 180
 fi

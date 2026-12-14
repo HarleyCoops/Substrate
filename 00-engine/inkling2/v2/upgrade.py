@@ -8,7 +8,7 @@ def upgrade(active):
     from station import Station
     active.status()
     active.__class__=Station
-    print("GitHub read tools ready. Same server PID",active.proc.pid)
+    print("GitHub read tools and dynamic budgets ready. Same server PID",active.proc.pid)
     return active
 
 if __name__=="__main__":

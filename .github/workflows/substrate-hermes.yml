@@ -16,6 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python -m compileall -q .
+      - run: python -m unittest -v test_limits
       - run: bash install.sh "$RUNNER_TEMP/substrate"
       - run: '"$RUNNER_TEMP/substrate/hermes/.venv/bin/python" smoke.py'
   linux-desktop:

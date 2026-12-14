@@ -38,7 +38,10 @@ class API(BaseHTTPRequestHandler):
         reason="stop"
         print("request",n,[t["function"]["name"] for t in (req.get("tools") or [])],flush=True)
         github=any(t["function"]["name"]=="github" for t in (req.get("tools") or []))
-        if github:
+        desktop=any(t["function"]["name"]=="desktop" for t in (req.get("tools") or []))
+        if desktop:
+            actions=["inspect","settings"]
+        elif github:
             assert (req.get("max_tokens") or req.get("max_completion_tokens"))==8192
             actions=["list"]+["read"]*16
             if n==2:
@@ -55,7 +58,7 @@ class API(BaseHTTPRequestHandler):
                 args["start"]=max(n,1)
             elif n==2:
                 args["expression"]="list(dict.fromkeys(items))"
-            tool=dict(id=f"call_{n}",type="function",function=dict(name="github" if github else "workspace",arguments=json.dumps(args)))
+            tool=dict(id=f"call_{n}",type="function",function=dict(name="github" if github else "desktop" if desktop else "workspace",arguments=json.dumps(args)))
             if req.get("stream"):
                 tool["index"]=0
             msg.update(content=None,tool_calls=[tool])
@@ -75,7 +78,16 @@ class API(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(wire.encode())
 
-if "--port" in sys.argv:
+if "--desktop-test" in sys.argv:
+    ctx=65536
+    with ThreadingHTTPServer(("127.0.0.1",0),API) as api:
+        threading.Thread(target=api.serve_forever,daemon=True).start()
+        subprocess.run([sys.executable,Path(__file__).with_name("hermes_task.py"),
+                        str(api.server_port),"inkling",Path.cwd()/"ui-report",
+                        "--desktop","--ask","Inspect the screen and open Settings.",
+                        "--max-iterations","4","--max-tokens","1024"],check=True,timeout=90)
+        api.shutdown()
+elif "--port" in sys.argv:
     ctx=int(sys.argv[sys.argv.index("-c")+1])
     assert ctx==65536 and sys.argv[sys.argv.index("-np")+1]=="1"
     with ThreadingHTTPServer(("127.0.0.1",int(sys.argv[sys.argv.index("--port")+1])),API) as api:

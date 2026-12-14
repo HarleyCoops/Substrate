@@ -27,7 +27,7 @@ In the Colab terminal run `git -C /content/substrate-agent pull --ff-only origin
 %run -i /content/substrate-agent/00-engine/inkling2/v2/resume.py
 ```
 
-Only the owned model process is restarted. This reuses the installed Hermes environment, selected binary and downloaded model. V2 requests one 65,536-token slot and checks the effective window in /props against Hermes's 64,000 minimum. The request budget reserves 1,024 tokens for output. V1 stays at 4,096. Larger caches can affect GPU placement. Inspect the printed offload and context before comparing performance.
+Only the owned model process is restarted. This reuses the installed Hermes environment, selected binary and downloaded model. V2 requests one 65,536-token slot and checks the effective window in /props against Hermes's 64,000 minimum. Each request reserves up to 4,096 output tokens by default. V1 stays at 4,096. Larger caches can affect GPU placement. Inspect the printed offload and context before comparing performance.
 
 ## Upgrade a running V1 notebook
 
@@ -55,8 +55,24 @@ If the initial task failed after startup, the station is still available. Use `p
 
 The L4 runtime runs both processes. The notebook starts the selected llama.cpp executable on loopback. The Linux CPU runs [Hermes](https://github.com/NousResearch/hermes-agent/tree/08b86d163caedc53e3ac051a9b493c5ea152260b) in a separate Python 3.14 environment. GPU placement depends on the actual server offload line. A stable server PID across requests indicates weight reuse. A dispatch marker confirms the custom kernel path was selected during that server session. No speed claim follows from either observation.
 
-Ordinary questions without a selected repository have no tools. Tasks have no cross-turn memory. The proof mode has a single workspace function for a fixed Python file with an explicitly supplied correction. Only two approved source strings can be tested. The agent must read, reproduce failure, patch and retest. This is a tool integration check. No arbitrary shell, external model fallback, Drive mount, Desktop connection or automatic restoration. The network guard limits Python connections in the agent process and is not an OS sandbox.
+Ordinary questions without a selected repository have no tools. Tasks have no cross-turn memory. The proof mode has a single workspace function for a fixed Python file with an explicitly supplied correction. Only two approved source strings can be tested. The agent must read, reproduce failure, patch and retest. This is a tool integration check. No arbitrary shell, external model fallback, Drive mount or automatic restoration. The network guard limits Python connections in the agent process and is not an OS sandbox.
 
 Run `bash install.sh /tmp/substrate` then `/tmp/substrate/hermes/.venv/bin/python smoke.py` from this directory to exercise real Hermes against a scripted local endpoint and fetch live public Math-To-Manim documentation. The smoke test cannot verify Mini tool calling. For a live pass require the printed tool trace and passing result on a GPU. If template handling fails, keep the error and use question mode to test ordinary chat independently.
 
 The notebook prints elapsed task time, tool outcomes and server identity. A status sample taken between generations can show zero GPU utilization. Per-task JSON, profile data and server logs stay under /content/substrate-v2. They can contain sensitive data. Only export reviewed results.
+
+## Task budgets
+
+`station.task(question, repo="owner/project", max_iterations=32, time_budget_seconds=900, max_tokens=4096)` shows defaults. Requests include continuations. Each task logs the rendered input count, output reservation, remaining context and time to `budget.jsonl`. The final request, a low time reserve, at most 10% context left after output reservation, or twice the request count in tool calls triggers a wrap-up without tools. Large tool results can be shortened and counted again. Timeout can interrupt a generation before it produces an answer.
+
+## Optional Linux desktop probe
+
+In an existing V2 notebook, run the upgrade cell above, then run this cell.
+
+```python
+%run -i /content/substrate-agent/00-engine/inkling2/v2/colab_desktop.py
+```
+
+This installs X11 utilities and builds Hermes Desktop under a dedicated Linux account in the current Colab VM. It launches a temporary virtual display, with no public tunnel. The existing Mini server drives a separate Hermes worker with only two permitted actions. Inspect the window and open Settings. Review both screenshots and `desktop_report["actions"]`. The check compares OCR text and looks for Settings. A loading screen, onboarding or blocked Chromium sandbox can prevent verification. Desktop closes after the check. The installation lasts until the VM is deleted. This does not configure Desktop's built-in chat provider.
+
+The Ubuntu CI probe runs Hermes with scripted model responses against the Linux app. Only a successful live Colab run demonstrates Mini selecting them.

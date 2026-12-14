@@ -37,7 +37,9 @@ class Desktop:
         if len(self.events)!=2:
             return False
         before,after=[e["result"].lower() for e in self.events]
-        return bool(before.strip()) and "settings" in after and before!=after
+        markers=("search settings","how hermes works for you","choose the main model")
+        return bool(before.strip()) and "settings" in after and any(
+            marker in after and marker not in before for marker in markers)
 
 if __name__=="__main__":
     probe=Desktop(Path.cwd())
