@@ -76,3 +76,23 @@ In an existing V2 notebook, run the upgrade cell above, then run this cell.
 This installs X11 utilities and builds Hermes Desktop under a dedicated Linux account in the current Colab VM. It launches a temporary virtual display, with no public tunnel. The existing Mini server drives a separate Hermes worker with only two permitted actions. Inspect the window and open Settings. Review both screenshots and `desktop_report["actions"]`. The check compares OCR text and looks for Settings. A loading screen, onboarding or blocked Chromium sandbox can prevent verification. Desktop closes after the check. The installation lasts until the VM is deleted. This does not configure Desktop's built-in chat provider.
 
 The Ubuntu CI probe runs Hermes with scripted model responses against the Linux app. Only a successful live Colab run demonstrates Mini selecting them.
+
+## Use Inkling as Desktop's chat provider
+
+Run this in the notebook where the V2 station is already running. Finish any previous probe first. For a fresh Agent notebook, use the optional native chat cell instead.
+
+```python
+import subprocess
+subprocess.run(["git","-C","/content/substrate-agent","pull","--ff-only","origin","colab/hermes-v2"],check=True)
+%run -i /content/substrate-agent/00-engine/inkling2/v2/connect.py
+```
+
+The launcher reuses the desktop build or installs it on first use. It validates the model listing and context, then sets the custom chat completions provider in `/var/lib/substrateui/inkling-profile/config.yaml` to the station's current loopback URL. A local placeholder key satisfies the client. It sends a fresh numeric challenge through the Electron composer and checks the rendered response and new server timing lines. Leave the station idle during this check.
+
+```python
+desktop.send("Explain how a KV cache works in two sentences.")
+```
+
+The first image shows the window after submission. Run `desktop.screen()` to refresh while the model answers. Call `desktop.close()` to end the UI session and leave the model running. Reconnect after changing servers. The notebook sends text and displays screenshots over local pipes. There is no public remote desktop or browser URL.
+
+Desktop uses its own Hermes agent with a 32-turn setting. The station worker's tool allowlist, per-request budget log and timeout do not apply to native chat. Use trusted input. The Linux user has access to its own profile, the network and files readable by that account. Screenshots and history may include private messages. Clear notebook outputs before sharing. The profile disappears when Colab deletes the VM.

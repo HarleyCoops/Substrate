@@ -39,7 +39,18 @@ class API(BaseHTTPRequestHandler):
         print("request",n,[t["function"]["name"] for t in (req.get("tools") or [])],flush=True)
         github=any(t["function"]["name"]=="github" for t in (req.get("tools") or []))
         desktop=any(t["function"]["name"]=="desktop" for t in (req.get("tools") or []))
-        if desktop:
+        if getattr(self.server,"native",False):
+            assert req["model"]=="inkling"
+            import re
+            match=re.search(r"then the number ([0-9]{6})",str(req["messages"]))
+            if "FOLLOWUP CHECK" in str(req["messages"]):
+                self.server.saw_followup=True
+            if "SUBSTRATE CHECK" in str(req["messages"]):
+                self.server.saw_chat=True
+                print("Received Desktop request for inkling",flush=True)
+            actions=[]
+            msg["content"]="SUBSTRATE ONLINE "+match[1] if match else "SUBSTRATE ONLINE"
+        elif desktop:
             actions=["inspect","settings"]
         elif github:
             assert (req.get("max_tokens") or req.get("max_completion_tokens"))==8192
@@ -78,7 +89,32 @@ class API(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(wire.encode())
 
-if "--desktop-test" in sys.argv:
+if "--native" in sys.argv:
+    ctx=65536
+    with ThreadingHTTPServer(("127.0.0.1",0),API) as api:
+        api.native=True
+        api.saw_chat=False
+        api.saw_followup=False
+        threading.Thread(target=api.serve_forever,daemon=True).start()
+        with tempfile.TemporaryDirectory() as d:
+            with subprocess.Popen(["bash","desktop.sh",sys.argv[-1],"chat",str(api.server_port),"inkling",d,"live"],
+                                  stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True) as child:
+                frames=0
+                for line in child.stdout:
+                    if not line.startswith("SUBSTRATE_SCREEN "):
+                        print(line,end="",flush=True)
+                        continue
+                    frames+=1
+                    if frames==1:
+                        assert api.saw_chat
+                        child.stdin.write(json.dumps({"message":"FOLLOWUP CHECK. Reply Complete."})+"\n")
+                        child.stdin.flush()
+                    elif frames==2:
+                        child.stdin.close()
+                assert child.wait()==0 and frames==2 and api.saw_followup
+                print("Verified native chat and follow-up")
+        api.shutdown()
+elif "--desktop-test" in sys.argv:
     ctx=65536
     with ThreadingHTTPServer(("127.0.0.1",0),API) as api:
         threading.Thread(target=api.serve_forever,daemon=True).start()
