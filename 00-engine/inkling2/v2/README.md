@@ -113,3 +113,16 @@ desktop.send("Explain how a KV cache works in two sentences.")
 The first image shows the window after submission. Run `desktop.screen()` to refresh while the model answers. Call `desktop.close()` to end the UI session and leave the model running. Reconnect after changing servers. The notebook sends text and displays screenshots over local pipes. There is no public remote desktop or browser URL.
 
 Desktop uses its own Hermes agent with a 32-turn setting. The station worker's tool allowlist, per-request budget log and timeout do not apply to native chat. Use trusted input. The Linux user has access to its own profile, the network and files readable by that account. Screenshots and history may include private messages. Clear notebook outputs before sharing. The profile disappears when Colab deletes the VM.
+
+## Overnight check for a running station
+
+Keep the station idle during this check. Each cycle starts a new native Hermes CLI conversation, resumes its session ID and requests a real file read. Two fresh random strings test both recall and tool output. The CLI file toolset also allows edits. Use a disposable runtime without mounted storage or secrets. This does not exercise a continuously open interactive terminal.
+
+```python
+from soak import overnight
+report = overnight(station, hours=6, interval=600)
+```
+
+The loop stops at the deadline, after two consecutive failures or when the server exits. It never starts a replacement GPU or reconnects a disconnected Colab VM. It leaves the station and runtime running. GPU billing can continue until disconnection. Logs in the session directory contain outcomes and timings. Hermes separately stores chat history in the CLI profile. Save the JSONL report before deleting the VM.
+
+New station launches use a separate process session to isolate the model from signals sent to the notebook process group. This change does not explain a previous clean shutdown on its own.
