@@ -10,7 +10,7 @@ import time
 from urllib.request import urlopen
 from urllib.error import URLError
 
-from substrate_limits import REQUESTED, validate_context
+from substrate_limits import REQUESTED, validate_context, ITERATIONS, SECONDS, validate_run
 
 HERE=Path(__file__).resolve().parent
 BASE=HERE.parent
@@ -23,13 +23,20 @@ def run(*cmd,cwd=HERE,env=None,timeout=None):
     cmd=list(map(str,cmd))
     with subprocess.Popen(cmd,cwd=cwd,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
                           text=True,errors="replace",bufsize=1) as p:
-        timer=threading.Timer(timeout,p.kill) if timeout else None
+        expired=threading.Event()
+        def stop_worker():
+            expired.set()
+            p.kill()
+        timer=threading.Timer(timeout,stop_worker) if timeout else None
         if timer:
             timer.start()
         try:
             for line in p.stdout:
                 print(line,end="",flush=True)
-            if p.wait():
+            p.wait()
+            if expired.is_set():
+                raise TimeoutError(f"Task reached {timeout}s. Model server remains loaded. See budget.jsonl in the task folder.")
+            if p.returncode:
                 raise RuntimeError(f"{cmd[0]} exited {p.returncode}. See output above.")
         except BaseException:
             if p.poll() is None:
@@ -133,7 +140,9 @@ class Station:
                 print(line)
         print(snapshot())
 
-    def task(self,question=None,*,repo=None,max_tokens=4096):
+    def task(self,question=None,*,repo=None,max_tokens=4096,
+             max_iterations=ITERATIONS,time_budget_seconds=SECONDS):
+        validate_run(max_iterations,time_budget_seconds)
         import re
         from substrate_limits import check_budget
         if repo is None and question and re.search(r"\bmath[- _]+to[- _]+manim\b",question,re.I):
@@ -149,7 +158,8 @@ class Station:
         task=Path(tempfile.mkdtemp(prefix="task-",dir=self.root))
         py=self.cache/"hermes/.venv/bin/python"
         args=[] if question is None else ["--ask",question]
-        args+=["--max-tokens",str(max_tokens)]
+        args+=["--max-tokens",str(max_tokens),"--max-iterations",str(max_iterations),
+               "--time-budget-seconds",str(time_budget_seconds)]
         if repo:
             args+=["--repo",repo]
         env={k:os.environ[k] for k in ("PATH","LANG","LC_ALL","LD_LIBRARY_PATH") if k in os.environ}
@@ -157,7 +167,7 @@ class Station:
         print("Task folder",task,flush=True)
         start=time.monotonic()
         try:
-            run(py,HERE/"hermes_task.py",self.port,self.model_id,task,*args,cwd=task,env=env,timeout=540)
+            run(py,HERE/"hermes_task.py",self.port,self.model_id,task,*args,cwd=task,env=env,timeout=time_budget_seconds)
         except BaseException:
             print(self.log.read_text(errors="replace")[-1600:])
             raise

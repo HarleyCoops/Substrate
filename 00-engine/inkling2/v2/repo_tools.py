@@ -27,7 +27,8 @@ def command(*args):
     return p.stdout
 
 class Repository:
-    def __init__(self,root,name):
+    def __init__(self,root,name,tool_limit=64):
+        self.tool_limit=tool_limit
         self.name=validate_repo(name)
         self.events=[]
         self.seen=set()
@@ -66,7 +67,7 @@ class Repository:
         return self.cache[path]
 
     def invoke(self,ident,name,args):
-        if not ident or ident in self.seen or name!="github" or len(self.seen)>=16:
+        if not ident or ident in self.seen or name!="github" or len(self.seen)>=self.tool_limit:
             raise ValueError("Invalid, duplicate or excessive GitHub call")
         self.seen.add(ident)
         if not isinstance(args,dict) or set(args)-{"action","path","start"}:

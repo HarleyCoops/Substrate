@@ -64,15 +64,22 @@ class Workspace:
         return "PASS 3/3"
 
 def main():
+    start=time.monotonic()
     p = argparse.ArgumentParser()
     p.add_argument("port",type=int)
     p.add_argument("model")
     p.add_argument("root",type=Path)
-    from substrate_limits import OUTPUT, check_budget, validate_context
+    from substrate_limits import OUTPUT, check_budget, validate_context, ITERATIONS, SECONDS, validate_run, plan_request
     p.add_argument("--ask")
     p.add_argument("--repo")
     p.add_argument("--max-tokens",type=int,default=OUTPUT)
+    p.add_argument("--max-iterations",type=int,default=ITERATIONS)
+    p.add_argument("--time-budget-seconds",type=int,default=SECONDS)
     args = p.parse_args()
+    validate_run(args.max_iterations,args.time_budget_seconds)
+    tool_limit=2*args.max_iterations
+    deadline=start+args.time_budget_seconds
+    monitor=[]
     root = args.root.resolve()
     root.mkdir(exist_ok=True,parents=True)
     os.environ["HERMES_HOME"] = str(root/"profile")
@@ -94,18 +101,31 @@ def main():
         if request.url.path.endswith("/chat/completions"):
             endpoint=f"http://127.0.0.1:{args.port}/v1/chat/completions/input_tokens"
             data=json.loads(request.read())
-            with urlopen(Request(endpoint,data=json.dumps(data).encode(),
-                         headers={"Content-Type":"application/json"}),timeout=30) as r:
-                count=int(json.load(r)["input_tokens"])
-            reserve=data.get("max_completion_tokens") or data.get("max_tokens") or args.max_tokens
-            print("Context",count,"of",context,"tokens, reserving",reserve,"for output",flush=True)
-            check_budget(count,context,reserve)
+            def count_tokens(body):
+                with urlopen(Request(endpoint,data=json.dumps(body).encode(),
+                             headers={"Content-Type":"application/json"}),timeout=30) as r:
+                    return json.load(r)["input_tokens"]
+            entry=plan_request(data,count_tokens,context=context,output=args.max_tokens,
+                               step=len(monitor)+1,iterations=args.max_iterations,
+                               remaining=deadline-time.monotonic(),seconds=args.time_budget_seconds,
+                               tool_count=len(space.events),tool_limit=tool_limit)
+            monitor.append(entry)
+            with (root/"budget.jsonl").open("a") as log:
+                print(json.dumps(entry),file=log)
+            print(f"Request {len(monitor)}/{args.max_iterations} | context {entry['input_tokens']}/{context} "
+                  f"| output {entry['output_reserve']} | free {entry['free_tokens']} "
+                  f"| {entry['remaining_seconds']:.0f}s remaining | {entry['final_reason'] or 'running'}",
+                  flush=True)
+            headers=dict(request.headers)
+            headers.pop("content-length",None)
+            request=httpx.Request(request.method,request.url,headers=headers,json=data,
+                                  extensions=request.extensions)
         return original_send(client,request,**kwargs)
     httpx.Client.send=checked_send
     schemas=[]
     if args.repo:
         from repo_tools import Repository, SCHEMA as GITHUB
-        space=Repository(root,args.repo)
+        space=Repository(root,args.repo,tool_limit)
         schemas=[GITHUB]
     else:
         space=Workspace(root)
@@ -124,16 +144,19 @@ def main():
                     "Use one action per turn, in order read, test, patch, test when fixing the fixture and give a concise final answer. Never invent test results.")
         def _execute_tool_calls(self,assistant_message,messages,effective_task_id,api_call_count=0):
             for call in assistant_message.tool_calls:
+                if time.monotonic()>=deadline or (monitor and monitor[-1]["final_reason"]):
+                    raise TimeoutError("Tool phase has ended")
+                if len(space.events)>=tool_limit:
+                    raise RuntimeError("Tool budget exhausted")
                 if not schemas:
                     raise ValueError("No tools in question mode")
                 result = space.invoke(call.id,call.function.name,json.loads(call.function.arguments))
                 messages.append({"role":"tool","tool_call_id":call.id,"content":result})
-    start=time.monotonic()
     agent = MiniAgent(model=args.model,provider="custom",api_mode="chat_completions",
                       base_url=f"http://127.0.0.1:{args.port}/v1",api_key="local-only",
-                      enabled_toolsets=[],max_iterations=12,max_tokens=args.max_tokens,quiet_mode=True,
+                      enabled_toolsets=[],max_iterations=args.max_iterations,max_tokens=args.max_tokens,quiet_mode=True,
                       skip_context_files=True,skip_memory=True,skip_background_review=True,
-                      run_budget_seconds=480,cwd=str(root))
+                      run_budget_seconds=max(1,deadline-time.monotonic()),cwd=str(root))
     agent.tools = [{"type":"function","function":schema} for schema in schemas]
     agent.valid_tool_names = {t["function"]["name"] for t in agent.tools}
     result=agent.run_conversation(args.ask if args.ask is not None else TASK)
@@ -147,7 +170,8 @@ def main():
     elif args.ask is None:
         ok=ok and steps[:2]==["read","test"] and "patch" in steps and steps[-1]=="test" and space.test()=="PASS 3/3" and space.events[1]["result"].startswith("FAIL")
     report=dict(model=args.model,repo=args.repo,commit=getattr(space,"sha",None),max_tokens=args.max_tokens,elapsed_seconds=round(time.monotonic()-start,2),
-                actions=space.events,answer=answer,passed=ok)
+                max_iterations=args.max_iterations,time_budget_seconds=args.time_budget_seconds,
+                requests=monitor,actions=space.events,answer=answer,passed=ok)
     (root/"result.json").write_text(json.dumps(report,indent=2))
     print("Hermes",answer or result.get("error") or "No final answer",flush=True)
     if not ok:

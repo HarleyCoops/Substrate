@@ -27,7 +27,8 @@ class API(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type","application/json")
             self.end_headers()
-            self.wfile.write(b'{"input_tokens":250}')
+            count=54000 if sum(m["role"]=="tool" for m in req["messages"])>=17 else 250
+            self.wfile.write(json.dumps(dict(input_tokens=count)).encode())
             return
         if not self.path.endswith("/chat/completions"):
             return self.send_error(404)
@@ -39,19 +40,20 @@ class API(BaseHTTPRequestHandler):
         github=any(t["function"]["name"]=="github" for t in (req.get("tools") or []))
         if github:
             assert (req.get("max_tokens") or req.get("max_completion_tokens"))==8192
-            actions=["list","read"]
+            actions=["list"]+["read"]*16
             if n==2:
                 assert any("Astra-native animation pipeline" in str(m["content"]) for m in req["messages"] if m["role"]=="tool")
         elif req.get("tools"):
             assert [t["function"]["name"] for t in req["tools"]]==["workspace"]
         else:
-            assert "Reply Complete" in str(req["messages"])
+            assert n==17 or "Reply Complete" in str(req["messages"])
             actions=[]
         if n<len(actions):
             args={"action":actions[n]}
             if github:
                 args["path"]="docs/ASTRA_PIPELINE.md"
-            if n==2:
+                args["start"]=max(n,1)
+            elif n==2:
                 args["expression"]="list(dict.fromkeys(items))"
             tool=dict(id=f"call_{n}",type="function",function=dict(name="github" if github else "workspace",arguments=json.dumps(args)))
             if req.get("stream"):
@@ -127,6 +129,9 @@ else:
             app=upgrade.upgrade(app)
             report=app.task("Read Math-To-Manim pipeline documentation",max_tokens=8192)
             assert report["passed"] and report["commit"] and report["actions"][-1]["ok"]
+            assert len(report["actions"])==17 and len(report["requests"])==18
+            assert report["requests"][-1]["final_reason"]=="context reserve"
+            assert report["max_iterations"]==32 and report["time_budget_seconds"]==900
             assert app.proc.pid==pid and app.proc.poll() is None
             print("Verified three tasks on server PID",pid)
         finally:
