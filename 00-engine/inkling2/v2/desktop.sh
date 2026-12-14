@@ -35,7 +35,7 @@ if [[ "${1:-}" == chat ]]; then
     export HERMES_HOME="$base/inkling-profile"
     export OPENAI_BASE_URL="http://127.0.0.1:$2/v1" OPENAI_API_KEY=local-only
     trap 'kill "$wpid" 2>/dev/null || true' EXIT
-    python "$here/provider.py" "$2" "$3"
+    "$base/station/hermes/.venv/bin/python" "$here/provider.py" "$2" "$3"
     if [[ "${5:-}" == live ]]; then
         node "$here/desktop_chat.cjs" "$4" live
     else
