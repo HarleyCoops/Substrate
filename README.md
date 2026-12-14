@@ -1,6 +1,6 @@
 # Substrate
 
-![Substrate runs Inkling 2 Mini with Hermes on one Colab L4. Six initial layers, three passes through twelve shared layers and six final layers give 48 visits per token.](assets/substrate-social.png)
+![Substrate — From handwritten assembly to autonomous agents. Inkling’s three-pass schedule and SiTU equation alongside x86-64 and NVIDIA PTX instructions, followed by the Hermes repair trace.](assets/substrate-social.png)
 
 **[Run Substrate in Google Colab →](https://colab.research.google.com/github/HarleyCoops/Substrate/blob/main/00-engine/inkling2/v2/Agent.ipynb)** · [Setup guide](#run-it-in-colab) · [x86-64 assembly](00-engine/inkling2/mini.S) · [CUDA and PTX](00-engine/inkling2/mini_situ.cuh)
 
