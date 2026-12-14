@@ -2,6 +2,16 @@
 
 [Open Agent.ipynb for a fresh GPU runtime](https://colab.research.google.com/github/HarleyCoops/Substrate/blob/colab/hermes-v2/00-engine/inkling2/v2/Agent.ipynb)
 
+## Upgrade an existing 4,096-token V2 server
+
+In the Colab terminal run `git -C /content/substrate-agent pull --ff-only origin colab/hermes-v2`. Then run this in the original notebook with its existing station variable.
+
+```python
+%run -i /content/substrate-agent/00-engine/inkling2/v2/resume.py
+```
+
+Only the owned model process is restarted. This reuses the installed Hermes environment, selected binary and downloaded model. V2 requests one 65,536-token slot and checks the effective window in /props against Hermes's 64,000 minimum. The request budget reserves 1,024 tokens for output. V1 stays at 4,096. Larger caches can affect GPU placement. Inspect the printed offload and context before comparing performance.
+
 ## Upgrade a running V1 notebook
 
 After V1 selects an engine, run this once in a new cell in **that same notebook**. It reads the verified engine and model variables and the binaries in the current working directory. It leaves the benchmark and existing V1 logs alone.

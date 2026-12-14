@@ -83,6 +83,9 @@ def main():
     # Reject oversized chat requests before the model silently truncates them.
     import httpx
     from urllib.request import Request,urlopen
+    from substrate_limits import OUTPUT, check_budget, validate_context
+    with urlopen(f"http://127.0.0.1:{args.port}/props",timeout=10) as response:
+        context=validate_context(json.load(response))
     original_send=httpx.Client.send
     def checked_send(client,request,**kwargs):
         if request.url.path.endswith("/chat/completions"):
@@ -91,9 +94,8 @@ def main():
             with urlopen(Request(endpoint,data=json.dumps(data).encode(),
                          headers={"Content-Type":"application/json"}),timeout=30) as r:
                 count=int(json.load(r)["input_tokens"])
-            print("Context",count,"of 4096 input tokens, reserving 1024 for output",flush=True)
-            if count>3072:
-                raise ValueError("Context budget exceeded. Start a shorter task.")
+            print("Context",count,"of",context,"tokens, reserving",OUTPUT,"for output",flush=True)
+            check_budget(count,context)
         return original_send(client,request,**kwargs)
     httpx.Client.send=checked_send
     space = Workspace(root)
@@ -110,7 +112,7 @@ def main():
     start=time.monotonic()
     agent = MiniAgent(model=args.model,provider="custom",api_mode="chat_completions",
                       base_url=f"http://127.0.0.1:{args.port}/v1",api_key="local-only",
-                      enabled_toolsets=[],max_iterations=8,max_tokens=1024,quiet_mode=True,
+                      enabled_toolsets=[],max_iterations=8,max_tokens=OUTPUT,quiet_mode=True,
                       skip_context_files=True,skip_memory=True,skip_background_review=True,
                       run_budget_seconds=480,cwd=str(root))
     agent.tools = [] if args.ask is not None else [{"type":"function","function":SCHEMA}]

@@ -10,6 +10,8 @@ import time
 from urllib.request import urlopen
 from urllib.error import URLError
 
+from substrate_limits import REQUESTED, validate_context
+
 HERE=Path(__file__).resolve().parent
 BASE=HERE.parent
 CACHE=Path("/content/substrate-v2")
@@ -98,7 +100,8 @@ class Station:
         env.pop("MINI_STOCK_SITU",None)
         with self.log.open("w") as log:
             self.proc=subprocess.Popen([str(self.binary),"-m",str(self.model),"--host","127.0.0.1",
-                "--port",str(self.port),"-c","4096","-np","1","--no-mmproj","--no-webui",
+                "--port",str(self.port),"-c",str(REQUESTED),"-np","1",
+                "-b","256","-ub","128","--alias","inkling-2-mini","--no-mmproj","--no-webui",
                 "--no-warmup","--jinja","--fit","on","--metrics"],stdout=log,stderr=log,env=env)
         try:
             for sec in range(600):
@@ -106,6 +109,7 @@ class Station:
                     raise RuntimeError("Model server exited")
                 try:
                     if self.get("health").get("status")=="ok":
+                        self.context=validate_context(self.get("props"))
                         self.model_id=self.get("v1/models")["data"][0]["id"]
                         return self.status()
                 except (URLError,TimeoutError):
@@ -122,7 +126,8 @@ class Station:
     def status(self):
         if not self.proc or self.proc.poll() is not None:
             raise RuntimeError("Server offline. Start the station again.")
-        print("Engine",self.binary.name,"PID",self.proc.pid,"port",self.port,"model",self.model_id)
+        self.context=validate_context(self.get("props"))
+        print("Engine",self.binary.name,"PID",self.proc.pid,"port",self.port,"model",self.model_id,"context",self.context)
         for line in self.log.read_text(errors="replace").splitlines():
             if "offloaded " in line or "MINI_DISPATCH" in line:
                 print(line)

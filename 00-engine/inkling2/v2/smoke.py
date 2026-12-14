@@ -15,7 +15,11 @@ class API(BaseHTTPRequestHandler):
         if self.path=="/health":
             self.wfile.write(b'{"status":"ok"}')
             return
-        self.wfile.write(b'{"data":[{"id":"inkling","object":"model"}]}')
+        if self.path in ("/props","/v1/props"):
+            meta={"default_generation_settings":{"n_ctx":ctx}}
+        else:
+            meta={"data":[{"id":"inkling","object":"model","meta":{"n_ctx":ctx}}]}
+        self.wfile.write(json.dumps(meta).encode())
 
     def do_POST(self):
         req=json.loads(self.rfile.read(int(self.headers["Content-Length"])))
@@ -62,10 +66,28 @@ class API(BaseHTTPRequestHandler):
         self.wfile.write(wire.encode())
 
 if "--port" in sys.argv:
+    ctx=int(sys.argv[sys.argv.index("-c")+1])
+    assert ctx==65536 and sys.argv[sys.argv.index("-np")+1]=="1"
     with ThreadingHTTPServer(("127.0.0.1",int(sys.argv[sys.argv.index("--port")+1])),API) as api:
         api.serve_forever()
 else:
     import station
+    from substrate_limits import check_budget,validate_context
+    for size in [None,4096,63999]:
+        try:
+            validate_context({"default_generation_settings":{"n_ctx":size}})
+        except RuntimeError:
+            pass
+        else:
+            raise AssertionError(size)
+    check_budget(64512,65536)
+    try:
+        check_budget(64513,65536)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("oversized prompt")
+    print("4096-token regression and output reserve passed")
     station.snapshot=lambda: "Simulated CPU endpoint"
     with tempfile.TemporaryDirectory() as d:
         root=Path(d)
@@ -80,6 +102,11 @@ else:
         app=station.Station(binary,weights,cache)
         try:
             app.start()
+            import resume
+            old=app
+            app=resume.restart(old)
+            assert old.proc.poll() is not None
+            assert app.context==65536
             pid=app.proc.pid
             assert app.task()["passed"]
             assert app.task("Reply Complete")["answer"]=="Complete"
