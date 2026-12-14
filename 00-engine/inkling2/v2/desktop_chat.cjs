@@ -4,6 +4,30 @@ const local=createRequire(process.cwd()+'/package.json')
 const {_electron}=local('@playwright/test')
 const fs=require('node:fs')
 const folder=process.argv[2]
+const live=process.argv[3]==='live'
+const nonce=require('node:crypto').randomInt(100000,1000000)
+async function screen(page){
+  const png=await page.screenshot()
+  console.log('SUBSTRATE_SCREEN '+png.toString('base64'))
+}
+async function interact(page,editor){
+  const lines=require('node:readline').createInterface({input:process.stdin,terminal:false})
+  await screen(page)
+  for await(const line of lines){
+    const {message}=JSON.parse(line)
+    if(message){
+      if((await editor.evaluate(el=>el.value || el.innerText || '')).trim()){
+        console.log('Composer contains unsent text. Wait for the current turn.')
+      }else{
+        await editor.click({timeout:5000})
+        await page.keyboard.insertText(message)
+        await page.keyboard.press('Enter')
+        await sleep(2500)
+      }
+    }
+    await screen(page)
+  }
+}
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 async function run(){
   const app=await _electron.launch({executablePath:local('electron'),args:['.','--disable-gpu'],
@@ -25,18 +49,20 @@ async function run(){
     if(!editor) throw Error('Desktop chat composer missing')
     await sleep(2500)
     await page.screenshot({path:folder+'/before.png'})
-    const prompt=fs.readFileSync(folder+'/prompt.txt','utf8')
+    const expected=live?'SUBSTRATE ONLINE '+nonce:'SUBSTRATE ONLINE'
+    const prompt=live?'SUBSTRATE CHECK. Do not use tools. Reply with only three space-separated words: SUBSTRATE, then ONLINE, then the number '+nonce+'.':fs.readFileSync(folder+'/prompt.txt','utf8')
     await editor.click({timeout:5000})
     await page.keyboard.insertText(prompt)
     await page.keyboard.press('Enter')
     console.log('Desktop prompt submitted')
-    await page.getByText('SUBSTRATE ONLINE',{exact:false}).first().waitFor({timeout:180000})
+    await page.getByText(expected,{exact:false}).first().waitFor({timeout:180000})
     await sleep(1000)
     await page.screenshot({path:folder+'/after.png'})
-    console.log('Desktop rendered SUBSTRATE ONLINE')
+    console.log('Desktop rendered',expected)
+    if(live) await interact(page,editor)
   }catch(e){
     if(page&&!page.isClosed()){
-      console.error((await page.locator('body').innerText()).slice(-1400))
+      if(!live || process.env.GITHUB_ACTIONS) console.error((await page.locator('body').innerText()).slice(-1400))
       await page.screenshot({path:folder+'/after.png'})
     }
     throw e
