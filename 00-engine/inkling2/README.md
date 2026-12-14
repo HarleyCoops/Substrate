@@ -1,23 +1,80 @@
-# Inkling 2 Mini on x86-64 and CUDA
+# Inkling 2 Mini on Colab
 
-[Open the text notebook in Colab](https://colab.research.google.com/github/HarleyCoops/llm.asm/blob/inkling2-mini-colab/00-engine/inkling2/Mini.ipynb)
+[Open Mini.ipynb in Colab](https://colab.research.google.com/github/HarleyCoops/llm.asm/blob/inkling2-mini-colab/00-engine/inkling2/Mini.ipynb) · [Draft PR #1](https://github.com/HarleyCoops/llm.asm/pull/1) · [Version 2 plan](V2.md)
 
-Experimental hybrid port. No measured GPU results yet. The stock executable is also usable by itself. No UEFI, driver replacement, vision projection, or speculative decoding. The candidate specializes one fused GPU operation. Both builds use the stock attention, routing and quantized matrix operations. Do not attribute the Qwen engine's throughput to this path.
+**Experimental • text only • awaiting L4 confirmation**
 
-## What runs where
+This experiment asks whether a small amount of handwritten assembly can improve inference while preserving the tokens produced by stock llama.cpp. The notebook runs both engines sequentially on one GPU using the same GGUF. Each invocation stops its server when it finishes. [Hermes Desktop and a Linux workspace](V2.md) are planned for the next version.
 
-* [Model configuration](https://huggingface.co/thinkingmachines/Inkling-2-Mini/blob/main/config.json) sets 24 physical layers and 48 visits. The assembly planner emits weights 0–5, 6–17 three times, then 18–23. Cache indices are 0–17, 24–35, 36–47, 18–23. Token position stays fixed across visits. The graph restores the prelude, passes the previous bank through Q/K/V/FFN controllers, and separates convolution history and KV per slot.
-* mini.S also selects and merges ranked BPE pairs on GPT4o-style ignore-merges inputs up to 512 symbols. llama.cpp retains Unicode splitting, whole-word lookup, rank tables, long inputs, special tokens and decoding. This is a correctness experiment. The linear scan per merge can lose to the stock heap.
-* layout.py validates router, packed expert and loop control shapes in GGUF dimension order. The [pinned loader and graph](https://github.com/ggml-org/llama.cpp/tree/0f8f3d7b93ffb4db5b0ab5b159fe94b13d6593c9/src/models/inkling2.cpp) handle mapping, relative bias, sinks, convolution, sigmoid routing and SiTU. The new CUDA kernel uses inline PTX. Native SASS remains future work.
-* A 4,096-token context is intentional. Q4_K_M is [18.7 GB](https://huggingface.co/bartowski/Inkling-2-Mini-GGUF/tree/main) before caches and workspace. Prefer a 40 GB GPU. Smaller devices may use system RAM. Inspect the logs for actual offload.
+[Build checks passed](https://github.com/HarleyCoops/llm.asm/actions/runs/49193086431) for both Linux CPU servers and standalone compilation of the CUDA comparison. GPU execution, model parity and speed remain unconfirmed.
 
-## Colab workflow
+## First run
 
-Select an A100 if available and use Run all. No local NVIDIA GPU or Drive mount needed. The notebook installs dependencies, builds the pinned stock server and candidate, and downloads one text GGUF. It falls back to stock on candidate build, kernel, layout, token or dispatch failures. Inspect reference.log if stock fails. Disconnect the runtime after use.
+1. Choose an **L4** in Colab or an A100 for more memory. Allow at least 28 GiB of free runtime disk. No local GPU, Drive mount or external inference key is required.
+2. Select **Runtime → Run all**. The notebook compiles two engines, downloads the [18.7 GB Q4_K_M text model](https://huggingface.co/bartowski/Inkling-2-Mini-GGUF/tree/main) and runs three test prompts. The context is 4,096 tokens. The server can place layers in CPU memory if GPU memory is tight.
+3. Check **Verify the model** before interpreting the answer in **Ask Mini**. Leave `force_stock` off to use the selected engine. Rerun just the question cell to change prompts.
+4. Save the verification output before disconnecting. Stop the Colab runtime when finished to avoid unnecessary compute use.
 
-mini_situ.cuh replaces only single-token SiTU with 8 rows of 1,152 channels. A 9 by 8 grid of 128 threads removes the general row division, loop and tail. Inline PTX handles loads, rounded multiplies and stores. The pinned upstream already fuses SiTU. The candidate may be slower. check_gpu.cu compares 589,824 float outputs against that upstream kernel before building the candidate. The host dispatch log confirms selection, not timing.
+## Did the hybrid run?
 
-Enable the last cell for a six-start benchmark. Each arm gets two starts and six timed completions. The host arm sets MINI_STOCK_SITU=1 on the candidate to isolate the GPU change. The benchmark checks GPU offload counts, dispatch and token parity, then downloads benchmark.json. Report medians as observations for this runtime only. No throughput result has been measured yet.
+| Output | What it proves |
+|---|---|
+| `schedule and BPE tests passed` | The CPU assembly tests passed on this runtime. |
+| `SiTU bit parity passed for 589824 outputs` | The isolated GPU kernel matched the upstream kernel bit for bit on synthetic inputs. |
+| `Mini layout validated` | The GGUF passed the metadata and tensor shape checks. |
+| `Exact prompt and greedy token match` | Stock and candidate produced identical prompt and generated IDs on the test cases. |
+| **`Selected engine candidate`** | The notebook also found the custom kernel dispatch marker in the candidate log. |
+| **`Selected engine reference`** | The notebook kept stock llama.cpp. Inspect the first earlier error or missing marker before retrying. |
+
+If the stock build or inference fails, execution can stop before selection. Check the first compiler error or `reference.log`. For a candidate mismatch, record the case, field and first differing token. **Ask Mini** and the benchmark overwrite per-engine logs and JSON traces. Keep personal prompts private.
+
+### Record a run
+
+Copy these fields from the notebook output into the draft PR after reviewing them for private data. A run on another GPU should name that GPU.
+
+```text
+GPU and driver
+Port commit printed by setup
+GGUF revision printed by download
+Kernel comparison result
+Prompt and generated ID comparison
+Selected engine
+Offloaded layer count if available
+Optional benchmark medians for reference / host / ptx
+First error if any
+```
+
+## What changed
+
+| Component | Hybrid implementation | Still handled by llama.cpp |
+|---|---|---|
+| Loop scheduling | [mini.S](mini.S) builds the weight and cache schedule. [patch.py](patch.py) applies it to the graph. | Gated messages, relative position, attention, convolution and cache storage |
+| Tokenization | x86 assembly selects and merges ranked BPE pairs for eligible inputs of up to 512 symbols. | Unicode splitting, vocabulary, special tokens, long inputs and decoding |
+| Expert activation | [mini_situ.cuh](mini_situ.cuh) uses inline PTX for single-token SiTU across eight rows of 1,152 channels. | Routing, quantized matrix operations, prompt processing and other shapes |
+
+The [model configuration](https://huggingface.co/thinkingmachines/Inkling-2-Mini/blob/main/config.json) specifies 24 physical layers and 48 visits per token. The token position stays fixed across all visits. Each core pass starts from the prelude. Later passes receive gated messages from the preceding pass and keep separate KV and convolution histories.
+
+| Stage | Weights | Cache slots |
+|---|---|---|
+| Prelude | 0–5 | 0–5 |
+| Core pass 1 | 6–17 | 6–17 |
+| Core pass 2 | 6–17 | 24–35 |
+| Core pass 3 | 6–17 | 36–47 |
+| Final layers | 18–23 | 18–23 |
+
+[layout.py](layout.py) validates the GGUF before the candidate runs. The [pinned upstream implementation](https://github.com/ggml-org/llama.cpp/blob/0f8f3d7b93ffb4db5b0ab5b159fe94b13d6593c9/ggml/src/ggml-cuda/inkling2.cu) already fuses SiTU. The new kernel uses a fixed 9 × 8 grid of 128 threads to remove general row indexing and tail handling. [check_gpu.cu](check_gpu.cu) checks the arithmetic. The dispatch marker shows selection, not speed.
+
+## Optional benchmark
+
+Set `benchmark = True` in the last cell and run it after candidate verification. [bench.py](bench.py) starts six servers sequentially in the order A, B, C, C, B, A. Each start includes a warm-up and three timed 128-token completions on one fixed prompt.
+
+| Arm | Executable | Purpose |
+|---|---|---|
+| A · reference | Stock llama.cpp | Baseline |
+| B · host | Candidate with `MINI_STOCK_SITU=1` | Measure the build with CPU changes only |
+| C · ptx | Candidate with custom SiTU | Compare C/B for the GPU change and C/A for the combined change |
+
+The benchmark checks token IDs, dispatch and matching nonzero GPU offload counts. The final cell downloads `benchmark.json` on success. Use only a completed report with `median_decode_tps`. A ratio above 1 means faster decoding on this workload. Decode timing excludes tokenization and prompt evaluation. Measure those separately before attributing any gain to BPE. Report slowdowns too.
 
 ## Linux
 
@@ -36,8 +93,4 @@ python3 bench.py "$model"
 python3 run.py "$model" --engine reference --prompt "What is a residual stream?" --tokens 1024
 ```
 
-Use a free localhost port 18086. Each invocation overwrites the selected engine's local JSON and log, including prompt text. Keep those files private. The build directory printed by build.sh contains the patched checkout. If candidate compilation fails after the stock build, the reference command still works. The notebook's final cell can use reference after running the model download cell.
-
-## Reading results
-
-Compare prompt IDs and generated greedy IDs before considering performance. This detects changes introduced by the assembly integration, not shared upstream errors. The server's predicted_per_second excludes tokenization and prompt evaluation. Tokenization RPC time includes localhost overhead. For speed claims repeat warm runs, alternate order, and hold GPU, offload, quantization, context and output length constant. A mismatch prints its first index. Inspect both traces before drawing conclusions.
+Use a free localhost port 18086. Each invocation overwrites the selected engine's local JSON and log, including prompt text. Keep those files private. The build directory printed by build.sh contains the patched checkout. If candidate compilation fails after the stock build, the reference command still works. Use the notebook’s **Ask Mini** cell with stock selected if candidate verification fails.
