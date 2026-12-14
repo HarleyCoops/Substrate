@@ -8,8 +8,20 @@ import threading
 import sys
 
 class API(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header("Content-Type","application/json")
+        self.end_headers()
+        self.wfile.write(b'{"data":[{"id":"inkling","object":"model"}]}')
+
     def do_POST(self):
         req=json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        if self.path.endswith("/input_tokens"):
+            self.send_response(200)
+            self.send_header("Content-Type","application/json")
+            self.end_headers()
+            self.wfile.write(b'{"input_tokens":250}')
+            return
         if not self.path.endswith("/chat/completions"):
             return self.send_error(404)
         actions=["read","test","patch","test"]

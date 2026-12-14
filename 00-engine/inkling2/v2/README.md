@@ -1,0 +1,35 @@
+# Hermes on Colab · V2A
+
+[Open Agent.ipynb for a fresh GPU runtime](https://colab.research.google.com/github/HarleyCoops/Substrate/blob/colab/hermes-v2/00-engine/inkling2/v2/Agent.ipynb)
+
+## Upgrade a running V1 notebook
+
+After V1 selects an engine, run this once in a new cell in **that same notebook**. It reads the verified engine and model variables and the binaries in the current working directory. It leaves the benchmark and existing V1 logs alone.
+
+```python
+!git clone --depth 1 -b colab/hermes-v2 https://github.com/HarleyCoops/Substrate.git /content/substrate-agent
+%run -i /content/substrate-agent/00-engine/inkling2/v2/start.py
+```
+
+For subsequent actions use separate cells.
+
+```python
+station.status()
+answer = station.task("Explain the difference between KV memory and agent memory.")
+```
+
+```python
+station.stop()
+```
+
+If the initial task failed after startup, the station is still available. Use `proof = station.task()` to retry in a new disposable directory. Use `station.stop()` before restarting verification or returning to V1 to avoid loading two models. If the checkout already exists, skip the clone. Disconnect the runtime to stop billing.
+
+## Scope and evidence
+
+The L4 runtime runs both processes. The notebook starts the selected llama.cpp executable on loopback. The Linux CPU runs [Hermes](https://github.com/NousResearch/hermes-agent/tree/08b86d163caedc53e3ac051a9b493c5ea152260b) in a separate Python 3.14 environment. GPU placement depends on the actual server offload line. A stable server PID across requests indicates weight reuse. A dispatch marker confirms the custom kernel path was selected during that server session. No speed claim follows from either observation.
+
+Question mode has no tools or cross-turn memory. The proof mode has a single workspace function for a fixed Python file with an explicitly supplied correction. Only two approved source strings can be tested. The agent must read, reproduce failure, patch and retest. This is a tool integration check. No arbitrary shell, external model fallback, Drive mount, Desktop connection or automatic restoration. The network guard limits Python connections in the agent process and is not an OS sandbox.
+
+Run `bash install.sh /tmp/substrate` then `/tmp/substrate/hermes/.venv/bin/python smoke.py` from this directory to exercise real Hermes against a scripted local endpoint. The smoke test cannot verify Mini tool calling. For a live pass require the printed tool trace and passing result on a GPU. If template handling fails, keep the error and use question mode to test ordinary chat independently.
+
+The notebook prints elapsed task time, tool outcomes and server identity. A status sample taken between generations can show zero GPU utilization. Per-task JSON, profile data and server logs stay under /content/substrate-v2. They can contain sensitive data. Only export reviewed results.

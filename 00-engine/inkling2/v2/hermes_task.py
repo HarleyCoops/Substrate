@@ -52,12 +52,12 @@ class Workspace:
     def test(self):
         # Only evaluate the two literal implementations shipped with this fixture.
         source = self.file.read_text()
-        if source == "def unique(items):\n    return sorted(set(items))\n":
-            fn = lambda items: sorted(set(items))
-        elif source == "def unique(items):\n    return list(dict.fromkeys(items))\n":
-            fn = lambda items: list(dict.fromkeys(items))
-        else:
+        if source not in ("def unique(items):\n    return sorted(set(items))\n",
+                          "def unique(items):\n    return list(dict.fromkeys(items))\n"):
             raise ValueError("Unknown fixture contents")
+        namespace={"__builtins__":{"sorted":sorted,"set":set,"list":list,"dict":dict}}
+        exec(compile(source,"unique.py","exec"),namespace)
+        fn=namespace["unique"]
         for items, expected in [([3,1,3,2],[3,1,2]),([],[]),(["z","b","z","a"],["z","b","a"])]:
             if fn(items) != expected:
                 return f"FAIL {items} expected {expected}, got {fn(items)}"
@@ -80,11 +80,27 @@ def main():
             raise PermissionError("Only the local model endpoint is enabled")
     sys.addaudithook(local_only)
     from run_agent import AIAgent
+    # Reject oversized chat requests before the model silently truncates them.
+    import httpx
+    from urllib.request import Request,urlopen
+    original_send=httpx.Client.send
+    def checked_send(client,request,**kwargs):
+        if request.url.path.endswith("/chat/completions"):
+            endpoint=f"http://127.0.0.1:{args.port}/v1/chat/completions/input_tokens"
+            data=json.loads(request.read())
+            with urlopen(Request(endpoint,data=json.dumps(data).encode(),
+                         headers={"Content-Type":"application/json"}),timeout=30) as r:
+                count=int(json.load(r)["input_tokens"])
+            print("Context",count,"of 4096 input tokens, reserving 1024 for output",flush=True)
+            if count>3072:
+                raise ValueError("Context budget exceeded. Start a shorter task.")
+        return original_send(client,request,**kwargs)
+    httpx.Client.send=checked_send
     space = Workspace(root)
     class MiniAgent(AIAgent):
         def _build_system_prompt(self,system_message=None):
             return ("You are Hermes in a controlled test workspace. Use only the provided tool. "
-                    "Use one action per turn and give a concise final answer. Never invent test results.")
+                    "Use one action per turn, in order read, test, patch, test when fixing the fixture and give a concise final answer. Never invent test results.")
         def _execute_tool_calls(self,assistant_message,messages,effective_task_id,api_call_count=0):
             for call in assistant_message.tool_calls:
                 if args.ask is not None:
@@ -104,8 +120,7 @@ def main():
     steps=[e["action"] for e in space.events]
     ok=bool(answer) and not result.get("failed") and not result.get("error")
     if args.ask is None:
-        ok=ok and "read" in steps and "patch" in steps and steps[-1]=="test" and space.test()=="PASS 3/3" and any(
-            e["result"].startswith("FAIL") for e in space.events if e["action"]=="test")
+        ok=ok and steps[:2]==["read","test"] and "patch" in steps and steps[-1]=="test" and space.test()=="PASS 3/3" and space.events[1]["result"].startswith("FAIL")
     report=dict(model=args.model,elapsed_seconds=round(time.monotonic()-start,2),
                 actions=space.events,answer=answer,passed=ok)
     (root/"result.json").write_text(json.dumps(report,indent=2))

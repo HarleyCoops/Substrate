@@ -15,5 +15,6 @@ jobs:
         working-directory: 00-engine/inkling2/v2
     steps:
       - uses: actions/checkout@v4
+      - run: python -m compileall -q .
       - run: bash install.sh "$RUNNER_TEMP/substrate"
       - run: '"$RUNNER_TEMP/substrate/hermes/.venv/bin/python" smoke.py'
