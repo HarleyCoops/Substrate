@@ -2,6 +2,30 @@
 
 [Open Agent.ipynb for a fresh GPU runtime](https://colab.research.google.com/github/HarleyCoops/Substrate/blob/main/00-engine/inkling2/v2/Agent.ipynb)
 
+## Have a conversation in the notebook
+
+Start the station once. Use the new chat cells or run this in an existing notebook where the checkout lives at /content/substrate-agent.
+
+```python
+%run -i /content/substrate-agent/00-engine/inkling2/v2/chat.py
+```
+
+Reuse the same chat object across cells. Each call resumes the previous native Hermes session against the current local model. No need to paste tasks into a separate terminal.
+
+```python
+print(chat.send("Remember the project codename Larch."))
+print(chat.send("Use read_file to inspect risk.py in my workspace."))
+print(chat.send("What was the codename and what did the file contain?"))
+```
+
+The example assumes risk.py exists in `chat.workspace`. For a self-contained test run `verify_chat(station)`. It checks three replies, an actual read of a fresh random file and recall of two independent values after the file is gone. It runs separately from your conversation.
+
+- Use `chat.last["tools"]` to inspect tool names, completion status and durations.
+- Use `chat.session` to identify the current Hermes conversation. Save the ID if you want to reopen it later with `Chat(station, session=your_id)` in the same VM.
+- Use `chat = chat.new()` to start another conversation. Files in the workspace remain shared.
+- Notebook chat enables Hermes's file toolset including search, read, write and patch. Its working directory is not a sandbox. Use a disposable VM, trusted prompts and no mounted secrets.
+- Before sending, chat restarts an exited model from the cached files. A failure during generation is reported without automatically replaying a tool or prompt. Review the workspace before retrying. The per-turn timeout defaults to 900 seconds.
+
 ## Native Hermes CLI
 
 Run the following in the notebook that owns the running V2 station. It writes a launcher for the current model ID, port and PID.

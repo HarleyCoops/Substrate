@@ -1,12 +1,16 @@
 # Substrate
 
-**Inkling 2 Mini on one NVIDIA L4, with handwritten x86-64 assembly, a CUDA kernel using inline PTX, and Hermes Agent in the same Colab runtime.**
+![Substrate — From handwritten assembly to autonomous agents. Inkling’s three-pass schedule and SiTU equation alongside x86-64 and NVIDIA PTX instructions, followed by the Hermes repair trace.](assets/substrate-social.png)
 
-[Run in Colab](https://colab.research.google.com/github/HarleyCoops/Substrate/blob/main/00-engine/inkling2/v2/Agent.ipynb) · [Read the assembly](00-engine/inkling2/mini.S) · [Inspect the NVIDIA kernel](00-engine/inkling2/mini_situ.cuh) · [Original llm.asm project](UPSTREAM.md)
+**[Run Substrate in Google Colab →](https://colab.research.google.com/github/HarleyCoops/Substrate/blob/main/00-engine/inkling2/v2/Agent.ipynb)** · [Setup guide](#run-it-in-colab) · [x86-64 assembly](00-engine/inkling2/mini.S) · [CUDA and PTX](00-engine/inkling2/mini_situ.cuh)
 
-On a rented L4, Inkling generated **40.62–42.59 tokens/s** across five model calls while Hermes read a Python file, reproduced a failing test, applied an approved repair and ran the tests again. The whole task took **12.81 seconds**. The model stayed loaded for the next question.
+Substrate runs **Inkling 2 Mini and Hermes Agent on one rented NVIDIA L4**. The notebook builds a specialized version of llama.cpp, loads the model and connects Hermes to it over localhost. The model generates tool calls. Hermes executes them in the same Linux VM and sends the results back to the model. You need Colab compute, but no hosted inference API key.
 
-The engineering question is how much of the inference path we can specialize for one model while keeping the rest of a working inference engine. Substrate builds two servers from [the same llama.cpp revision](https://github.com/ggml-org/llama.cpp/tree/0f8f3d7b93ffb4db5b0ab5b159fe94b13d6593c9). The reference is stock. The candidate changes the layer schedule, part of tokenization and one operation inside the mixture of experts.
+In the first exercise, a Python function removes duplicates but sorts the result. Hermes reads the file, sees why `[3, 1, 3, 2]` became `[1, 2, 3]` instead of `[3, 1, 2]`, applies the one permitted patch and runs the tests again. **All three tests passed on the L4.**
+
+## What we changed in llama.cpp
+
+Inkling already runs in [upstream llama.cpp](https://github.com/ggml-org/llama.cpp/tree/0f8f3d7b93ffb4db5b0ab5b159fe94b13d6593c9). Substrate builds that revision twice so you can check the custom build against the original. Handwritten x86-64 assembly schedules the repeated layers and merges eligible token pairs. A CUDA kernel with inline NVIDIA PTX computes the gated activation for eight selected experts during single-token decoding.
 
 ## 24 sets of weights, 48 layer visits
 
@@ -58,11 +62,7 @@ Task wall time 12.81 seconds
 
 These lines come from one text-only Colab session using the [Q4_K_M GGUF](https://huggingface.co/bartowski/Inkling-2-Mini-GGUF/tree/ad66863fd3b7f3236c0b7a0862412c9e00f78a6e). After the fixture, the GPU reported 19,910 MiB in use out of 23,034 MiB. The server had one 65,536-token slot. The task used only a small fraction of that window.
 
-The dispatch line is emitted once per server process when the custom path is selected. The five decode rates measure the full model.
-
-### Stock comparison on the L4
-
-In a [separate controlled run](L4-results.md), stock decoded **43.57 tokens/s** and the full candidate **43.64 tokens/s**. All 18 completions matched token for token. The candidate’s 0.15% lead was smaller than the 1.94% change between stock launches. The isolated SiTU kernel measured 1.018× and 1.027× stock speed across two synthetic layouts. A repeatable full-model speedup remains unproven.
+The dispatch marker confirms the custom kernel was selected. In the [L4 comparison](L4-results.md), all 18 completions reproduced the same 128 greedy token IDs. That run showed no clear end-to-end speedup.
 
 ## Run it in Colab
 
@@ -73,7 +73,7 @@ In a [separate controlled run](L4-results.md), stock decoded **43.57 tokens/s** 
 3. Run `proof = station.task()` for the restricted repair exercise. The fixture allows one specific edit. It tests the model-to-tool loop.
 4. For interactive work, run the CLI launcher cell and enter `/content/substrate-v2/ink` in the Colab terminal. It opens native Hermes against the same model over `127.0.0.1`. Desktop is optional. The CLI has normal Hermes permissions and a wider tool set than the fixture.
 
-**Open issue with follow-up questions.** In a live Colab CLI session, Hermes returned a first answer after reconnecting, then failed on the next question. The cause is unknown. The [CLI smoke test](00-engine/inkling2/v2/smoke.py) checks a single query against a scripted endpoint. A full live check needs two replies in the same Hermes session, fresh server timings for both and the same model PID throughout.
+**Follow-up questions.** Run the [notebook chat](00-engine/inkling2/v2/README.md#have-a-conversation-in-the-notebook) setup once and reuse `chat.send(...)` for each turn. Run `verify_chat(station)` to check three turns, a file read and recall on your GPU. The [CLI smoke test](00-engine/inkling2/v2/smoke.py) uses a scripted endpoint. Live L4 follow-up reliability still needs confirmation.
 
 For a separate, bounded repository task, use the notebook worker. It checks context before each request and records its budget and tool calls. Each call starts a fresh conversation.
 
@@ -120,6 +120,8 @@ Reopen the terminal launcher to pick up the new endpoint. When finished, exit He
 The [build script](00-engine/inkling2/build.sh) patches a temporary checkout. To isolate the GPU change, the benchmark sets `MINI_STOCK_SITU=1` on the candidate for the host-only runs. Compare the full candidate with that arm for the incremental GPU effect. Compare with stock for the combined decode effect. Measure tokenization separately.
 
 [Engine build and verification](00-engine/inkling2/README.md) · [Agent setup and drawdown exercise](00-engine/inkling2/v2/README.md) · [Station lifecycle](00-engine/inkling2/v2/station.py)
+
+[Social preview](assets/substrate-social.png) · [LaTeX source](assets/substrate-social.tex)
 
 ## Credit
 

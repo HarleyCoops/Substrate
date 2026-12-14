@@ -101,7 +101,13 @@ class Station:
         if self.proc and self.proc.poll() is None:
             return self.status()
         with socket.socket() as sock:
-            sock.bind(("127.0.0.1",0))
+            # Keep an open Hermes client pointed at the same endpoint when possible.
+            sock.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
+            try:
+                sock.bind(("127.0.0.1",getattr(self,"port",0)))
+            except OSError:
+                print("Old port unavailable. Reopen Hermes after startup.",flush=True)
+                sock.bind(("127.0.0.1",0))
             self.port=sock.getsockname()[1]
         env=os.environ.copy()
         env.pop("MINI_STOCK_SITU",None)
@@ -118,6 +124,13 @@ class Station:
                     if self.get("health").get("status")=="ok":
                         self.context=validate_context(self.get("props"))
                         self.model_id=self.get("v1/models")["data"][0]["id"]
+                        if (self.cache/"ink").is_file():
+                            from ink import install_cli
+                            try:
+                                install_cli(self)
+                                return
+                            except OSError as error:
+                                print("Could not refresh CLI launcher:",error,flush=True)
                         return self.status()
                 except (URLError,TimeoutError):
                     pass
