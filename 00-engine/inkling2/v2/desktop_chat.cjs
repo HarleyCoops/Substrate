@@ -21,6 +21,7 @@ async function interact(page,editor){
       }else{
         await editor.click({timeout:5000})
         await page.keyboard.insertText(message)
+        await sleep(500)
         await page.keyboard.press('Enter')
         await sleep(2500)
       }
@@ -40,10 +41,16 @@ async function run(){
       for(const w of app.windows()){
         if(w.isClosed()) continue
         page=w
-        const dismiss=w.getByRole('button',{name:/^(skip setup|no thanks|skip for now)$/i}).first()
-        if(await dismiss.isVisible()){await dismiss.click({timeout:3000});continue}
-        const field=w.locator('[contenteditable="true"]:visible, textarea:visible').last()
-        if(await field.isVisible() && await field.isEditable()){editor=field;break}
+        if(await w.getByText('Loading the desktop app',{exact:false}).first().isVisible()) continue
+        const dismiss=w.getByText(/^(skip setup|no thanks|skip for now)$/i).first()
+        if(await dismiss.isVisible()){await dismiss.click({timeout:3000}).catch(()=>{});continue}
+        const field=w.locator('[contenteditable="true"]:visible, textarea:not([aria-hidden="true"]):visible').last()
+        if(await field.isVisible() && await field.isEditable() &&
+           await field.click({trial:true,timeout:1000}).then(()=>true,()=>false)){editor=field;break}
+        if(i%10===0 && process.env.GITHUB_ACTIONS){
+          console.log((await w.locator('body').innerText()).slice(-700))
+          console.log(await w.locator('textarea,[contenteditable],[role=textbox]').evaluateAll(nodes=>nodes.map(n=>n.outerHTML.slice(0,200))))
+        }
       }
     }
     if(!editor) throw Error('Desktop chat composer missing')
@@ -53,6 +60,7 @@ async function run(){
     const prompt=live?'SUBSTRATE CHECK. Do not use tools. Reply with only three space-separated words: SUBSTRATE, then ONLINE, then the number '+nonce+'.':fs.readFileSync(folder+'/prompt.txt','utf8')
     await editor.click({timeout:5000})
     await page.keyboard.insertText(prompt)
+    await sleep(500)
     await page.keyboard.press('Enter')
     console.log('Desktop prompt submitted')
     await page.getByText(expected,{exact:false}).first().waitFor({timeout:180000})
