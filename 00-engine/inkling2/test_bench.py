@@ -96,3 +96,17 @@ class Comparison(unittest.TestCase):
             active.start.assert_called_once()
             cli.assert_called_once_with(active)
             self.assertEqual(len(list(root.glob("profile-*.zip"))),1)
+
+    def test_health_timeout_and_launch_options(self):
+        import run
+        with tempfile.TemporaryDirectory() as d, patch("run.call") as call, \
+             patch("run.subprocess.Popen") as launch:
+            launch.return_value.poll.return_value=None
+            call.side_effect=[{"status":"ok"},{"default_generation_settings":{"n_ctx":65536}},
+                {},{"prompt":"abc"},{"tokens":[1]},{"tokens":[2],"content":"ok"}]
+            run.probe("candidate","test.gguf",["abc"],1,benchmark=True,context=65536,artifacts=d)
+            args=launch.call_args.args[0]
+            self.assertEqual(args[args.index("-lv")+1],"4")
+            self.assertEqual(call.call_args_list[0].kwargs["timeout"],2)
+            self.assertNotIn("timeout",call.call_args.kwargs)
+            launch.return_value.terminate.assert_called_once()
