@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="390" viewBox="0 0 1280 390" role="img" aria-labelledby="title desc">
+<title id="title">Substrate</title>
+<desc id="desc">Colab Linux hosts the Hermes worker, Inkling on an L4 and an optional desktop probe.</desc>
+<defs>
+  <linearGradient id="bg" x2="1" y2=".35"><stop stop-color="#0a1020"/><stop offset="1" stop-color="#102f38"/></linearGradient>
+  <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#81d8cd" opacity=".18"/></pattern>
+</defs>
+<rect width="1280" height="390" rx="20" fill="url(#bg)"/>
+<rect width="1280" height="390" fill="url(#dots)"/>
+<g font-family="DejaVu Sans,Arial,sans-serif" fill="#f5f8f7">
+<g font-family="monospace" font-size="18" letter-spacing="3" fill="#82e5ca">
+<text x="64" y="84">COLAB  /  LINUX</text>
+<text x="64" y="322">V2   ·   SINGLE GPU</text>
+</g>
+<text x="57" y="186" font-size="86" font-weight="700" letter-spacing="-4">Substrate</text>
+<text x="64" y="241" font-size="27" fill="#c4d5da">A GPU workstation for agents</text>
+<g stroke="#70e3c7" stroke-width="3" fill="none">
+<path d="M802 195H862Q880 195 880 177V100Q880 82 898 82H935 M880 195H935 M862 195Q880 195 880 213V290Q880 308 898 308H935"/>
+<circle cx="880" cy="195" r="6" fill="#70e3c7"/></g>
+<g fill="#0b1d2d" stroke="#3f706f" stroke-width="2">
+<rect x="565" y="145" width="237" height="100" rx="14"/>
+<rect x="935" y="36" width="294" height="92" rx="14"/>
+<rect x="935" y="149" width="294" height="92" rx="14"/>
+<rect x="935" y="262" width="294" height="92" rx="14"/>
+</g>
+<g text-anchor="middle" font-size="24" font-weight="600">
+<text x="684" y="190">Hermes Agent</text><text x="1082" y="76">Inkling 2 Mini</text>
+<text x="1082" y="189">Workspace</text><text x="1082" y="302">Hermes Desktop</text>
+</g>
+<g text-anchor="middle" font-family="monospace" font-size="17" fill="#83e6cc">
+<text x="684" y="219">task worker</text><text x="1082" y="104">llama.cpp / L4</text>
+<text x="1082" y="217">GitHub or fixture</text><text x="1082" y="330">optional UI test</text>
+</g></g></svg>
