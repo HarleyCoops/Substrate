@@ -13,7 +13,7 @@
 #define OK(expr) do { cudaError_t err=(expr); if(err!=cudaSuccess){ \
     fprintf(stderr,"%s: %s\n",#expr,cudaGetErrorString(err)); return 2; } } while(0)
 
-int main() {
+int main(int argc, char **argv) {
     constexpr int w=1152, n=8*w;
     std::mt19937 rng(2026);
     std::uniform_real_distribution<float> sample(-45,45);
@@ -43,5 +43,40 @@ int main() {
         }
     }
     puts("SiTU bit parity passed for 589824 outputs");
+    if (argc == 2 && !strcmp(argv[1], "--profile")) {
+        // Same inputs and launch geometry as the parity test. CUDA events measure
+        // elapsed stream time per launch, including possible host enqueue gaps.
+        cudaEvent_t start, stop;
+        OK(cudaEventCreate(&start));
+        OK(cudaEventCreate(&stop));
+        constexpr int launches = 1000;
+        for (int layout = 0; layout < 2; ++layout) {
+            const int gs = layout ? 2304 : 1152, us = layout ? 2304 : 1192;
+            float *u = x + (layout ? w : 8*2400);
+            for (int pair = -1; pair < 10; ++pair) {
+                for (int order = 0; order < 2; ++order) {
+                    const bool custom = (pair + order + 2) % 2;
+                    OK(cudaEventRecord(start));
+                    for (int j = 0; j < launches; ++j) {
+                        if (custom) {
+                            mini_situ_decode<<<dim3(9,8),128>>>(x,u,got,gs,us,.25f,0,4,0,1.f/25,0,25,0);
+                        } else {
+                            situ_f32<<<dim3(5,8),256>>>(x,u,ref,w,8,1,8,gs,gs*8,gs*8,us,us*8,us*8,
+                                                       .25f,0,4,0,1.f/25,0,25,0);
+                        }
+                    }
+                    OK(cudaGetLastError());
+                    OK(cudaEventRecord(stop));
+                    OK(cudaEventSynchronize(stop));
+                    float ms;
+                    OK(cudaEventElapsedTime(&ms, start, stop));
+                    if (pair >= 0) printf("SITU %s %s %d %.6f\n", layout ? "interleaved" : "separate",
+                                          custom ? "ptx" : "stock", pair, ms*1000/launches);
+                }
+            }
+        }
+        OK(cudaEventDestroy(start));
+        OK(cudaEventDestroy(stop));
+    }
     OK(cudaFree(x)); OK(cudaFree(ref)); OK(cudaFree(got));
 }
