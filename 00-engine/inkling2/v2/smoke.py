@@ -249,6 +249,10 @@ else:
             from chat import verify_chat
             assert verify_chat(app)
             from terminal_test import check_terminal
+            # In this disposable test profile only, disable metrics before first interactive launch.
+            subprocess.run([sys.executable,"-c",
+                "from hermes_cli.observability.shared_metrics_consent import save_consent; save_consent(False,False)"],
+                env=dict(os.environ,HERMES_HOME=str(cache/"cli-profile")),check=True)
             check_terminal(cli)
             assert app.proc.pid==pid and app.proc.poll() is None
             from chat import Chat
