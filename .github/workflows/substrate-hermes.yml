@@ -1,0 +1,19 @@
+name: Substrate Hermes loop
+on:
+  pull_request:
+    paths:
+      - '00-engine/inkling2/v2/**'
+      - '.github/workflows/substrate-hermes.yml'
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: 00-engine/inkling2/v2
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash install.sh "$RUNNER_TEMP/substrate"
+      - run: '"$RUNNER_TEMP/substrate/hermes/.venv/bin/python" smoke.py'

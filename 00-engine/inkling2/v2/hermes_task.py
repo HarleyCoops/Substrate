@@ -1,0 +1,118 @@
+"""Run one bounded Hermes task against the resident local Mini server."""
+import argparse
+import ast
+import json
+import os
+from pathlib import Path
+import sys
+import time
+
+TASK = ("Use the workspace tool to read unique.py and run its tests. Fix unique(items) "
+        "so it returns unique items in FIRST-SEEN order. Use the patch action with a "
+        "single safe Python return expression, then test again and report the result.")
+SCHEMA = {"name":"workspace","description":"Operate only on unique.py. read returns source, test runs fixed cases, patch replaces the return expression with list(dict.fromkeys(items)).",
+          "parameters":{"type":"object","properties":{
+              "action":{"type":"string","enum":["read","test","patch"]},
+              "expression":{"type":"string","description":"Only for patch. Supply list(dict.fromkeys(items))."}},
+              "required":["action"],"additionalProperties":False}}
+
+class Workspace:
+    def __init__(self, root):
+        self.file = root / "unique.py"
+        self.events = []
+        self.seen = set()
+        if not self.file.exists():
+            self.file.write_text("def unique(items):\n    return sorted(set(items))\n")
+
+    def invoke(self, ident, name, args):
+        if not ident or ident in self.seen:
+            raise ValueError("Duplicate or empty tool ID")
+        self.seen.add(ident)
+        if name != "workspace" or not isinstance(args,dict) or set(args)-{"action","expression"}:
+            raise ValueError("Unsupported tool request")
+        if self.file.is_symlink():
+            raise ValueError("Refusing workspace symlink")
+        action = args.get("action")
+        if action == "read":
+            result = self.file.read_text()[:512]
+        elif action == "patch":
+            expr = str(args.get("expression","")).strip().removeprefix("return ").strip()
+            if len(expr)>100 or ast.dump(ast.parse(expr,mode="eval")) != ast.dump(ast.parse("list(dict.fromkeys(items))",mode="eval")):
+                raise ValueError("Only the approved fixture edit is available")
+            self.file.write_text("def unique(items):\n    return list(dict.fromkeys(items))\n")
+            result = "Applied fixture patch. Run test."
+        elif action == "test":
+            result = self.test()
+        else:
+            raise ValueError("Unsupported action")
+        self.events.append(dict(id=ident,action=action,result=result))
+        print("Tool",action,"→",result,flush=True)
+        return result
+
+    def test(self):
+        # Only evaluate the two literal implementations shipped with this fixture.
+        source = self.file.read_text()
+        if source == "def unique(items):\n    return sorted(set(items))\n":
+            fn = lambda items: sorted(set(items))
+        elif source == "def unique(items):\n    return list(dict.fromkeys(items))\n":
+            fn = lambda items: list(dict.fromkeys(items))
+        else:
+            raise ValueError("Unknown fixture contents")
+        for items, expected in [([3,1,3,2],[3,1,2]),([],[]),(["z","b","z","a"],["z","b","a"])]:
+            if fn(items) != expected:
+                return f"FAIL {items} expected {expected}, got {fn(items)}"
+        return "PASS 3/3"
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("port",type=int)
+    p.add_argument("model")
+    p.add_argument("root",type=Path)
+    p.add_argument("--ask")
+    args = p.parse_args()
+    root = args.root.resolve()
+    root.mkdir(exist_ok=True,parents=True)
+    os.environ["HERMES_HOME"] = str(root/"profile")
+    os.environ["NO_PROXY"] = "127.0.0.1,localhost"
+    # Prevent Python network clients in this worker from selecting another provider.
+    def local_only(event, data):
+        if event=="socket.connect" and isinstance(data[1],tuple) and data[1][:2]!=("127.0.0.1",args.port):
+            raise PermissionError("Only the local model endpoint is enabled")
+    sys.addaudithook(local_only)
+    from run_agent import AIAgent
+    space = Workspace(root)
+    class MiniAgent(AIAgent):
+        def _build_system_prompt(self,system_message=None):
+            return ("You are Hermes in a controlled test workspace. Use only the provided tool. "
+                    "Use one action per turn and give a concise final answer. Never invent test results.")
+        def _execute_tool_calls(self,assistant_message,messages,effective_task_id,api_call_count=0):
+            for call in assistant_message.tool_calls:
+                if args.ask is not None:
+                    raise ValueError("No tools in question mode")
+                result = space.invoke(call.id,call.function.name,json.loads(call.function.arguments))
+                messages.append({"role":"tool","tool_call_id":call.id,"content":result})
+    start=time.monotonic()
+    agent = MiniAgent(model=args.model,provider="custom",api_mode="chat_completions",
+                      base_url=f"http://127.0.0.1:{args.port}/v1",api_key="local-only",
+                      enabled_toolsets=[],max_iterations=8,max_tokens=1024,quiet_mode=True,
+                      skip_context_files=True,skip_memory=True,skip_background_review=True,
+                      run_budget_seconds=480,cwd=str(root))
+    agent.tools = [] if args.ask is not None else [{"type":"function","function":SCHEMA}]
+    agent.valid_tool_names = {t["function"]["name"] for t in agent.tools}
+    result=agent.run_conversation(args.ask if args.ask is not None else TASK)
+    answer=result.get("final_response") or ""
+    steps=[e["action"] for e in space.events]
+    ok=bool(answer) and not result.get("failed") and not result.get("error")
+    if args.ask is None:
+        ok=ok and "read" in steps and "patch" in steps and steps[-1]=="test" and space.test()=="PASS 3/3" and any(
+            e["result"].startswith("FAIL") for e in space.events if e["action"]=="test")
+    report=dict(model=args.model,elapsed_seconds=round(time.monotonic()-start,2),
+                actions=space.events,answer=answer,passed=ok)
+    (root/"result.json").write_text(json.dumps(report,indent=2))
+    print("Hermes",answer or result.get("error") or "No final answer",flush=True)
+    if not ok:
+        raise RuntimeError("Agent task incomplete. See tool trace and result.json")
+    print("PASS",steps,flush=True)
+
+if __name__=="__main__":
+    main()
