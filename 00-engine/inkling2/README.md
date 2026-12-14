@@ -6,7 +6,7 @@
 
 This experiment asks whether handwritten assembly can improve inference while preserving the tokens produced by stock llama.cpp. The inference notebook runs both engines sequentially on one GPU using the same GGUF. Each invocation stops its server when it finishes. The agent notebook keeps the selected server loaded.
 
-The [L4 run](../../README.md#what-happened-on-the-l4) recorded the custom SiTU dispatch. The optional stock comparison did not produce valid speedup figures.
+The [L4 run](../../README.md#what-happened-on-the-l4) recorded the custom SiTU dispatch. The [completed stock comparison](../../L4-results.md) measured similar full-model decode throughput and a small isolated SiTU improvement.
 
 ## First run
 

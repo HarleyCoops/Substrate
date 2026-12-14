@@ -58,7 +58,11 @@ Task wall time 12.81 seconds
 
 These lines come from one text-only Colab session using the [Q4_K_M GGUF](https://huggingface.co/bartowski/Inkling-2-Mini-GGUF/tree/ad66863fd3b7f3236c0b7a0862412c9e00f78a6e). After the fixture, the GPU reported 19,910 MiB in use out of 23,034 MiB. The server had one 65,536-token slot. The task used only a small fraction of that window.
 
-The dispatch line is emitted once per server process when the custom path is selected. The five decode rates measure the full model. **The speedup over stock is still unknown.** The optional comparison failed before producing valid medians.
+The dispatch line is emitted once per server process when the custom path is selected. The five decode rates measure the full model.
+
+### Stock comparison on the L4
+
+In a [separate controlled run](L4-results.md), stock decoded **43.57 tokens/s** and the full candidate **43.64 tokens/s**. All 18 completions matched token for token. The candidate’s 0.15% lead was smaller than the 1.94% change between stock launches. The isolated SiTU kernel measured 1.018× and 1.027× stock speed across two synthetic layouts. A repeatable full-model speedup remains unproven.
 
 ## Run it in Colab
 
