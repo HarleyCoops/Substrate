@@ -1,12 +1,12 @@
 # Inkling 2 Mini on Colab
 
-[Open Mini.ipynb in Colab](https://colab.research.google.com/github/HarleyCoops/llm.asm/blob/inkling2-mini-colab/00-engine/inkling2/Mini.ipynb) · [Draft PR #1](https://github.com/HarleyCoops/llm.asm/pull/1) · [Version 2 plan](V2.md)
+[Run the agent notebook](https://colab.research.google.com/github/HarleyCoops/Substrate/blob/main/00-engine/inkling2/v2/Agent.ipynb) · [Inference notebook source](Mini.ipynb) · [Hermes setup](v2/README.md)
 
-**Experimental • text only • awaiting L4 confirmation**
+**Experimental · text only · candidate observed on an L4**
 
-This experiment asks whether a small amount of handwritten assembly can improve inference while preserving the tokens produced by stock llama.cpp. The notebook runs both engines sequentially on one GPU using the same GGUF. Each invocation stops its server when it finishes. [Hermes Desktop and a Linux workspace](V2.md) are planned for the next version.
+This experiment asks whether handwritten assembly can improve inference while preserving the tokens produced by stock llama.cpp. The inference notebook runs both engines sequentially on one GPU using the same GGUF. Each invocation stops its server when it finishes. The agent notebook keeps the selected server loaded.
 
-[Build checks passed](https://github.com/HarleyCoops/llm.asm/actions/runs/49193086431) for both Linux CPU servers and standalone compilation of the CUDA comparison. GPU execution, model parity and speed remain unconfirmed.
+The [L4 run](../../README.md#what-happened-on-the-l4) recorded the custom SiTU dispatch. The optional stock comparison did not produce valid speedup figures.
 
 ## First run
 
