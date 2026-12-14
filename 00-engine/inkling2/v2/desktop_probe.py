@@ -1,24 +1,47 @@
-"""Test the isolated Linux UI without giving a model a general shell."""
+"""Small fixed UI vocabulary on the temporary Linux display."""
+from pathlib import Path
 import os
 import subprocess
 import time
 
-def screen():
-    subprocess.run(["scrot","-o","/tmp/probe.png"],check=True)
-    return subprocess.check_output(["tesseract","/tmp/probe.png","stdout"],text=True)
+SCHEMA={"name":"desktop","description":"Inspect the Hermes window or open Settings once.",
+        "parameters":{"type":"object","properties":{"action":{"type":"string",
+        "enum":["inspect","settings"]}},"required":["action"],"additionalProperties":False}}
 
-def settings():
-    title=subprocess.check_output(["xdotool","getactivewindow","getwindowname"],text=True)
-    if "hermes" not in title.lower():
-        raise RuntimeError("Expected a focused Hermes window")
-    subprocess.run(["xdotool","key","ctrl+comma"],check=True)
-    time.sleep(3)
+class Desktop:
+    def __init__(self,root):
+        if not os.environ.get("DISPLAY") or os.geteuid()==0:
+            raise RuntimeError("Run via the private desktop launcher as a regular user")
+        self.root=Path(root)
+        self.events=[]
+
+    def invoke(self,ident,name,args):
+        step=len(self.events)
+        if (not ident or any(e["id"]==ident for e in self.events) or name!="desktop"
+            or step>=2 or args!={"action":("inspect","settings")[step]}):
+            raise ValueError("Expected inspect followed by settings")
+        title=subprocess.check_output(["xdotool","getactivewindow","getwindowname"],text=True)
+        if "hermes" not in title.lower():
+            raise RuntimeError("Expected a focused Hermes window")
+        if step:
+            subprocess.run(["xdotool","key","ctrl+comma"],check=True)
+            time.sleep(3)
+        image=self.root/("after.png" if step else "before.png")
+        subprocess.run(["scrot","-o",str(image)],check=True)
+        result=subprocess.check_output(["tesseract",str(image),"stdout"],text=True)[:2500]
+        self.events.append(dict(id=ident,action=args["action"],result=result))
+        print("Desktop",args["action"],result[:600],flush=True)
+        return result
+
+    def verified(self):
+        if len(self.events)!=2:
+            return False
+        before,after=[e["result"].lower() for e in self.events]
+        return bool(before.strip()) and "settings" in after and before!=after
 
 if __name__=="__main__":
-    assert os.environ.get("GITHUB_ACTIONS")=="true" and os.environ.get("DISPLAY")==":88"
-    before=screen()
-    print("Before",before[:600],flush=True)
-    settings()
-    after=screen()
-    print("After",after[:600],flush=True)
-    assert "settings" in after.lower() and before!=after
+    probe=Desktop(Path.cwd())
+    for action in ("inspect","settings"):
+        probe.invoke(action,"desktop",{"action":action})
+    if not probe.verified():
+        raise RuntimeError("Settings transition unverified")
