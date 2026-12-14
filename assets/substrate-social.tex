@@ -1,0 +1,33 @@
+% Build with pdflatex substrate-social.tex, then pdftoppm -singlefile -scale-to 1280 -png substrate-social.pdf substrate-social
+\documentclass{article}
+\usepackage{amsmath,graphicx,xcolor}
+\paperwidth=640bp \paperheight=320bp
+\setlength{\unitlength}{1bp}
+\pagestyle{empty}
+\definecolor{paper}{HTML}{FAF7EF}
+\definecolor{ink}{HTML}{141923}
+\definecolor{blue}{HTML}{153FD2}
+\pagecolor{paper}
+\newcommand{\atpos}[3]{\put(#1,#2){\makebox(0,0)[l]{#3}}}
+\newcommand{\rightpos}[3]{\put(#1,#2){\makebox(0,0)[r]{#3}}}
+\newcommand{\scaleTo}[2]{\resizebox{#1bp}{!}{#2}}
+\begin{document}
+\AddToHookNext{shipout/foreground}{%
+\begin{picture}(640,320)(0,320)
+\color{ink}
+\atpos{34}{270}{\scaleTo{213}{\bfseries Substrate}}
+\rightpos{606}{281}{\scaleTo{141}{\sffamily\bfseries Inkling 2 Mini + Hermes}}
+\rightpos{606}{260}{\scaleTo{141}{\ttfamily x86-64 / CUDA / PTX}}
+\put(34,232){\rule{572bp}{1bp}}
+\atpos{34}{205}{\scaleTo{478}{\itshape One token through 24 layers. The middle 12 run three times.}}
+\put(320,131){\makebox(0,0){\scaleTo{548}{$\displaystyle
+\underbrace{6}_{\text{\normalfont\scriptsize\sffamily prelude}}
++{\color{blue}\underbrace{3\times 12}_{\text{\normalfont\scriptsize\sffamily shared core}}}
++\underbrace{6}_{\text{\normalfont\scriptsize\sffamily final}}
+=\underbrace{48}_{\text{\normalfont\scriptsize\sffamily visits per token}}$}}}
+\put(34,64){\rule{572bp}{1bp}}
+\atpos{34}{35}{\scaleTo{152}{\sffamily\bfseries One L4 in Google Colab}}
+\rightpos{606}{35}{\scaleTo{361}{\ttfamily read $\rightarrow$ test {\color{blue}FAIL} $\rightarrow$ patch $\rightarrow$ test {\color{blue}PASS}}}
+\end{picture}}
+\null
+\end{document}
