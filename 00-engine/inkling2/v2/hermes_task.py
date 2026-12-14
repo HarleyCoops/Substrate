@@ -46,7 +46,7 @@ class Workspace:
         else:
             raise ValueError("Unsupported action")
         self.events.append(dict(id=ident,action=action,result=result))
-        print("Tool",action,"→",result,flush=True)
+        print("Tool",action,"->",result,flush=True)
         return result
 
     def test(self):

@@ -12,6 +12,9 @@ class API(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type","application/json")
         self.end_headers()
+        if self.path=="/health":
+            self.wfile.write(b'{"status":"ok"}')
+            return
         self.wfile.write(b'{"data":[{"id":"inkling","object":"model"}]}')
 
     def do_POST(self):
@@ -28,8 +31,12 @@ class API(BaseHTTPRequestHandler):
         n=sum(m["role"]=="tool" for m in req["messages"])
         msg={"role":"assistant","content":"Complete"}
         reason="stop"
-        print("request",n,[t["function"]["name"] for t in req.get("tools",[])],flush=True)
-        assert [t["function"]["name"] for t in req.get("tools",[])]==["workspace"]
+        print("request",n,[t["function"]["name"] for t in (req.get("tools") or [])],flush=True)
+        if req.get("tools"):
+            assert [t["function"]["name"] for t in req["tools"]]==["workspace"]
+        else:
+            assert "Reply Complete" in str(req["messages"])
+            actions=[]
         if n<len(actions):
             args={"action":actions[n]}
             if n==2:
@@ -54,8 +61,30 @@ class API(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(wire.encode())
 
-with tempfile.TemporaryDirectory() as d, ThreadingHTTPServer(("127.0.0.1",0),API) as api:
-    threading.Thread(target=api.serve_forever,daemon=True).start()
-    subprocess.run([sys.executable,"hermes_task.py",str(api.server_port),"inkling",d],check=True,timeout=120)
-    assert json.loads((Path(d)/"result.json").read_text())["passed"]
-    api.shutdown()
+if "--port" in sys.argv:
+    with ThreadingHTTPServer(("127.0.0.1",int(sys.argv[sys.argv.index("--port")+1])),API) as api:
+        api.serve_forever()
+else:
+    import station
+    station.snapshot=lambda: "Simulated CPU endpoint"
+    with tempfile.TemporaryDirectory() as d:
+        root=Path(d)
+        cache=root/"cache"
+        cache.mkdir()
+        (cache/"hermes").symlink_to(Path(sys.executable).parents[2],target_is_directory=True)
+        server=root/"candidate"
+        server.write_text("#!/bin/sh\n"+f'exec "{sys.executable}" "{Path(__file__).resolve()}" "$@"\n')
+        server.chmod(0o700)
+        (root/"test.gguf").touch()
+        binary,weights=station.reuse("candidate",root/"test.gguf",root)
+        app=station.Station(binary,weights,cache)
+        try:
+            app.start()
+            pid=app.proc.pid
+            assert app.task()["passed"]
+            assert app.task("Reply Complete")["answer"]=="Complete"
+            assert app.proc.pid==pid and app.proc.poll() is None
+            print("Verified two tasks on server PID",pid)
+        finally:
+            app.stop()
+        assert app.proc.poll() is not None
