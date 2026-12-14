@@ -17,7 +17,7 @@ def call(path, **data):
     except HTTPError as e:
         raise RuntimeError(e.read().decode()) from e
 
-def probe(binary, model, prompts, steps):
+def probe(binary, model, prompts, steps, benchmark=False):
     log = Path(binary + ".log")
     with log.open("w") as f:
         p = subprocess.Popen(["./"+binary, "-m", model, "--host", "127.0.0.1",
@@ -37,14 +37,16 @@ def probe(binary, model, prompts, steps):
         else:
             raise TimeoutError(log)
         rows = []
+        if benchmark:
+            call("completion", prompt="Warm up", n_predict=12, temperature=0, cache_prompt=False)
         for prompt in prompts:
             rendered = call("apply-template", messages=[dict(role="user",content=prompt)])["prompt"]
             start = time.perf_counter()
             ids = call("tokenize", content=rendered, add_special=True, parse_special=True)["tokens"]
             tokenize_ms = 1000*(time.perf_counter()-start)
             out = call("completion", prompt=ids, n_predict=steps, temperature=0, seed=17,
-                       return_tokens=True, cache_prompt=False, stream=False)
-            if not ids or not out["tokens"] or out.get("truncated"):
+                       ignore_eos=benchmark, return_tokens=True, cache_prompt=False, stream=False)
+            if (benchmark and len(out["tokens"]) != steps) or not ids or not out["tokens"] or out.get("truncated"):
                 raise RuntimeError("Empty or truncated trace")
             rows.append(dict(prompt=prompt, input=ids, output=out["tokens"], text=out["content"],
                              tokenize_ms=tokenize_ms, timings=out.get("timings",{})))

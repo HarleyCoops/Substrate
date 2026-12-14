@@ -1,0 +1,24 @@
+name: Inkling Mini checks
+on:
+  pull_request:
+    paths:
+      - '00-engine/inkling2/**'
+      - '.github/workflows/inkling-mini.yml'
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: 00-engine/inkling2
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify x86 assembly and pinned Linux integration
+        run: JOBS=3 bash build.sh
+      - name: Compile candidate CUDA kernel and stock comparator without a GPU
+        run: |
+          work=$(cat build-path)
+          python3 gpu_patch.py "$work"
+          docker run --rm -v "$PWD:/port:ro" -v "$work/ggml/src/ggml-cuda:/upstream:ro" nvidia/cuda:12.8.1-devel-ubuntu24.04 nvcc -std=c++17 -O3 -arch=sm_80 -I/upstream /port/check_gpu.cu -o /tmp/check_gpu

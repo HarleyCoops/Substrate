@@ -28,6 +28,11 @@ compile reference
 printf '%s\n' "$work" > build-path
 cc -c -fPIC mini.S -o "$work/src/mini.o"
 python3 patch.py "$work"
+if [[ "${GPU_ARCH:-}" ]]; then
+    python3 gpu_patch.py "$work"
+    nvcc -std=c++17 -O3 -arch="sm_$GPU_ARCH" -I"$work/ggml/src/ggml-cuda" check_gpu.cu -o "$work/check_gpu"
+    "$work/check_gpu"
+fi
 compile candidate
 nm candidate > "$work/symbols"
 grep ' T mini_schedule$' "$work/symbols"
