@@ -1,0 +1,7 @@
+reference
+candidate
+*.json
+*.log
+build-path
+test-mini
+__pycache__/
