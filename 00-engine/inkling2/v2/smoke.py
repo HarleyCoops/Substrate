@@ -39,7 +39,11 @@ class API(BaseHTTPRequestHandler):
         print("request",n,[t["function"]["name"] for t in (req.get("tools") or [])],flush=True)
         github=any(t["function"]["name"]=="github" for t in (req.get("tools") or []))
         desktop=any(t["function"]["name"]=="desktop" for t in (req.get("tools") or []))
-        if getattr(self.server,"native",False):
+        if "CLI ROUND TRIP" in str(req["messages"]):
+            assert req["model"]=="inkling"
+            actions=[]
+            msg["content"]="LOCAL_CLI_OK"
+        elif getattr(self.server,"native",False):
             assert req["model"]=="inkling"
             import re
             match=re.search(r"then the number ([0-9]{6})",str(req["messages"]))
@@ -181,7 +185,17 @@ else:
             assert report["requests"][-1]["final_reason"]=="context reserve"
             assert report["max_iterations"]==32 and report["time_budget_seconds"]==900
             assert app.proc.pid==pid and app.proc.poll() is None
-            print("Verified three tasks on server PID",pid)
+            from ink import install_cli
+            # Hermes can finish background profile writes after the CLI exits.
+            # Give it a job-scoped profile outside the transient server tree.
+            if os.environ.get("RUNNER_TEMP"):
+                profile=tempfile.mkdtemp(prefix="cli-",dir=os.environ["RUNNER_TEMP"])
+                (cache/"cli-profile").symlink_to(profile,target_is_directory=True)
+            cli=install_cli(app)
+            answer=subprocess.check_output([cli,"-Q","-q","CLI ROUND TRIP"],text=True,timeout=90)
+            assert "LOCAL_CLI_OK" in answer,answer
+            assert app.proc.pid==pid and app.proc.poll() is None
+            print("Verified native Hermes CLI and three tasks on server PID",pid)
         finally:
             app.stop()
         assert app.proc.poll() is not None

@@ -1,4 +1,4 @@
-"""Configure only the dedicated Substrate Desktop profile."""
+"""Configure only the dedicated Substrate profile."""
 import json
 import os
 from pathlib import Path
@@ -28,7 +28,7 @@ def configure(home, port, model):
     tmp.write_text(yaml.safe_dump(data,sort_keys=False))
     tmp.chmod(0o600)
     tmp.replace(cfg)
-    print("Desktop provider",model,url+"/v1",context,flush=True)
+    print("Local provider",model,url+"/v1",context,flush=True)
 
 if __name__=="__main__":
     configure(Path(os.environ["HERMES_HOME"]),int(sys.argv[1]),sys.argv[2])
