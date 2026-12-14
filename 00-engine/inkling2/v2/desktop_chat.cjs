@@ -42,9 +42,14 @@ async function run(){
         if(w.isClosed()) continue
         page=w
         if(await w.getByText('Loading the desktop app',{exact:false}).first().isVisible()) continue
+        if(await w.locator('[data-splash="first-time"],[data-splash="rename"]').first().isVisible()
+          || await w.getByText('Welcome to Hermes',{exact:true}).first().isVisible()){
+          await w.keyboard.press('Escape')
+          continue
+        }
         const dismiss=w.getByText(/^(skip setup|no thanks|skip for now)$/i).first()
         if(await dismiss.isVisible()){await dismiss.click({timeout:3000}).catch(()=>{});continue}
-        const field=w.locator('[contenteditable="true"]:visible, textarea:not([aria-hidden="true"]):visible').last()
+        const field=w.locator('[contenteditable="true"]:visible').first()
         if(await field.isVisible() && await field.isEditable() &&
            await field.click({trial:true,timeout:1000}).then(()=>true,()=>false)){editor=field;break}
         if(i%10===0 && process.env.GITHUB_ACTIONS){
