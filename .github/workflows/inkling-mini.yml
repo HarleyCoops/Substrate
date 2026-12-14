@@ -15,6 +15,7 @@ jobs:
         working-directory: 00-engine/inkling2
     steps:
       - uses: actions/checkout@v4
+      - run: python3 -m unittest -v test_bench
       - name: Verify x86 assembly and pinned Linux integration
         run: JOBS=3 bash build.sh
       - name: Compile candidate CUDA kernel and stock comparator without a GPU

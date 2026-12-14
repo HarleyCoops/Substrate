@@ -1,5 +1,7 @@
 """Run stock and assembly-backed llama-server sequentially on the same GGUF."""
 import argparse
+from functools import partial
+import socket
 import json
 from pathlib import Path
 import subprocess
@@ -7,8 +9,8 @@ import time
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
 
-def call(path, **data):
-    req = Request("http://127.0.0.1:18086/" + path,
+def call(path, *, port=18086, **data):
+    req = Request(f"http://127.0.0.1:{port}/" + path,
                   data=json.dumps(data).encode() if data else None,
                   headers={"Content-Type":"application/json"})
     try:
@@ -17,19 +19,25 @@ def call(path, **data):
     except HTTPError as e:
         raise RuntimeError(e.read().decode()) from e
 
-def probe(binary, model, prompts, steps, benchmark=False):
-    log = Path(binary + ".log")
+def probe(binary, model, prompts, steps, benchmark=False, *, context=4096,
+          folder=".", artifacts=".", env=None):
+    log = Path(artifacts) / (binary + ".log")
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    request = partial(call, port=port)
+    options = ["-lv", "4", "-b", "256", "-ub", "128"] if benchmark else []
     with log.open("w") as f:
-        p = subprocess.Popen(["./"+binary, "-m", model, "--host", "127.0.0.1",
-                              "--port", "18086", "-c", "4096", "-np", "1", "--no-mmproj",
-                              "--no-webui", "--no-warmup", "--jinja", "--fit", "on"],
-                             stdout=f, stderr=f)
+        p = subprocess.Popen([str((Path(folder)/binary).resolve()), "-m", model, "--host", "127.0.0.1",
+                              "--port", str(port), "-c", str(context), "-np", "1", "--no-mmproj",
+                              "--no-webui", "--no-warmup", "--jinja", "--fit", "on", *options],
+                             stdout=f, stderr=f, env=env)
     try:
         for _ in range(600):
             if p.poll() is not None:
                 raise RuntimeError(log.read_text(errors="replace")[-3000:])
             try:
-                if call("health").get("status") == "ok":
+                if request("health").get("status") == "ok":
                     break
             except (OSError, RuntimeError):
                 pass
@@ -38,22 +46,28 @@ def probe(binary, model, prompts, steps, benchmark=False):
             raise TimeoutError(log)
         rows = []
         if benchmark:
-            call("completion", prompt="Warm up", n_predict=12, temperature=0, cache_prompt=False)
+            actual = request("props")["default_generation_settings"]["n_ctx"]
+            if actual != context:
+                raise RuntimeError(f"Expected {context} context, got {actual}")
+            request("completion", prompt="Warm up", n_predict=12, temperature=0, cache_prompt=False)
         for prompt in prompts:
-            rendered = call("apply-template", messages=[dict(role="user",content=prompt)])["prompt"]
+            rendered = request("apply-template", messages=[dict(role="user",content=prompt)])["prompt"]
             start = time.perf_counter()
-            ids = call("tokenize", content=rendered, add_special=True, parse_special=True)["tokens"]
+            ids = request("tokenize", content=rendered, add_special=True, parse_special=True)["tokens"]
             tokenize_ms = 1000*(time.perf_counter()-start)
-            out = call("completion", prompt=ids, n_predict=steps, temperature=0, seed=17,
+            started = time.perf_counter()
+            out = request("completion", prompt=ids, n_predict=steps, temperature=0, seed=17,
                        ignore_eos=benchmark, return_tokens=True, cache_prompt=False, stream=False)
+            wall_ms = 1000*(time.perf_counter()-started)
             if (benchmark and len(out["tokens"]) != steps) or not ids or not out["tokens"] or out.get("truncated"):
-                raise RuntimeError("Empty or truncated trace")
+                raise RuntimeError(f"Invalid trace: {len(ids)} input, {len(out['tokens'])}/{steps} output, truncated={out.get('truncated')}")
             rows.append(dict(prompt=prompt, input=ids, output=out["tokens"], text=out["content"],
-                             tokenize_ms=tokenize_ms, timings=out.get("timings",{})))
+                             tokenize_ms=tokenize_ms, completion_ms=wall_ms, timings=out.get("timings",{})))
             print(binary, "decode tok/s", rows[-1]["timings"].get("predicted_per_second"),
                   "tokenize RPC ms", round(tokenize_ms,2))
-            print(binary, out["content"], flush=True)
-        Path(binary+".json").write_text(json.dumps(rows,indent=2))
+            if not benchmark:
+                print(binary, out["content"], flush=True)
+        (Path(artifacts)/(binary+".json")).write_text(json.dumps(rows,indent=2))
         return rows
     finally:
         p.terminate()
