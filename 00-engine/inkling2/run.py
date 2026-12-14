@@ -9,12 +9,12 @@ import time
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
 
-def call(path, *, port=18086, **data):
+def call(path, *, port=18086, timeout=900, **data):
     req = Request(f"http://127.0.0.1:{port}/" + path,
                   data=json.dumps(data).encode() if data else None,
                   headers={"Content-Type":"application/json"})
     try:
-        with urlopen(req, timeout=900) as response:
+        with urlopen(req, timeout=timeout) as response:
             return json.load(response)
     except HTTPError as e:
         raise RuntimeError(e.read().decode()) from e
@@ -37,7 +37,7 @@ def probe(binary, model, prompts, steps, benchmark=False, *, context=4096,
             if p.poll() is not None:
                 raise RuntimeError(log.read_text(errors="replace")[-3000:])
             try:
-                if request("health").get("status") == "ok":
+                if request("health", timeout=2).get("status") == "ok":
                     break
             except (OSError, RuntimeError):
                 pass

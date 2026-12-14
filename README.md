@@ -62,7 +62,7 @@ Task wall time 12.81 seconds
 
 These lines come from one text-only Colab session using the [Q4_K_M GGUF](https://huggingface.co/bartowski/Inkling-2-Mini-GGUF/tree/ad66863fd3b7f3236c0b7a0862412c9e00f78a6e). After the fixture, the GPU reported 19,910 MiB in use out of 23,034 MiB. The server had one 65,536-token slot. The task used only a small fraction of that window.
 
-The dispatch marker confirms the custom kernel was selected. In a [separate L4 comparison](https://github.com/HarleyCoops/Substrate/blob/bf3afea67a45b4008c1a36bb66a932a77b30feba/L4-results.md), all 18 completions matched the reference token for token. Those checks cover the tested prompts only.
+The dispatch marker confirms the custom kernel was selected. In the [L4 comparison](L4-results.md), all 18 completions reproduced the same 128 greedy token IDs. That run showed no clear end-to-end speedup.
 
 ## Run it in Colab
 
@@ -73,7 +73,7 @@ The dispatch marker confirms the custom kernel was selected. In a [separate L4 c
 3. Run `proof = station.task()` for the restricted repair exercise. The fixture allows one specific edit. It tests the model-to-tool loop.
 4. For interactive work, run the CLI launcher cell and enter `/content/substrate-v2/ink` in the Colab terminal. It opens native Hermes against the same model over `127.0.0.1`. Desktop is optional. The CLI has normal Hermes permissions and a wider tool set than the fixture.
 
-**Open issue with follow-up questions.** In a live Colab CLI session, Hermes returned a first answer after reconnecting, then failed on the next question. The cause is unknown. The [CLI smoke test](00-engine/inkling2/v2/smoke.py) checks a single query against a scripted endpoint. A full live check needs two replies in the same Hermes session, fresh server timings for both and the same model PID throughout.
+**Follow-up questions.** Run the [notebook chat](00-engine/inkling2/v2/README.md#have-a-conversation-in-the-notebook) setup once and reuse `chat.send(...)` for each turn. Run `verify_chat(station)` to check three turns, a file read and recall on your GPU. The [CLI smoke test](00-engine/inkling2/v2/smoke.py) uses a scripted endpoint. Live L4 follow-up reliability still needs confirmation.
 
 For a separate, bounded repository task, use the notebook worker. It checks context before each request and records its budget and tool calls. Each call starts a fresh conversation.
 

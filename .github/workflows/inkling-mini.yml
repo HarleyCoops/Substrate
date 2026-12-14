@@ -18,8 +18,20 @@ jobs:
       - run: python3 -m unittest -v test_bench
       - name: Verify x86 assembly and pinned Linux integration
         run: JOBS=3 bash build.sh
-      - name: Compile candidate CUDA kernel and stock comparator without a GPU
+  cuda:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: 00-engine/inkling2
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile SiTU comparator and event profiler for L4 without a GPU
         run: |
-          work=$(cat build-path)
+          work=$(mktemp -d)
+          rev=$(sed -n 's/^rev=//p' build.sh)
+          test "${#rev}" = 40
+          mkdir -p "$work/ggml/src/ggml-cuda"
+          curl -fsSL --retry 3 "https://raw.githubusercontent.com/ggml-org/llama.cpp/$rev/ggml/src/ggml-cuda/inkling2.cu" -o "$work/ggml/src/ggml-cuda/inkling2.cu"
           python3 gpu_patch.py "$work"
-          docker run --rm -v "$PWD:/port:ro" -v "$work/ggml/src/ggml-cuda:/upstream:ro" nvidia/cuda:12.8.1-devel-ubuntu24.04 nvcc -std=c++17 -O3 -arch=sm_80 -I/upstream /port/check_gpu.cu -o /tmp/check_gpu
+          docker run --rm -v "$PWD:/port:ro" -v "$work/ggml/src/ggml-cuda:/upstream:ro" nvidia/cuda:12.8.1-devel-ubuntu24.04 nvcc -std=c++17 -O3 -arch=sm_89 -I/upstream /port/check_gpu.cu -o /tmp/check_gpu
