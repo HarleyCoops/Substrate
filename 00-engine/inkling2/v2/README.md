@@ -1,6 +1,19 @@
 # Hermes on Colab · V2A
 
-[Open Agent.ipynb for a fresh GPU runtime](https://colab.research.google.com/github/HarleyCoops/Substrate/blob/colab/hermes-v2/00-engine/inkling2/v2/Agent.ipynb)
+[Open Agent.ipynb for a fresh GPU runtime](https://colab.research.google.com/github/HarleyCoops/Substrate/blob/main/00-engine/inkling2/v2/Agent.ipynb)
+
+## Native Hermes CLI
+
+Run the following in the notebook that owns the running V2 station. It writes a launcher for the current model ID, port and PID.
+
+```python
+from ink import install_cli
+ink = install_cli(station)
+```
+
+Run `/content/substrate-v2/ink` in the Colab terminal. The launcher verifies the live model and context, then opens the classic Hermes CLI on the station's local OpenAI-compatible endpoint. Use `/exit` to leave the chat. Rerun the launcher cell if the model server restarts. No desktop dependencies are required.
+
+The CLI has its own profile and starts in `/content/substrate-v2/workspace`. It uses normal Hermes tools and approval prompts with the terminal user's permissions. The workspace is not a sandbox. It sets a 32-turn limit. The notebook's custom tool allowlist, budget monitor and timeout apply only to `station.task()`. Keep the notebook connected and run one request at a time on the shared server.
 
 ## Ask about a public GitHub repo
 
@@ -8,7 +21,7 @@ With a running 65,536-token V2 station in the original V1 notebook, run this cel
 
 ```python
 import subprocess
-subprocess.run(["git","-C","/content/substrate-agent","pull","--ff-only","origin","colab/hermes-v2"],check=True)
+subprocess.run(["git","-C","/content/substrate-agent","pull","--ff-only","origin","main"],check=True)
 %run -i /content/substrate-agent/00-engine/inkling2/v2/upgrade.py
 ```
 
@@ -21,7 +34,7 @@ The model can list paths and read numbered lines. Math-To-Manim in a question se
 
 ## Upgrade an existing 4,096-token V2 server
 
-In the Colab terminal run `git -C /content/substrate-agent pull --ff-only origin colab/hermes-v2`. Then run this in the original notebook with its existing station variable.
+In the Colab terminal run `git -C /content/substrate-agent pull --ff-only origin main`. Then run this in the original notebook with its existing station variable.
 
 ```python
 %run -i /content/substrate-agent/00-engine/inkling2/v2/resume.py
@@ -34,7 +47,7 @@ Only the owned model process is restarted. This reuses the installed Hermes envi
 After V1 selects an engine, run this once in a new cell in **that same notebook**. It reads the verified engine and model variables and the binaries in the current working directory. It leaves the benchmark and existing V1 logs alone.
 
 ```python
-!git clone --depth 1 -b colab/hermes-v2 https://github.com/HarleyCoops/Substrate.git /content/substrate-agent
+!git clone --depth 1 -b main https://github.com/HarleyCoops/Substrate.git /content/substrate-agent
 %run -i /content/substrate-agent/00-engine/inkling2/v2/start.py
 ```
 
@@ -83,7 +96,7 @@ Run this in the notebook where the V2 station is already running. Finish any pre
 
 ```python
 import subprocess
-subprocess.run(["git","-C","/content/substrate-agent","pull","--ff-only","origin","colab/hermes-v2"],check=True)
+subprocess.run(["git","-C","/content/substrate-agent","pull","--ff-only","origin","main"],check=True)
 %run -i /content/substrate-agent/00-engine/inkling2/v2/connect.py
 ```
 
