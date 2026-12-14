@@ -40,7 +40,39 @@ class API(BaseHTTPRequestHandler):
         github=any(t["function"]["name"]=="github" for t in (req.get("tools") or []))
         desktop=any(t["function"]["name"]=="desktop" for t in (req.get("tools") or []))
         turns=req["messages"]
-        if "SUBSTRATE RECALL" in str(turns):
+        history=str(turns)
+        selected_path="probe.txt"
+        if "Remember the label " in history:
+            import re
+            actions=[]
+            label=re.search(r"Remember the label ([0-9a-f]{8})",history)[1]
+            if "Use read_file on " not in history:
+                msg["content"]="READY"
+            elif not n:
+                selected_path=re.search(r"Use read_file on ([^ ]+/code.txt)",history)[1]
+                actions=["read_file"]
+            else:
+                content=" ".join(str(m["content"]) for m in turns if m["role"]=="tool")
+                value=re.search(r"\b[0-9a-f]{10}\b",content)[0]
+                msg["content"]=label+" "+value if "Without tools, repeat" in history else value
+        elif "REPL START" in history:
+            actions=[]
+            assert req["model"]=="inkling"
+            if "REPL READ" in history:
+                assert "READY817" in history and "ALPINE17" in history
+                assert any(t["function"]["name"]=="read_file" for t in req.get("tools",[]))
+                if not n:
+                    actions=["read_file"]
+                else:
+                    assert any(m["role"]=="tool" and "FILE_8127" in str(m) for m in turns)
+                    if "REPL RECALL" in history:
+                        assert "FOUND931" in history
+                        msg["content"]="COMBINED726 ALPINE17 FILE_8127"
+                    else:
+                        msg["content"]="FOUND931 FILE_8127"
+            else:
+                msg["content"]="READY817"
+        elif "SUBSTRATE RECALL" in str(turns):
             assert req["model"]=="inkling"
             assert any(m["role"]=="user" and "CLI ROUND TRIP" in str(m) for m in turns)
             assert any(m["role"]=="assistant" and "LOCAL_CLI_OK" in str(m) for m in turns)
@@ -79,7 +111,7 @@ class API(BaseHTTPRequestHandler):
         if n<len(actions):
             args={"action":actions[n]}
             if actions[n]=="read_file":
-                args={"path":"probe.txt"}
+                args={"path":selected_path}
             elif github:
                 args["path"]="docs/ASTRA_PIPELINE.md"
                 args["start"]=max(n,1)
@@ -213,7 +245,24 @@ else:
             assert "LOCAL_CLI_OK FILE_8127" in second["text"] and second["read_ok"]
             print("PASS resumed native CLI with real read_file and tool result")
             assert app.proc.pid==pid and app.proc.poll() is None
-            print("Verified native Hermes CLI and three tasks on server PID",pid)
+            print("Verified native Hermes CLI and three tasks on server PID",pid,flush=True)
+            from chat import verify_chat
+            assert verify_chat(app)
+            from terminal_test import check_terminal
+            # In this disposable test profile only, disable metrics before first interactive launch.
+            subprocess.run([sys.executable,"-c",
+                "from hermes_cli.observability.shared_metrics_consent import save_consent; save_consent(False,False)"],
+                env=dict(os.environ,HERMES_HOME=str(cache/"cli-profile")),check=True)
+            check_terminal(cli)
+            assert app.proc.pid==pid and app.proc.poll() is None
+            from chat import Chat
+            chat=Chat(app)
+            assert "LOCAL_CLI_OK" in chat.send("CLI ROUND TRIP")
+            prior=app.port
+            app.stop()
+            assert "FILE_8127" in chat.send("SUBSTRATE RECALL. Read probe.txt.")
+            assert chat.last["read_ok"] and app.port==prior and app.proc.pid!=pid
+            print("PASS session and file read after provider restart")
         finally:
             app.stop()
         assert app.proc.poll() is not None
