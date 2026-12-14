@@ -15,6 +15,10 @@ Run `/content/substrate-v2/ink` in the Colab terminal. The launcher verifies the
 
 The CLI has its own profile and starts in `/content/substrate-v2/workspace`. It uses normal Hermes tools and approval prompts with the terminal user's permissions. The workspace is not a sandbox. It sets a 32-turn limit. The notebook's custom tool allowlist, budget monitor and timeout apply only to `station.task()`. Keep the notebook connected and run one request at a time on the shared server.
 
+### Watch a complete repair
+
+Run `from drawdown import prepare_demo, verify_demo` and `risk_demo=prepare_demo(station)` in the notebook. Paste the printed task into the Hermes terminal. Review the change to risk.py, then run `verify_demo(risk_demo)` in the notebook to check the original cases plus two additional cases. This executes the edited Python in your runtime. Keep the VM free of secrets and review the code first.
+
 ## Ask about a public GitHub repo
 
 With a running 65,536-token V2 station in the original V1 notebook, run this cell to pick up the new task client without restarting the server.

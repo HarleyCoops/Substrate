@@ -186,6 +186,11 @@ else:
             assert report["max_iterations"]==32 and report["time_budget_seconds"]==900
             assert app.proc.pid==pid and app.proc.poll() is None
             from ink import install_cli
+            # Hermes can finish background profile writes after the CLI exits.
+            # Give it a job-scoped profile outside the transient server tree.
+            if os.environ.get("RUNNER_TEMP"):
+                profile=tempfile.mkdtemp(prefix="cli-",dir=os.environ["RUNNER_TEMP"])
+                (cache/"cli-profile").symlink_to(profile,target_is_directory=True)
             cli=install_cli(app)
             answer=subprocess.check_output([cli,"-Q","-q","CLI ROUND TRIP"],text=True,timeout=90)
             assert "LOCAL_CLI_OK" in answer,answer
