@@ -88,9 +88,13 @@ else:
     else:
         raise AssertionError("oversized prompt")
     print("4096-token regression and output reserve passed")
-    station.snapshot=lambda: "Simulated CPU endpoint"
+    import os
     with tempfile.TemporaryDirectory() as d:
         root=Path(d)
+        gpu=root/"nvidia-smi"
+        gpu.write_text("#!/bin/sh\necho 'Simulated CPU endpoint'\n")
+        gpu.chmod(0o700)
+        os.environ["PATH"]=str(root)+os.pathsep+os.environ["PATH"]
         cache=root/"cache"
         cache.mkdir()
         (cache/"hermes").symlink_to(Path(sys.executable).parents[2],target_is_directory=True)
