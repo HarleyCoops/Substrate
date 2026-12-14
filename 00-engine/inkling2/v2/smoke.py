@@ -39,7 +39,14 @@ class API(BaseHTTPRequestHandler):
         print("request",n,[t["function"]["name"] for t in (req.get("tools") or [])],flush=True)
         github=any(t["function"]["name"]=="github" for t in (req.get("tools") or []))
         desktop=any(t["function"]["name"]=="desktop" for t in (req.get("tools") or []))
-        if desktop:
+        if getattr(self.server,"native",False):
+            assert req["model"]=="inkling"
+            if "SUBSTRATE CHECK" in str(req["messages"]):
+                self.server.saw_chat=True
+                print("Received Desktop request for inkling",flush=True)
+            actions=[]
+            msg["content"]="SUBSTRATE ONLINE"
+        elif desktop:
             actions=["inspect","settings"]
         elif github:
             assert (req.get("max_tokens") or req.get("max_completion_tokens"))==8192
@@ -78,7 +85,18 @@ class API(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(wire.encode())
 
-if "--desktop-test" in sys.argv:
+if "--native" in sys.argv:
+    ctx=65536
+    with ThreadingHTTPServer(("127.0.0.1",0),API) as api:
+        api.native=True
+        api.saw_chat=False
+        threading.Thread(target=api.serve_forever,daemon=True).start()
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d)/"prompt.txt").write_text("SUBSTRATE CHECK. Reply with the first word of this message then a space then ONLINE.")
+            subprocess.run(["bash","desktop.sh",sys.argv[-1],"chat",str(api.server_port),"inkling",d],check=True)
+            assert api.saw_chat
+        api.shutdown()
+elif "--desktop-test" in sys.argv:
     ctx=65536
     with ThreadingHTTPServer(("127.0.0.1",0),API) as api:
         threading.Thread(target=api.serve_forever,daemon=True).start()

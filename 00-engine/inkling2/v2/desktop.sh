@@ -31,6 +31,14 @@ mkdir -p "$HERMES_HOME"
 openbox >"$base/window.log" 2>&1 &
 wpid=$!
 cd apps/desktop
+if [[ "${1:-}" == chat ]]; then
+    export HERMES_HOME="$base/inkling-profile"
+    export OPENAI_BASE_URL="http://127.0.0.1:$2/v1" OPENAI_API_KEY=local-only
+    trap 'kill "$wpid" 2>/dev/null || true' EXIT
+    python "$here/provider.py" "$2" "$3"
+    timeout 540 node "$here/desktop_chat.cjs" "$4"
+    exit
+fi
 setsid pnpm exec electron . --disable-gpu >"$base/desktop.log" 2>&1 &
 epid=$!
 trap 'kill -- "-$epid" "$wpid" 2>/dev/null || true' EXIT
