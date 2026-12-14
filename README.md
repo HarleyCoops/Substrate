@@ -26,7 +26,7 @@ Boots straight onto an RTX 3090 from UEFI with **zero Linux, zero CUDA, zero NVI
 
 **Experimental text inference on a rented GPU.** Run stock llama.cpp and a hybrid build on the same Inkling 2 Mini weights. The hybrid uses x86 assembly for loop scheduling and part of tokenization, plus a CUDA kernel with inline PTX for one expert activation. It runs under Linux with NVIDIA drivers. The bare-metal Qwen benchmarks below apply to a different engine.
 
-[Open in Colab](https://colab.research.google.com/github/HarleyCoops/llm.asm/blob/inkling2-mini-colab/00-engine/inkling2/Mini.ipynb) · [Read the L4 verification guide](00-engine/inkling2/README.md) · [Plan for Hermes Desktop and Linux](00-engine/inkling2/V2.md)
+[Open in Colab](https://colab.research.google.com/github/HarleyCoops/llm.asm/blob/inkling2-mini-colab/00-engine/inkling2/Mini.ipynb) · [Read the L4 verification guide](00-engine/inkling2/README.md) · [Agent harness architecture](00-engine/inkling2/ARCHITECTURE.md) · [Plan for Hermes Desktop and Linux](00-engine/inkling2/V2.md)
 
 The hybrid release awaits a confirmed GPU run. Look for `Selected engine candidate` in the verification cell. A response from the stock fallback alone does not verify the port.
 
