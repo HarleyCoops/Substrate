@@ -40,7 +40,25 @@ class API(BaseHTTPRequestHandler):
         github=any(t["function"]["name"]=="github" for t in (req.get("tools") or []))
         desktop=any(t["function"]["name"]=="desktop" for t in (req.get("tools") or []))
         turns=req["messages"]
-        if "SUBSTRATE RECALL" in str(turns):
+        history=str(turns)
+        if "REPL START" in history:
+            actions=[]
+            assert req["model"]=="inkling"
+            if "REPL READ" in history:
+                assert "READY817" in history and "ALPINE17" in history
+                assert any(t["function"]["name"]=="read_file" for t in req.get("tools",[]))
+                if not n:
+                    actions=["read_file"]
+                else:
+                    assert any(m["role"]=="tool" and "FILE_8127" in str(m) for m in turns)
+                    if "REPL RECALL" in history:
+                        assert "FOUND931" in history
+                        msg["content"]="COMBINED726 ALPINE17 FILE_8127"
+                    else:
+                        msg["content"]="FOUND931 FILE_8127"
+            else:
+                msg["content"]="READY817"
+        elif "SUBSTRATE RECALL" in str(turns):
             assert req["model"]=="inkling"
             assert any(m["role"]=="user" and "CLI ROUND TRIP" in str(m) for m in turns)
             assert any(m["role"]=="assistant" and "LOCAL_CLI_OK" in str(m) for m in turns)
@@ -214,6 +232,9 @@ else:
             print("PASS resumed native CLI with real read_file and tool result")
             assert app.proc.pid==pid and app.proc.poll() is None
             print("Verified native Hermes CLI and three tasks on server PID",pid)
+            from terminal_test import check_terminal
+            check_terminal(cli)
+            assert app.proc.pid==pid and app.proc.poll() is None
         finally:
             app.stop()
         assert app.proc.poll() is not None
