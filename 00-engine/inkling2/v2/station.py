@@ -133,11 +133,25 @@ class Station:
                 print(line)
         print(snapshot())
 
-    def task(self,question=None):
+    def task(self,question=None,*,repo=None,max_tokens=4096):
+        import re
+        from substrate_limits import check_budget
+        if repo is None and question and re.search(r"\bmath[- _]+to[- _]+manim\b",question,re.I):
+            repo="HarleyCoops/Math-To-Manim"
+        if repo is not None:
+            from repo_tools import validate_repo
+            validate_repo(repo)
+            if not question:
+                raise ValueError("Supply a question for the repository")
         self.status()
+        check_budget(0,self.context,max_tokens)
+        offset=self.log.stat().st_size
         task=Path(tempfile.mkdtemp(prefix="task-",dir=self.root))
         py=self.cache/"hermes/.venv/bin/python"
         args=[] if question is None else ["--ask",question]
+        args+=["--max-tokens",str(max_tokens)]
+        if repo:
+            args+=["--repo",repo]
         env={k:os.environ[k] for k in ("PATH","LANG","LC_ALL","LD_LIBRARY_PATH") if k in os.environ}
         env.update(HOME=str(task),HERMES_HOME=str(task/"profile"),PYTHONUNBUFFERED="1")
         print("Task folder",task,flush=True)
@@ -149,7 +163,10 @@ class Station:
             raise
         print("Task wall time",round(time.monotonic()-start,2),"seconds")
         self.status()
-        for line in self.log.read_text(errors="replace").splitlines()[-60:]:
+        with self.log.open("rb") as log:
+            log.seek(offset)
+            recent=log.read().decode(errors="replace")
+        for line in recent.splitlines():
             if "eval time" in line and "tokens per second" in line:
                 print(line.strip())
         return json.loads((task/"result.json").read_text())

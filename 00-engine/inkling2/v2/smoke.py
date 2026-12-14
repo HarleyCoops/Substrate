@@ -36,16 +36,24 @@ class API(BaseHTTPRequestHandler):
         msg={"role":"assistant","content":"Complete"}
         reason="stop"
         print("request",n,[t["function"]["name"] for t in (req.get("tools") or [])],flush=True)
-        if req.get("tools"):
+        github=any(t["function"]["name"]=="github" for t in (req.get("tools") or []))
+        if github:
+            assert (req.get("max_tokens") or req.get("max_completion_tokens"))==8192
+            actions=["list","read"]
+            if n==2:
+                assert any("Astra-native animation pipeline" in str(m["content"]) for m in req["messages"] if m["role"]=="tool")
+        elif req.get("tools"):
             assert [t["function"]["name"] for t in req["tools"]]==["workspace"]
         else:
             assert "Reply Complete" in str(req["messages"])
             actions=[]
         if n<len(actions):
             args={"action":actions[n]}
+            if github:
+                args["path"]="docs/ASTRA_PIPELINE.md"
             if n==2:
                 args["expression"]="list(dict.fromkeys(items))"
-            tool=dict(id=f"call_{n}",type="function",function=dict(name="workspace",arguments=json.dumps(args)))
+            tool=dict(id=f"call_{n}",type="function",function=dict(name="github" if github else "workspace",arguments=json.dumps(args)))
             if req.get("stream"):
                 tool["index"]=0
             msg.update(content=None,tool_calls=[tool])
@@ -80,9 +88,10 @@ else:
             pass
         else:
             raise AssertionError(size)
-    check_budget(64512,65536)
+    check_budget(61440,65536)
+    check_budget(57344,65536,8192)
     try:
-        check_budget(64513,65536)
+        check_budget(61441,65536)
     except ValueError:
         pass
     else:
@@ -114,8 +123,12 @@ else:
             pid=app.proc.pid
             assert app.task()["passed"]
             assert app.task("Reply Complete")["answer"]=="Complete"
+            import upgrade
+            app=upgrade.upgrade(app)
+            report=app.task("Read Math-To-Manim pipeline documentation",max_tokens=8192)
+            assert report["passed"] and report["commit"] and report["actions"][-1]["ok"]
             assert app.proc.pid==pid and app.proc.poll() is None
-            print("Verified two tasks on server PID",pid)
+            print("Verified three tasks on server PID",pid)
         finally:
             app.stop()
         assert app.proc.poll() is not None

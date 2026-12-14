@@ -2,6 +2,23 @@
 
 [Open Agent.ipynb for a fresh GPU runtime](https://colab.research.google.com/github/HarleyCoops/Substrate/blob/colab/hermes-v2/00-engine/inkling2/v2/Agent.ipynb)
 
+## Ask about a public GitHub repo
+
+With a running 65,536-token V2 station in the original V1 notebook, run this cell to pick up the new task client without restarting the server.
+
+```python
+import subprocess
+subprocess.run(["git","-C","/content/substrate-agent","pull","--ff-only","origin","colab/hermes-v2"],check=True)
+%run -i /content/substrate-agent/00-engine/inkling2/v2/upgrade.py
+```
+
+```python
+answer = station.task("Trace the Astra reasoning pipeline. Read the README, docs/ASTRA_PIPELINE.md and relevant source. Cite lines and distinguish independent retries from feedback.",
+                      repo="HarleyCoops/Math-To-Manim", max_tokens=4096)
+```
+
+The model can list paths and read numbered lines. Math-To-Manim in a question selects that repo automatically. Use an explicit owner/repo for others. Each task snapshots the public default branch once using Git and retrieves text via curl from raw.githubusercontent.com. No credentials, checkout, writes to GitHub or repository execution. Git and curl are fixed subprocesses outside the Python socket guard. Only repo names and requested paths go to GitHub. Each read verifies the Git blob ID and limits text to 512 KiB per file, 120 lines per call and 800 characters per line. Treat repository text as untrusted. The trace records commit, path and range. A successful read proves access, not accuracy. Empty or list-only repository traces fail. The per-request output allowance defaults to 4096, configurable to 8192. Input and reserved output must fit the actual context.
+
 ## Upgrade an existing 4,096-token V2 server
 
 In the Colab terminal run `git -C /content/substrate-agent pull --ff-only origin colab/hermes-v2`. Then run this in the original notebook with its existing station variable.
@@ -38,8 +55,8 @@ If the initial task failed after startup, the station is still available. Use `p
 
 The L4 runtime runs both processes. The notebook starts the selected llama.cpp executable on loopback. The Linux CPU runs [Hermes](https://github.com/NousResearch/hermes-agent/tree/08b86d163caedc53e3ac051a9b493c5ea152260b) in a separate Python 3.14 environment. GPU placement depends on the actual server offload line. A stable server PID across requests indicates weight reuse. A dispatch marker confirms the custom kernel path was selected during that server session. No speed claim follows from either observation.
 
-Question mode has no tools or cross-turn memory. The proof mode has a single workspace function for a fixed Python file with an explicitly supplied correction. Only two approved source strings can be tested. The agent must read, reproduce failure, patch and retest. This is a tool integration check. No arbitrary shell, external model fallback, Drive mount, Desktop connection or automatic restoration. The network guard limits Python connections in the agent process and is not an OS sandbox.
+Ordinary questions without a selected repository have no tools. Tasks have no cross-turn memory. The proof mode has a single workspace function for a fixed Python file with an explicitly supplied correction. Only two approved source strings can be tested. The agent must read, reproduce failure, patch and retest. This is a tool integration check. No arbitrary shell, external model fallback, Drive mount, Desktop connection or automatic restoration. The network guard limits Python connections in the agent process and is not an OS sandbox.
 
-Run `bash install.sh /tmp/substrate` then `/tmp/substrate/hermes/.venv/bin/python smoke.py` from this directory to exercise real Hermes against a scripted local endpoint. The smoke test cannot verify Mini tool calling. For a live pass require the printed tool trace and passing result on a GPU. If template handling fails, keep the error and use question mode to test ordinary chat independently.
+Run `bash install.sh /tmp/substrate` then `/tmp/substrate/hermes/.venv/bin/python smoke.py` from this directory to exercise real Hermes against a scripted local endpoint and fetch live public Math-To-Manim documentation. The smoke test cannot verify Mini tool calling. For a live pass require the printed tool trace and passing result on a GPU. If template handling fails, keep the error and use question mode to test ordinary chat independently.
 
 The notebook prints elapsed task time, tool outcomes and server identity. A status sample taken between generations can show zero GPU utilization. Per-task JSON, profile data and server logs stay under /content/substrate-v2. They can contain sensitive data. Only export reviewed results.
