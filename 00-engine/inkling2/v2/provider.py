@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 import sys
 from urllib.request import urlopen
-import yaml
+import hermes_yaml as yaml
 from substrate_limits import validate_context
 
 def configure(home, port, model):
