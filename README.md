@@ -37,6 +37,14 @@ This checks that observing and prefetching preserved this output. The prompts sh
 
 [Run summary](assets/pi5-first-run.json) · [Experiment code](https://github.com/HarleyCoops/Substrate/pull/13)
 
+### Keeping the Pi running
+
+The [persistent Linux service](https://github.com/HarleyCoops/Substrate/tree/a1e42c3d5e796601194021fcb6bb1e4b461e63ec/00-engine/inkling2/pi5#persistent-hermes-conversations-over-tailscale) passed its startup check on the same Pi. It reported a **65,536-token context**, reproduced the four Ottawa token IDs and recorded two profile updates. This verifies a short generation at the configured context capacity. A full 65,536-token conversation remains untested.
+
+The Pi reads expert IDs from a private pipe and saves aggregate scores between chats. Every 256 newly evaluated positions halve the influence of earlier observations. The server uses those scores to refresh its Linux page-cache hints and reloads the profile on restart. The half-life is an experimental setting. No model weights change.
+
+Hermes runs on the laptop and connects through an SSH tunnel over Tailscale. The authenticated model endpoint listens only on Pi loopback. Closing the client leaves the systemd user service running. The profile is shared by all conversations on that server.
+
 ## A harness below the agent
 
 Hermes chooses tools. Inkling’s router chooses experts. A third decision belongs to the machine running the model. **Which expert weights should it try to have in RAM before they are needed?**
