@@ -12,6 +12,13 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+      - name: Test single-writer dispatch on the host
+        working-directory: 00-engine/inkling2/snapdragon
+        shell: pwsh
+        run: |
+          clang++ -std=c++17 -O2 test_dispatch.cpp -o workers.exe
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./workers.exe
       - name: Cross-compile Windows ARM64 server
         shell: pwsh
         run: ./00-engine/inkling2/snapdragon/build.ps1 -Jobs 4
