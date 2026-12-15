@@ -1,0 +1,154 @@
+{
+  "source": "0623d3b99d165e83fd046dfc883269f6a93b167b",
+  "build_run": 49553556723,
+  "server_sha256": "9d001be730b94ceed98294616694012e3e70e0cac21d4dfca2ee1ba46d21544a",
+  "notes": "Two similar queries. Top layer/expert pairs estimated from shared rolling profile differences. Times exclude sampling overhead.",
+  "event": {
+    "repo": "HarleyCoops/Math-To-Manim",
+    "ref": "refs/heads/main",
+    "push_utc": "2026-12-13T16:45:51Z",
+    "head": "45fedd8542cac21e04b5f17d3e7b4ea885432737"
+  },
+  "runs": [
+    {
+      "client": "8249029819167bfff436d28972644e2c8122eef9",
+      "interpretation_verified": false,
+      "phases": [
+        {
+          "time": 1797346255,
+          "phase": "model_to_tool",
+          "seconds": 366.41,
+          "positions": 774,
+          "updates": 28,
+          "top_layer_experts": [
+            [
+              8,
+              92
+            ],
+            [
+              11,
+              79
+            ],
+            [
+              17,
+              124
+            ],
+            [
+              16,
+              92
+            ],
+            [
+              9,
+              84
+            ]
+          ]
+        },
+        {
+          "time": 1797346258,
+          "phase": "tool",
+          "seconds": 1.94,
+          "tool": "github_push"
+        },
+        {
+          "time": 1797346428,
+          "phase": "model_after_tool",
+          "seconds": 168.94,
+          "positions": 271,
+          "updates": 13,
+          "top_layer_experts": [
+            [
+              10,
+              45
+            ],
+            [
+              14,
+              18
+            ],
+            [
+              17,
+              124
+            ],
+            [
+              11,
+              42
+            ],
+            [
+              10,
+              117
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "client": "0623d3b99d165e83fd046dfc883269f6a93b167b",
+      "interpretation_verified": true,
+      "phases": [
+        {
+          "time": 1797347443,
+          "phase": "model_to_tool",
+          "seconds": 74.36,
+          "positions": 119,
+          "updates": 5,
+          "top_layer_experts": [
+            [
+              8,
+              92
+            ],
+            [
+              17,
+              124
+            ],
+            [
+              11,
+              79
+            ],
+            [
+              10,
+              47
+            ],
+            [
+              16,
+              92
+            ]
+          ]
+        },
+        {
+          "time": 1797347446,
+          "phase": "tool",
+          "seconds": 2.09,
+          "tool": "github_push"
+        },
+        {
+          "time": 1797347664,
+          "phase": "model_after_tool",
+          "seconds": 217.48,
+          "positions": 335,
+          "updates": 34,
+          "top_layer_experts": [
+            [
+              10,
+              45
+            ],
+            [
+              17,
+              124
+            ],
+            [
+              14,
+              18
+            ],
+            [
+              11,
+              42
+            ],
+            [
+              16,
+              92
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

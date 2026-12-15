@@ -4,7 +4,7 @@
 
 We ran Thinking Machines’ [Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) entirely on the Pi’s ARM CPU. Two CPU workers ran a custom build of llama.cpp with handwritten ARM64 assembly. The 10.32 GB quantized model lived on a 1 TB NVMe SSD. No GPU or cloud inference was involved.
 
-[Run it on a Pi 5](https://github.com/HarleyCoops/Substrate/tree/a1e42c3d5e796601194021fcb6bb1e4b461e63ec/00-engine/inkling2/pi5) · [See the build](https://github.com/HarleyCoops/Substrate/blob/a1e42c3d5e796601194021fcb6bb1e4b461e63ec/00-engine/inkling2/pi5/build.sh) · [ARM64 assembly](00-engine/inkling2/snapdragon/mini_arm64.S) · [Snapdragon](#local-inference-on-snapdragon) · [Colab](COLAB.md)
+[Run it on a Pi 5](https://github.com/HarleyCoops/Substrate/tree/0623d3b99d165e83fd046dfc883269f6a93b167b/00-engine/inkling2/pi5) · [See the build](https://github.com/HarleyCoops/Substrate/blob/0623d3b99d165e83fd046dfc883269f6a93b167b/00-engine/inkling2/pi5/build.sh) · [ARM64 assembly](00-engine/inkling2/snapdragon/mini_arm64.S) · [Snapdragon](#local-inference-on-snapdragon) · [Colab](COLAB.md)
 
 ![Live Pi server and Hermes session. The model called multiply with 17 and 23, returned 391 and recalled both inputs on the next turn.](assets/pi5-hermes.png)
 
@@ -19,9 +19,25 @@ We asked Hermes to multiply 17 by 23. Inkling generated a tool call on the Pi. H
 | Model | [IQ2_XXS GGUF](https://huggingface.co/bartowski/Inkling-2-Mini-GGUF) mapped from NVMe. Linux brings file pages into RAM as needed. |
 | Custom ARM64 code | [Assembly](00-engine/inkling2/snapdragon/mini_arm64.S) schedules 48 visits to 24 physical layers and handles eligible BPE token merges. The middle 12 layers run three times with separate history for each pass. |
 | Inference | [Patched llama.cpp](00-engine/inkling2/patch.py) uses ggml CPU kernels for matrix operations. The Linux build disables CUDA and Vulkan. |
-| Serving | A [systemd user service](https://github.com/HarleyCoops/Substrate/tree/a1e42c3d5e796601194021fcb6bb1e4b461e63ec/00-engine/inkling2/pi5#persistent-hermes-conversations-over-tailscale) keeps an authenticated loopback API available after logout. The server reported a 65,536-token context. We tested short requests, leaving full-window operation unverified. |
+| Serving | A [systemd user service](https://github.com/HarleyCoops/Substrate/tree/0623d3b99d165e83fd046dfc883269f6a93b167b/00-engine/inkling2/pi5#persistent-hermes-conversations-over-tailscale) keeps an authenticated loopback API available after logout. The server reported a 65,536-token context. We tested short requests, leaving full-window operation unverified. |
 
-The [Pi implementation is in PR #13](https://github.com/HarleyCoops/Substrate/pull/13). The links above point to the tested source revision. The setup guide covers the first completion, persistent service and Hermes connection.
+**Frozen baseline · [Pi 5 v1](https://github.com/HarleyCoops/Substrate/tree/0623d3b99d165e83fd046dfc883269f6a93b167b)** · [ARM64 build and tests](https://github.com/HarleyCoops/Substrate/actions/runs/49571916230) · [Client changes](https://github.com/HarleyCoops/Substrate/pull/14) · [Run data](assets/pi5-github-phases.json)
+
+The deployed executable came from [ARM64 build 49553556723](https://github.com/HarleyCoops/Substrate/actions/runs/49553556723). The frozen revision includes the updated client and tests. The graph patch, router observer and ARM64 assembly match that build. The Pi, Inkling and CodeQL checks passed. An unrelated [Qwen benchmark](https://github.com/HarleyCoops/Substrate/actions/runs/49571916278) stopped during package setup with HTTP 403.
+
+## A GitHub question the model could not answer from its weights
+
+> When did I last push Math-To-Manim?
+
+Inkling selected `github_push`. The laptop queried GitHub for recent push events by the signed-in account. The tool returned the event separately, then Inkling generated this reply on the Pi.
+
+> Last visible push to `refs/heads/main`: **2026-12-13T16:45:51Z UTC** (head `45fedd8542cac21e04b5f17d3e7b4ea885432737`). Events can be delayed.
+
+The branch, UTC timestamp and commit matched the event visible on December 15, 2026. The client explicitly instructed the model to use the push tool and report the branch and UTC time. The earlier client substituted the tool JSON for its answer. Only the second run verified the model's wording.
+
+![The two inference phases took 74.36 and 217.48 seconds. The GitHub call took 2.09 seconds.](assets/pi5-phases.png)
+
+The three measured intervals totaled **293.93 seconds** excluding sampling overhead. The observer counted **454 evaluated positions and 39 profile updates** across the two model intervals. This is one short, successful task. The lookup took about two seconds, while local generation and prompt processing accounted for almost all of the wait.
 
 ## First Pi run
 
@@ -35,9 +51,15 @@ On December 15, 2026, two ARM CPU workers completed four short requests on a 16 
 
 Can the Pi learn which weights to bring into RAM by observing everyday use, without anyone labeling the task? The live service already collects aggregate expert counts. The month-long comparison is planned.
 
-The server reads expert IDs through a private pipe. Every 256 newly evaluated positions halve the influence of previous observations. The scores persist across conversations and service restarts. The latest live snapshot recorded **420 positions and 24 profile updates**. Those counters measure activity. They cannot tell us whether an answer was correct or whether a page was in RAM when needed.
+The server reads expert IDs through a private pipe. Every 256 newly evaluated positions halve the influence of previous observations. The scores persist across conversations and service restarts. An earlier snapshot after the multiplication exchange recorded **420 positions and 24 profile updates**. Those counters measure activity. They cannot tell us whether an answer was correct or whether a page was in RAM when needed.
 
 Over a month, compare ordinary Linux paging, a fixed list of experts and a rolling profile with the same prefetch budget as the fixed list. Record predictions **before** the next request. Track disk reads, page faults and pauses after tool calls. Check answer quality and tool success independently. Repeated system prompts and globally popular experts could explain much of the reuse.
+
+### Repeating the GitHub question
+
+![Ranked layer and expert pairs before and after two GitHub lookups. Four of five pairs recur within each phase.](assets/pi5-experts.png)
+
+Four of the five highest-ranked pairs recurred before the lookup. Four of five also recurred after it. Layer 17, expert 124 appeared in all four lists. The client estimates contributions by subtracting the decayed prior profile from the next snapshot. These are rankings for two closely related requests. Prompt reuse, checkpoint timing and other clients can influence them. Assigning a semantic role to any expert would require further tests.
 
 ### What the first routing test showed
 

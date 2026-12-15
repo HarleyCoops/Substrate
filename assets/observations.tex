@@ -1,0 +1,76 @@
+\documentclass{article}
+\usepackage{amsmath,graphicx,xcolor}
+\paperwidth=720bp \paperheight=405bp
+\setlength{\unitlength}{1bp}
+\pagestyle{empty}
+\definecolor{paper}{HTML}{F8F4E9}
+\definecolor{ink}{HTML}{211E1A}
+\definecolor{rust}{HTML}{9E321F}
+\pagecolor{paper}
+\newcommand{\R}[1]{{\color{rust}#1}}
+\newcommand{\W}[2]{\resizebox{#1bp}{!}{#2}}
+\newcommand{\M}[3]{\put(#1,#2){\makebox(0,0){#3}}}
+\newcommand{\LeftAt}[3]{\put(#1,#2){\makebox(0,0)[l]{#3}}}
+\newcommand{\ruleat}[2]{\put(36,#1){\rule{648bp}{#2bp}}}
+\newcommand{\plate}[5]{\AddToHookNext{shipout/foreground}{%
+\begin{picture}(720,405)(0,405)
+\color{ink}
+\LeftAt{36}{376}{\W{104}{\Large\scshape Substrate}}
+\M{360}{376}{\R{\W{67}{\scshape Plate #1}}}
+\put(684,376){\makebox(0,0)[r]{\W{111}{\scshape Inkling 2 Mini}}}
+\ruleat{357}{.6}
+\M{360}{315}{\W{#2}{\Huge\bfseries #3}}
+#5
+\ruleat{48}{.9}\ruleat{45}{.35}
+\LeftAt{36}{24}{\W{172}{\ttfamily github.com/HarleyCoops/Substrate}}
+\put(684,24){\makebox(0,0)[r]{\large\itshape #4}}
+\end{picture}}%
+\null\newpage}
+\begin{document}
+\plate{V}{503}{One question, three phases}{Live trace\quad / \quad 15 December 2026}{
+\M{360}{263}{\W{451}{\Large\itshape When did I last push Math-To-Manim?}}
+\put(40,206){\rule{162bp}{24bp}}
+\put(202,206){\color{rust}\rule{4.55bp}{24bp}}
+\put(206.55,206){\color{ink!65!paper}\rule{473.45bp}{24bp}}
+\LeftAt{45}{179}{\large\scshape Model to tool}
+\LeftAt{267}{179}{\large\scshape GitHub lookup}
+\LeftAt{487}{179}{\large\scshape Model reply}
+\LeftAt{45}{150}{\W{98}{$74.36\,\mathrm{s}$}}
+\LeftAt{267}{150}{\R{\W{83}{$2.09\,\mathrm{s}$}}}
+\LeftAt{487}{150}{\W{114}{$217.48\,\mathrm{s}$}}
+\LeftAt{45}{119}{\large 119 positions}
+\LeftAt{267}{119}{\large\ttfamily github\_push}
+\LeftAt{487}{119}{\large 335 positions}
+\ruleat{98}{.4}
+\M{360}{74}{\W{542}{\itshape Inkling identified the main branch, the correct UTC time and the event delay caveat.}}}
+\plate{VI}{478}{Which experts recur?}{Two runs\quad / \quad Rolling profile estimates}{
+\M{360}{262}{\W{515}{\itshape Top five layer / expert pairs in rank order. Repeated pairs in \R{red}.}}
+\LeftAt{43}{222}{\large\scshape Before the lookup}
+\LeftAt{43}{190}{\large Run 1}
+\LeftAt{43}{161}{\large Run 2}
+\LeftAt{43}{124}{\large\scshape After the lookup}
+\LeftAt{43}{94}{\large Run 1}
+\LeftAt{43}{65}{\large Run 2}
+\M{191}{190}{\R{\large\ttfamily 8/92}}
+\M{302}{190}{\R{\large\ttfamily 11/79}}
+\M{413}{190}{\R{\large\ttfamily 17/124}}
+\M{524}{190}{\R{\large\ttfamily 16/92}}
+\M{635}{190}{\large\ttfamily 9/84}
+\M{191}{161}{\R{\large\ttfamily 8/92}}
+\M{302}{161}{\R{\large\ttfamily 17/124}}
+\M{413}{161}{\R{\large\ttfamily 11/79}}
+\M{524}{161}{\large\ttfamily 10/47}
+\M{635}{161}{\R{\large\ttfamily 16/92}}
+\M{191}{94}{\R{\large\ttfamily 10/45}}
+\M{302}{94}{\R{\large\ttfamily 14/18}}
+\M{413}{94}{\R{\large\ttfamily 17/124}}
+\M{524}{94}{\R{\large\ttfamily 11/42}}
+\M{635}{94}{\large\ttfamily 10/117}
+\M{191}{65}{\R{\large\ttfamily 10/45}}
+\M{302}{65}{\R{\large\ttfamily 17/124}}
+\M{413}{65}{\R{\large\ttfamily 14/18}}
+\M{524}{65}{\R{\large\ttfamily 11/42}}
+\M{635}{65}{\large\ttfamily 16/92}
+}
+\end{document}
+
