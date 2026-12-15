@@ -67,6 +67,31 @@ python tunnel.py my-pi -o StrictHostKeyChecking=yes
 
 Ask Hermes to use multiply for 17 times 23. Check for a tool result of 391, then ask which inputs it used. Enter `/new` and ask a different question. Use `/exit` to disconnect. Check `cat ~/substrate-pi5/status.json` on the Pi before and after each conversation. The positions counter should increase across chats and survive a service restart.
 
+### Client tools and observation
+
+The client also exposes read-only repository metadata, three recent default-branch commits and the signed-in user's latest visible GitHub push. Edit REPOS in pi_tools.py to change the two permitted repositories. The laptop needs an authenticated GitHub CLI for these reads. The model supplies a repository name only. The client owns all API paths, uses GET and sends the tool result to the Pi. Treat private repository data as sensitive.
+
+| Command | What it does |
+| --- | --- |
+| /tools | Show the current tools and repository list |
+| /push Math-To-Manim | Query up to 300 recent repository events for the signed-in user across branches and tags |
+| /repo Substrate | Print metadata for the repository |
+| /commits Substrate | Print recent commits with committer dates |
+| /status | Show positions and updates from the existing service |
+| /resume | Load up to eight saved turns on this client |
+| /new | Start fresh while keeping the Pi profile |
+| /forget | Remove this client's recent.json and reset chat. Hermes logs and the Pi profile are separate. |
+
+Slash commands execute locally outside the model and stay out of chat history. After checking /push, ask "When did I last push Math-To-Manim?" and look for github_push. GitHub events can be delayed or missing. The client prints the retrieved event as evidence. A missing event leaves the push time unknown. Never infer it from a commit date. Set PI_MAX_TOKENS before launch to configure the per-response limit (64-4096, default 2048). A turn permits six model iterations and at most six tool executions.
+
+Keep one active client for attribution. Under HERMES_HOME/pi-client, recent.json holds the latest eight successful user/answer pairs in plaintext. A subsequent successful chat replaces the saved conversation. phases.jsonl records timings and the five highest estimated layer/expert contributions per interval, without message content. The tunnel samples the shared rolling profile at turn start, before and after tool execution and after the answer. It subtracts the decayed prior scores using the service's 256-position half-life. Sampling waits briefly for checkpoints. Late writes or other clients can mix intervals. An interval without a new checkpoint has no position estimate. Model-to-tool includes prompt processing, and tool execution itself runs on the laptop. These observations cannot identify individual reasoning tokens or establish correctness.
+
+Run `python -m unittest test_tools test_live test_profile` for offline tests. The separate `python mock_chat.py` uses Hermes with simulated model responses and GitHub events.
+
+### Checking the model's interpretation
+
+The `github_push` line shows the raw tool result. The `Hermes>` line shows the final response returned by Hermes, which the client also saves for follow-ups. The client preserves that response even when a tool failed or the model skipped the lookup. Compare the answer with the actor, ref and UTC timestamp in the tool output. Check that missing evidence stays unknown. A successful lookup alone establishes only retrieval.
+
 ### What persists
 
 The observer writes IDs to a private named pipe. The reader aggregates complete sets of 48 visits. It checkpoints after at least 32 processed positions or a quiet interval, combining normalized counts with the previous scores. For a window of n positions the previous profile retains a fraction 2^(-n/256). The 256-position half-life is an initial choice. All clients using this server share one profile. Cached prompt positions that skip computation produce no new observations.
