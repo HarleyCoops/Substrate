@@ -11,7 +11,7 @@ cc -O2 ../test.c ../snapdragon/mini_arm64.S -o "$work/check-host"
 "$work/check-host"
 c++ -std=c++17 -O2 -pthread test_router.cpp -o "$work/test-router"
 SUBSTRATE_ROUTES="$work/check.csv" "$work/test-router"
-python3 -m unittest -v test_profile
+python3 -m unittest -v test_profile test_live
 git init -q "$work"
 git -C "$work" fetch --depth=1 https://github.com/ggml-org/llama.cpp.git "$rev"
 git -C "$work" checkout -q --detach FETCH_HEAD

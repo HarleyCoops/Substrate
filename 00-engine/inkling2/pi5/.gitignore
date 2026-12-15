@@ -5,3 +5,14 @@ __pycache__/
 *.obj
 *.exe
 *.csv
+*.key
+*.log
+*.fifo
+/rolling.json
+/status.json
+/run-*.json
+/test-home/
+/package-*/
+/start.ps1
+/stage.ps1
+/deploy.ps1
