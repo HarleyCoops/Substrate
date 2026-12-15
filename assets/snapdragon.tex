@@ -1,0 +1,45 @@
+% pdflatex snapdragon.tex
+% pdftoppm -singlefile -scale-to 1280 -png snapdragon.pdf snapdragon
+\documentclass{article}
+\usepackage{amsmath,graphicx,xcolor}
+\paperwidth=640bp \paperheight=320bp
+\setlength{\unitlength}{1bp}
+\pagestyle{empty}
+\definecolor{paper}{HTML}{F8F4E9}
+\definecolor{ink}{HTML}{211E1A}
+\definecolor{redink}{HTML}{992F1E}
+\pagecolor{paper}
+\newcommand{\midpt}[3]{\put(#1,#2){\makebox(0,0){#3}}}
+\newcommand{\wide}[2]{\resizebox{#1bp}{!}{#2}}
+\newcommand{\lineat}[2]{\put(30,#1){\rule{580bp}{#2bp}}}
+\newcommand{\red}[1]{{\color{redink}#1}}
+\begin{document}
+\AddToHookNext{shipout/foreground}{%
+\begin{picture}(640,320)(0,320)
+\color{ink}
+\put(30,295){\makebox(0,0)[l]{\wide{102}{\scshape Inkling 2 Mini}}}
+\midpt{320}{295}{\red{\wide{52}{\scshape Plate II}}}
+\put(610,295){\makebox(0,0)[r]{\wide{102}{\scshape Windows ARM64}}}
+\lineat{282}{0.5}
+\midpt{320}{249}{\wide{237}{\Huge\bfseries Substrate}}
+\midpt{320}{208}{\wide{374}{\Large\itshape Inkling 2 Mini on Snapdragon X Elite.}}
+\lineat{186}{1.1}\lineat{183}{0.35}
+\put(320,50){\rule{.4bp}{120bp}}
+% mini_arm64.S: six prelude layers, three core passes, six final layers.
+\midpt{170}{157}{\wide{214}{\red{\scshape I.}\quad\scshape Recurrent schedule}}
+\midpt{170}{119}{\wide{237}{$\displaystyle
+(0,\ldots,5)\,\Vert\,\red{\overbrace{(6,\ldots,17)}^{\text{3 passes}}}\,\Vert\,(18,\ldots,23)$}}
+\midpt{170}{87}{\red{\wide{113}{\itshape ARM64\enspace / \enspace mini\_schedule}}}
+\midpt{170}{64}{\wide{164}{\ttfamily stp w5, w8, [x0]}}
+% adreno.hpp, positive linear beta.
+\midpt{470}{157}{\wide{214}{\red{\scshape II.}\quad\scshape Expert activation}}
+\midpt{470}{130}{\wide{190}{$\displaystyle \operatorname{SiTU}(g,u)=A_\beta(g)\,\red{\sigma(g)}\,A_\ell(u)$}}
+\midpt{470}{110}{\wide{155}{$\displaystyle A_b(x)=b\tanh(x/b),\quad b>0$}}
+\midpt{470}{87}{\red{\wide{144}{\itshape Adreno OpenCL\enspace / \enspace mini\_situ}}}
+\midpt{470}{64}{\wide{214}{\ttfamily float g=gate[i], u=up[i];}}
+\lineat{39}{0.5}
+\midpt{320}{20}{\wide{478}{\scshape External GGUF\quad \red{$\longrightarrow$}\quad Shared RAM\quad \red{$\longrightarrow$}\quad Oryon CPU\enspace $\cdot$\enspace Adreno GPU}}
+\end{picture}}
+\null
+\end{document}
+

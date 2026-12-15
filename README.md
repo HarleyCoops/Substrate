@@ -1,18 +1,57 @@
 # Substrate
 
-![Substrate — From handwritten assembly to autonomous agents. Inkling’s three-pass schedule and SiTU equation alongside x86-64 and NVIDIA PTX instructions, followed by the Hermes repair trace.](assets/substrate-social.png)
+![Substrate on Snapdragon X Elite. ARM64 schedules three passes through the shared core. Adreno computes the SiTU activation.](assets/snapdragon.png)
 
-**[Run Substrate in Google Colab →](https://colab.research.google.com/github/HarleyCoops/Substrate/blob/main/00-engine/inkling2/v2/Agent.ipynb)** · [Setup guide](#run-it-in-colab) · [x86-64 assembly](00-engine/inkling2/mini.S) · [CUDA and PTX](00-engine/inkling2/mini_situ.cuh)
+**Can a 16 GB Snapdragon laptop run Inkling 2 Mini with its weights on an external drive?** Substrate explores that question with a native Windows ARM64 server, handwritten assembly for Qualcomm’s Oryon CPU and a custom OpenCL kernel for the Adreno GPU.
 
-Substrate runs **Inkling 2 Mini and Hermes Agent on one rented NVIDIA L4**. The notebook builds a specialized version of llama.cpp, loads the model and connects Hermes to it over localhost. The model generates tool calls. Hermes executes them in the same Linux VM and sends the results back to the model. You need Colab compute, but no hosted inference API key.
+[Windows setup](00-engine/inkling2/snapdragon/README.md) · [ARM64 assembly](00-engine/inkling2/snapdragon/mini_arm64.S) · [Adreno kernel](00-engine/inkling2/snapdragon/adreno.hpp) · [Colab and Hermes](COLAB.md) · [Plate II source](assets/snapdragon.tex)
 
-In the first exercise, a Python function removes duplicates but sorts the result. Hermes reads the file, sees why `[3, 1, 3, 2]` became `[1, 2, 3]` instead of `[3, 1, 2]`, applies the one permitted patch and runs the tests again. **All three tests passed on the L4.**
+> **Status** — The ARM64 server builds and runs `--version` on a Snapdragon X Elite X1E-84-100. The assembly tests and isolated Adreno kernel tests pass. Full text generation from an external GGUF and token agreement with the reference build still need verification on this device.
 
-## What we changed in llama.cpp
+## What the server does
 
-Inkling already runs in [upstream llama.cpp](https://github.com/ggml-org/llama.cpp/tree/0f8f3d7b93ffb4db5b0ab5b159fe94b13d6593c9). Substrate builds that revision twice so you can check the custom build against the original. Handwritten x86-64 assembly schedules the repeated layers and merges eligible token pairs. A CUDA kernel with inline NVIDIA PTX computes the gated activation for eight selected experts during single-token decoding.
+`inkling-arm64.exe` is a native build of [llama.cpp’s HTTP server](https://github.com/ggml-org/llama.cpp/tree/0f8f3d7b93ffb4db5b0ab5b159fe94b13d6593c9/tools/server) with the changes below. The executable contains the inference code. The separate GGUF file contains the trained model. PowerShell starts the server on `127.0.0.1:8080` so a local client can send prompts and receive generated text without a hosted model API.
 
-## 24 sets of weights, 48 layer visits
+```mermaid
+flowchart TD
+    client["Local client"] -->|Prompt| server["Windows ARM64 server"]
+    disk["External drive · GGUF"] -->|Pages read on demand| ram["Windows file cache in shared RAM"]
+    ram -->|Weights| cpu["Oryon CPU · attention, routing and matrix products"]
+    server -->|Token IDs and layer schedule| cpu
+    cpu -->|Eligible gate and up values| gpu["Adreno X1-85 · OpenCL SiTU"]
+    gpu -->|9,216 activation values| cpu
+    cpu -->|Logits| server
+    server -->|Generated text| client
+```
+
+The CPU runs the main model graph. Adreno handles one operation during single-token decoding. Windows, the Qualcomm driver and llama.cpp remain part of the system. The Hexagon NPU is unused.
+
+## Run it on Windows ARM64
+
+From the repository root, open PowerShell 7 with the [build prerequisites](00-engine/inkling2/snapdragon/README.md) installed. Change the drive letter to match your external volume. The [download script](00-engine/inkling2/snapdragon/download.ps1) resumes interrupted transfers and verifies SHA-256 before the launcher opens the 10.3 GB IQ2_XXS model.
+
+```powershell
+Set-Location .\00-engine\inkling2\snapdragon
+.\build.ps1
+$model = .\download.ps1 -Directory D:\Substrate
+.\build\serve.ps1 -Model $model
+```
+
+If you already have the [prebuilt ARM64 server](https://github.com/HarleyCoops/Substrate/actions/runs/49541887430), extract the artifact into the `build` folder and skip `build.ps1`. Keep the drive connected while the server runs.
+
+In a second PowerShell window, wait for health status `ok` before sending the first request.
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8080/health
+$body = @{ prompt = "The capital of Canada is"; n_predict = 8; temperature = 0; cache_prompt = $false } | ConvertTo-Json
+(Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8080/completion -ContentType application/json -Body $body).content
+```
+
+Look for `MINI_DISPATCH Adreno OpenCL SiTU 1152x8` in the server window. The message appears after the first successful GPU computation. A healthy server alone does not establish GPU use. Stop with Ctrl+C. To compare the upstream CPU activation, restart with `-CpuOnly`. The ARM64 assembly stays active in both modes.
+
+## Custom code for local inference
+
+### 1. Schedule the same weights with separate history
 
 Inkling revisits its middle 12 layers three times at the same token position. **The weights are shared. The history is separate.** For example, the model reads layer 6's weights three times, but those visits use cache slots 6, 24 and 36.
 
@@ -24,105 +63,58 @@ Inkling revisits its middle 12 layers three times at the same token position. **
 | Core, third pass | 6–17 | 36–47 | 12 |
 | Final layers | 18–23 | 18–23 | 6 |
 
-[`mini_schedule`](00-engine/inkling2/mini.S) writes three integers per visit on the x86-64 host CPU. They identify the physical weights, the cache slot and the pass. [The graph patch](00-engine/inkling2/patch.py) consumes that plan. On each later pass it restores the prelude state and feeds in a gated message from the previous pass. llama.cpp implements the underlying layer operations and manages the caches.
+[`mini_schedule`](00-engine/inkling2/snapdragon/mini_arm64.S) emits a 12-byte record for each visit. The first instruction below stores the physical layer and cache slot as a pair. The next stores the pass number.
 
-The second assembly routine, `mini_merge`, handles eligible byte-pair encoding segments of 2–512 symbols. It picks the leftmost pair with the lowest valid rank, merges the byte lengths and compacts the tables. The C++ caller updates neighboring ranks. Unicode splitting, vocabulary lookup, special tokens, decoding and the fallback path stay in llama.cpp.
+```asm
+stp w5, w8, [x0]
+str w6, [x0, #8]
+add x0, x0, #12
+```
 
-## One NVIDIA kernel for exactly 9,216 outputs
+[The graph patch](00-engine/inkling2/patch.py) consumes the records when it builds the graph. On each repeat it restores the prelude state and mixes in a gated message from the previous pass. The layer order stays the same across token positions. llama.cpp manages the actual caches.
 
-The [GGUF validator](00-engine/inkling2/layout.py) checks the loop metadata, router and expert tensors before loading the model. Mini routes a token to **8 of 128 experts**. Each selected expert has **1,152 channels** at the SiTU activation.
+### 2. Merge token pairs on Oryon
 
-That fixed shape lets [`mini_situ_decode`](00-engine/inkling2/mini_situ.cuh) assign exactly one output to each thread.
+[`mini_merge`](00-engine/inkling2/snapdragon/mini_arm64.S) scans eligible byte-pair encoding segments of 2–512 symbols. It skips negative ranks, chooses the leftmost pair with the lowest valid rank, combines its byte lengths and compacts both arrays. The C++ caller recomputes adjacent ranks. Unicode splitting, vocabulary lookup, special tokens and the fallback path remain upstream.
 
-| CUDA launch | Work |
+### 3. Compute the expert activation on Adreno
+
+Inkling selects eight of 128 experts. Each selected expert contributes 1,152 channels. [The graph integration](00-engine/inkling2/snapdragon/install.py) registers a custom operation when both inputs match the required float32 shape and strides. [The callback](00-engine/inkling2/snapdragon/dispatch.hpp) passes the model’s activation parameters to [the OpenCL kernel](00-engine/inkling2/snapdragon/adreno.hpp).
+
+```c
+float g=gate[i], u=up[i];
+float act=beta*tanh(g*(1.0f/beta));
+float lin=lb>0.0f ? lb*tanh(u*(1.0f/lb)) : u;
+out[i]=(act*(1.0f/(1.0f+exp(-g))))*lin;
+```
+
+The host packs the two input views, writes them to OpenCL buffers, launches 72 groups of 128 work items and reads back 9,216 results. These transfers are synchronous. If the driver or kernel fails, the callback uses a scalar CPU calculation. Other shapes use the original llama.cpp graph.
+
+### 4. Leave weights on the external volume
+
+[The launcher](00-engine/inkling2/snapdragon/serve.ps1) requests memory mapping, disables warmup and weight repacking, and uses one 2,048-token slot. [The loader patch](00-engine/inkling2/snapdragon/install.py) suppresses whole-file prefetch when `MINI_DEMAND_PAGE` is set. Windows decides which mapped pages stay in RAM. Substrate does not yet track expert popularity or manage its own cache.
+
+Choosing eight experts saves computation. It does not guarantee that only eight experts’ worth of data will be read. A different set can be selected at every layer and pass. If frequently used pages are evicted, the model has to wait for the drive.
+
+## Verification
+
+| Test | Result |
 | --- | --- |
-| 128 threads per block | 128 consecutive channels |
-| 9 blocks across | 1,152 channels, with no partial block |
-| 8 rows | One row per selected expert |
-| 72 blocks total | 9,216 outputs per matching invocation |
-
-The kernel loads two values per channel, computes the gated activation and writes one result. Inline NVIDIA PTX handles the global loads, two rounded FP32 multiplies and the store. CUDA C++ handles the indexing and nonlinear functions. The CUDA compiler generates the GPU machine code for the detected architecture.
-
-```cpp
-// From mini_situ.cuh, after computing act, sig and lin
-asm("mul.rn.f32 %0, %1, %2;" : "=f"(y) : "f"(act), "f"(sig));
-asm("mul.rn.f32 %0, %1, %2;" : "=f"(y) : "f"(y), "f"(lin));
-```
-
-[Upstream already fuses SiTU](https://github.com/ggml-org/llama.cpp/blob/0f8f3d7b93ffb4db5b0ab5b159fe94b13d6593c9/ggml/src/ggml-cuda/inkling2.cu). Our change specializes the launch geometry and indexing. The [dispatch guard](00-engine/inkling2/gpu_patch.py) selects it only for the matching shape and compatible strides. Other shapes use the stock implementation. Attention, expert routing and quantized matrix multiplication also stay upstream.
-
-## What happened on the L4
-
-```text
-Engine candidate PID 24647 port 58111 model inkling-2-mini context 65536
-MINI_DISPATCH situ 1152x8
-PASS ['read', 'test', 'patch', 'test']
-Task wall time 12.81 seconds
-```
-
-These lines come from one text-only Colab session using the [Q4_K_M GGUF](https://huggingface.co/bartowski/Inkling-2-Mini-GGUF/tree/ad66863fd3b7f3236c0b7a0862412c9e00f78a6e). After the fixture, the GPU reported 19,910 MiB in use out of 23,034 MiB. The server had one 65,536-token slot. The task used only a small fraction of that window.
-
-The dispatch marker confirms the custom kernel was selected. In the [L4 comparison](L4-results.md), all 18 completions reproduced the same 128 greedy token IDs. That run showed no clear end-to-end speedup.
+| [Windows ARM64 build](https://github.com/HarleyCoops/Substrate/actions/runs/49541887430) | Cross-compiled for Windows ARM64. The executable reported Clang 19.1.5 and llama.cpp commit `0f8f3d7` on the X Elite. |
+| [Assembly tests](00-engine/inkling2/test.c) | Layer and slot checks passed, along with 10,000 randomized BPE merge cases. |
+| [Adreno test](00-engine/inkling2/snapdragon/check_adreno.cpp) | 64 GPU launches across two input layouts. All 589,824 outputs passed the scalar tolerance check. |
+| [External storage test](00-engine/inkling2/snapdragon/drive.cpp) | 64 uncached 4 MiB reads per pattern on one drive. Sequential reads averaged 60 MB/s and scattered reads averaged 73 MB/s. These are storage measurements only. |
 
 ## Run it in Colab
 
-![Substrate architecture with Hermes Agent, Inkling on an L4 and workspace tools](assets/substrate.svg)
+[Open the agent notebook](https://colab.research.google.com/github/HarleyCoops/Substrate/blob/main/00-engine/inkling2/v2/Agent.ipynb) · [Read the full Colab guide](COLAB.md)
 
-1. Open the [agent notebook](https://colab.research.google.com/github/HarleyCoops/Substrate/blob/main/00-engine/inkling2/v2/Agent.ipynb) with an L4 and at least 28 GiB of free runtime disk. The initial CUDA build uses the CPU, so GPU utilization can stay at zero during compilation.
-2. Run setup and verification. Look for `Exact prompt and greedy token match`, then check the engine, effective context and dispatch line with `station.status()`.
-3. Run `proof = station.task()` for the restricted repair exercise. The fixture allows one specific edit. It tests the model-to-tool loop.
-4. For interactive work, run the CLI launcher cell and enter `/content/substrate-v2/ink` in the Colab terminal. It opens native Hermes against the same model over `127.0.0.1`. Desktop is optional. The CLI has normal Hermes permissions and a wider tool set than the fixture.
+The original Linux build uses x86-64 assembly and CUDA with inline NVIDIA PTX. Its 65,536-token server supports the Hermes Agent exercise. The local Windows launcher starts with a smaller context for direct inference tests.
 
-**Follow-up questions.** Run the [notebook chat](00-engine/inkling2/v2/README.md#have-a-conversation-in-the-notebook) setup once and reuse `chat.send(...)` for each turn. Run `verify_chat(station)` to check three turns, a file read and recall on your GPU. The [CLI smoke test](00-engine/inkling2/v2/smoke.py) uses a scripted endpoint. Live L4 follow-up reliability still needs confirmation.
+## What happened on the L4
 
-For a separate, bounded repository task, use the notebook worker. It checks context before each request and records its budget and tool calls. Each call starts a fresh conversation.
+Hermes read a Python function, reproduced an ordering bug, applied the permitted repair and passed three tests. [The trace](COLAB.md#what-happened-on-the-l4) and [stock comparison](L4-results.md) cover the NVIDIA build only.
 
-```python
-answer = station.task(
-    "Read 00-engine/inkling2/gpu_patch.py. When does SiTU fall back to stock? Cite lines.",
-    repo="HarleyCoops/Substrate",
-    max_iterations=32,
-    time_budget_seconds=900,
-    max_tokens=4096,
-)
-print(answer["answer"])
-```
+## Credits
 
-The notebook and the terminal share a single inference slot. Run one task at a time. Model inference happens inside the rented VM. Colab compute charges still apply. Repository reads use the network.
-
-<details>
-<summary>Watch a request, recover a stopped server, or release the GPU</summary>
-
-Print `station.log` in the notebook. In a separate terminal, run `tail -n 0 -F` followed by that path. Send a prompt to Hermes and watch for fresh prompt and decode timings. A GPU sample taken between requests can show 0% utilization.
-
-If the server exited, preserve any logs you need first. Starting the station again rewrites its log and can change its port. In the same notebook, reuse the compiled binary and downloaded weights.
-
-```python
-from ink import install_cli
-
-station.start()
-ink = install_cli(station)
-```
-
-Reopen the terminal launcher to pick up the new endpoint. When finished, exit Hermes, run `station.stop()` and disconnect the Colab runtime to stop compute use.
-
-</details>
-
-## How to check the result
-
-| Check | What it establishes |
-| --- | --- |
-| [Host tests](00-engine/inkling2/test.c) | Schedule and merge behavior on CPU test cases |
-| [CUDA comparison](00-engine/inkling2/check_gpu.cu) | Bitwise comparison with upstream over 64 synthetic trials, 589,824 outputs in total |
-| [Model comparison](00-engine/inkling2/run.py) | Exact prompt IDs and greedy output IDs on three inputs, including whitespace, accents and a long repeated sequence |
-| [Three-way benchmark](00-engine/inkling2/bench.py) | Compares stock, host changes alone and host changes plus PTX, checking token IDs and GPU offload counts |
-
-The [build script](00-engine/inkling2/build.sh) patches a temporary checkout. To isolate the GPU change, the benchmark sets `MINI_STOCK_SITU=1` on the candidate for the host-only runs. Compare the full candidate with that arm for the incremental GPU effect. Compare with stock for the combined decode effect. Measure tokenization separately.
-
-[Engine build and verification](00-engine/inkling2/README.md) · [Agent setup and drawdown exercise](00-engine/inkling2/v2/README.md) · [Station lifecycle](00-engine/inkling2/v2/station.py)
-
-[Social preview](assets/substrate-social.png) · [LaTeX source](assets/substrate-social.tex)
-
-## Credit
-
-Substrate is a fork of [alesha-pro/llm.asm](https://github.com/alesha-pro/llm.asm). Its [original README](UPSTREAM.md) covers bare-metal x86-64 and hand-assembled NVIDIA SASS. This fork explores model-specific assembly inside a Linux and CUDA runtime, using [Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini), [llama.cpp](https://github.com/ggml-org/llama.cpp) and [Hermes Agent](https://github.com/NousResearch/hermes-agent).
+Substrate is a fork of [alesha-pro/llm.asm](https://github.com/alesha-pro/llm.asm). The [original project](UPSTREAM.md) explores bare-metal inference. This fork specializes parts of [llama.cpp](https://github.com/ggml-org/llama.cpp) for [Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) and connects the Colab build to [Hermes Agent](https://github.com/NousResearch/hermes-agent).
