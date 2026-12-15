@@ -1,19 +1,27 @@
 # Substrate
 
-![Substrate on Snapdragon X Elite. ARM64 schedules three passes through the shared core. Adreno computes the SiTU activation.](assets/snapdragon.png)
+## Inkling 2 Mini runs on a 16 GB Raspberry Pi 5 without CUDA
 
-**Can an inference engine learn which parts of a model to keep close to the processor?** On a 16 GB Raspberry Pi 5, Substrate ran Inkling 2 Mini from NVMe and used the model’s own routing decisions to choose what to prefetch. A plan built from one short prompt covered **21.93% of expert selections** on a second, closely related prompt.
+We ran Thinking Machines’ [Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) entirely on the Pi’s ARM CPU. Two CPU workers ran a custom build of llama.cpp with handwritten ARM64 assembly. The 10.32 GB quantized model lived on a 1 TB NVMe SSD. No GPU or cloud inference was involved.
 
-[Snapdragon setup](#run-it-on-windows-arm64) · [Colab and Hermes](COLAB.md) · [Pi 5 experiment](https://github.com/HarleyCoops/Substrate/pull/13) · [ARM64 source](00-engine/inkling2/snapdragon/mini_arm64.S) · [Plate II source](assets/snapdragon.tex)
+[Run it on a Pi 5](https://github.com/HarleyCoops/Substrate/tree/a1e42c3d5e796601194021fcb6bb1e4b461e63ec/00-engine/inkling2/pi5) · [See the build](https://github.com/HarleyCoops/Substrate/blob/a1e42c3d5e796601194021fcb6bb1e4b461e63ec/00-engine/inkling2/pi5/build.sh) · [ARM64 assembly](00-engine/inkling2/snapdragon/mini_arm64.S) · [Snapdragon](#local-inference-on-snapdragon) · [Colab](COLAB.md)
 
-## Four experiments
+![Live Pi server and Hermes session. The model called multiply with 17 and 23, returned 391 and recalled both inputs on the next turn.](assets/pi5-hermes.png)
 
-| Stage | Question | Evidence |
-| --- | --- | --- |
-| 1 · Bare metal | How little software does it take to generate a token? | The [original llm.asm project](UPSTREAM.md) boots from UEFI and runs Qwen on physical hardware. Substrate began as a fork. This result belongs to the upstream authors. |
-| 2 · Cloud GPU | Can an agent work beside the model on one rented GPU? | [On a Colab L4](COLAB.md), Hermes called a local Inkling server, read a Python file, reproduced a failure, applied an approved patch and passed three tests. The build uses x86-64 assembly and a CUDA kernel with inline PTX. |
-| 3 · Snapdragon laptop | Can a 16 GB laptop generate text with weights on an external drive? | **Yes, in a short text test.** The Windows ARM64 server mapped a 10.32 GB IQ2_XXS file from a USB hard drive. The Adreno kernel ran during generation. A cabled SSD is a separate storage comparison. |
-| 4 · Raspberry Pi 5 | Can a 16 GB Pi use its attached NVMe SSD and learn what to prefetch? | **Passed on hardware.** The Pi generated the same four tokens with tracing off, tracing on and selective prefetch enabled. [See the run](#first-pi-run). |
+*The terminal is on the laptop. The model is on the Pi.*
+
+We asked Hermes to multiply 17 by 23. Inkling generated a tool call on the Pi. Hermes executed the multiplication on the laptop and sent the result back through an SSH tunnel over Tailscale. Inkling answered **391**. When we asked “What were the two original inputs?”, Hermes sent the conversation history and Inkling answered **17 and 23**.
+
+### What runs on the Pi
+
+| Component | Implementation |
+| --- | --- |
+| Model | [IQ2_XXS GGUF](https://huggingface.co/bartowski/Inkling-2-Mini-GGUF) mapped from NVMe. Linux brings file pages into RAM as needed. |
+| Custom ARM64 code | [Assembly](00-engine/inkling2/snapdragon/mini_arm64.S) schedules 48 visits to 24 physical layers and handles eligible BPE token merges. The middle 12 layers run three times with separate history for each pass. |
+| Inference | [Patched llama.cpp](00-engine/inkling2/patch.py) uses ggml CPU kernels for matrix operations. The Linux build disables CUDA and Vulkan. |
+| Serving | A [systemd user service](https://github.com/HarleyCoops/Substrate/tree/a1e42c3d5e796601194021fcb6bb1e4b461e63ec/00-engine/inkling2/pi5#persistent-hermes-conversations-over-tailscale) keeps an authenticated loopback API available after logout. The server reported a 65,536-token context. We tested short requests, leaving full-window operation unverified. |
+
+The [Pi implementation is in PR #13](https://github.com/HarleyCoops/Substrate/pull/13). The links above point to the tested source revision. The setup guide covers the first completion, persistent service and Hermes connection.
 
 ## First Pi run
 
@@ -23,27 +31,44 @@
 
 On December 15, 2026, two ARM CPU workers completed four short requests on a 16 GB Pi 5. The baseline prompt, “The capital of Canada is”, produced ` Ottawa. The` with token IDs `[220, 37429, 13, 149917]`. Those IDs also matched the earlier Snapdragon run.
 
-We then recorded ten positions from “The capital of France is” and ranked physical experts by selections per compressed byte. We repeated the Canada prompt twice, first with tracing and then with tracing plus Linux prefetch hints.
+## The next question for a month of use
 
-| Measurement | Result |
-| --- | --- |
-| Physical experts chosen | 46 of 3,072 (1.50%) |
-| File ranges advised | 133,087,232 bytes within a 128 MiB budget |
-| Canada selections covered by the France plan | 21.93% |
-| Greedy token IDs | Identical in all three Canada runs |
-| Recorded expert IDs and order | Identical in both traced Canada runs |
+Can the Pi learn which weights to bring into RAM by observing everyday use, without anyone labeling the task? The live service already collects aggregate expert counts. The month-long comparison is planned.
+
+The server reads expert IDs through a private pipe. Every 256 newly evaluated positions halve the influence of previous observations. The scores persist across conversations and service restarts. The latest live snapshot recorded **420 positions and 24 profile updates**. Those counters measure activity. They cannot tell us whether an answer was correct or whether a page was in RAM when needed.
+
+Over a month, compare ordinary Linux paging, a fixed list of experts and a rolling profile with the same prefetch budget as the fixed list. Record predictions **before** the next request. Track disk reads, page faults and pauses after tool calls. Check answer quality and tool success independently. Repeated system prompts and globally popular experts could explain much of the reuse.
+
+### What the first routing test showed
+
+After the Canada baseline, we recorded ten positions from “The capital of France is” and ranked physical experts by selections per compressed byte. We repeated the Canada prompt twice, first with tracing and then with tracing plus Linux prefetch hints.
+
+The [saved JSON](assets/pi5-first-run.json) separates the prefetch plan from the checks on the model’s output.
+
+```mermaid
+flowchart LR
+    R["pi5-first-run.json"] --> P["Plan from France prompt"]
+    R --> C["Canada prompt"]
+    R --> V["Checks"]
+    P --> E["planned_experts · 46 of 3,072"]
+    P --> B["budget_mib · 128"]
+    P --> A["advised_bytes · 133,087,232"]
+    C --> H["selection_coverage · 21.93%"]
+    V --> T["same_tokens · true"]
+    V --> S["same_routes · true"]
+    classDef root fill:#10263a,color:#ffffff,stroke:#10263a
+    classDef field fill:#edf3fa,color:#10263a,stroke:#86a6c4
+    classDef pass fill:#e1f5eb,color:#104831,stroke:#539779
+    class R root
+    class E,B,A,H field
+    class T,S pass
+```
+
+The plan covered **46 of 3,072 physical expert sets (1.50%)**. Those sets accounted for **21.93% of selections** on the Canada prompt. All three Canada runs produced identical token IDs. Both traced runs recorded the same expert IDs in the same order.
 
 This checks that observing and prefetching preserved this output. The prompts share most of their wording and the OS cache was already warm. Coverage counts selections in the plan. We did not measure cache hits, speedup or generalization to unrelated tasks.
 
 [Run summary](assets/pi5-first-run.json) · [Experiment code](https://github.com/HarleyCoops/Substrate/pull/13)
-
-### Keeping the Pi running
-
-The [persistent Linux service](https://github.com/HarleyCoops/Substrate/tree/a1e42c3d5e796601194021fcb6bb1e4b461e63ec/00-engine/inkling2/pi5#persistent-hermes-conversations-over-tailscale) passed its startup check on the same Pi. It reported a **65,536-token context**, reproduced the four Ottawa token IDs and recorded two profile updates. This verifies a short generation at the configured context capacity. A full 65,536-token conversation remains untested.
-
-The Pi reads expert IDs from a private pipe and saves aggregate scores between chats. Every 256 newly evaluated positions halve the influence of earlier observations. The server uses those scores to refresh its Linux page-cache hints and reloads the profile on restart. The half-life is an experimental setting. No model weights change.
-
-Hermes runs on the laptop and connects through an SSH tunnel over Tailscale. The authenticated model endpoint listens only on Pi loopback. Closing the client leaves the systemd user service running. The profile is shared by all conversations on that server.
 
 ## A harness below the agent
 
@@ -70,17 +95,22 @@ Physical layer 6 runs three times per token. If expert 17 is selected on all thr
 
 The IQ2_XXS file used here contains 24 × 128 = **3,072 physical expert sets**. Their gate, up and down projections occupy 8,896,905,216 bytes. The 48 visits select 384 expert instances per token. Adding their compressed sizes gives 1,105,477,632 bytes before reuse. Actual disk traffic depends on the page cache and access pattern.
 
-### How to test the idea
+Profiles can reveal usage patterns even without prompt text. Keep them local.
 
-1. **Establish a baseline.** Generate a short greedy completion on the Pi with tracing off. Save the token IDs and confirm the model runs entirely on the device.
-2. **Observe the router.** Record the eight selected IDs after top-k selection. Keep the visit slot so each pass can be studied separately. Map visits back to physical layers before assigning memory.
-3. **Learn from an earlier request.** Rank experts by observed selections per byte. Within a 128 MiB starting budget, request the corresponding pages from the kernel. The SSD remains the source of truth. Linux may evict pages at any time.
-4. **Test a different request.** Compare ordinary execution, observation alone and observation with prefetch. Require identical greedy token IDs across all three and identical recorded routes across the two instrumented runs. Report what fraction of later selections the plan covered. Coverage does not measure cache hits.
-5. **Evaluate the user experience.** In a later agent trial, compare time to first useful output, pauses after tool calls, successful tasks, page faults and memory pressure. Vary run order and include an equally sized static policy. Keep a policy only if it helps on unseen work without breaking output or tool behavior.
+## Four experiments
 
-The [Pi prototype](https://github.com/HarleyCoops/Substrate/pull/13) tests steps 1–4. It leaves routing, model parameters and tool permissions unchanged. Profiles can reveal usage patterns even without prompt text. Keep them local.
+| Stage | Question | Evidence |
+| --- | --- | --- |
+| 1 · Bare metal | How little software does it take to generate a token? | The [original llm.asm project](UPSTREAM.md) boots from UEFI and runs Qwen on physical hardware. Substrate began as a fork. This result belongs to the upstream authors. |
+| 2 · Cloud GPU | Can an agent work beside the model on one rented GPU? | [On a Colab L4](COLAB.md), Hermes called a local Inkling server, read a Python file, reproduced a failure, applied an approved patch and passed three tests. The build uses x86-64 assembly and a CUDA kernel with inline PTX. |
+| 3 · Snapdragon laptop | Can a 16 GB laptop generate text with weights on an external drive? | **Yes, in a short text test.** The Windows ARM64 server mapped a 10.32 GB IQ2_XXS file from a USB hard drive. The Adreno kernel ran during generation. A cabled SSD is a separate storage comparison. |
+| 4 · Raspberry Pi 5 | Can a 16 GB Pi use its attached NVMe SSD and learn what to prefetch? | **Passed on hardware.** The Pi generated the same four tokens with tracing off, tracing on and selective prefetch enabled. [See the run](#first-pi-run). |
 
 ## Local inference on Snapdragon
+
+![Substrate on Snapdragon X Elite. ARM64 schedules three passes through the shared core. Adreno computes the SiTU activation.](assets/snapdragon.png)
+
+[Plate II source](assets/snapdragon.tex) · [Run it on Windows ARM64](#run-it-on-windows-arm64)
 
 We asked the same server for the capitals of Canada, France and Canada again. It produced Ottawa, Paris and Ottawa. For the Canada prompt, the CPU activation and Adreno activation runs both emitted `[220, 37429, 13, 149917]`, decoding to ` Ottawa. The`. The four-token limit explains the unfinished sentence.
 
@@ -195,4 +225,4 @@ Hermes read a Python function, reproduced an ordering bug, applied the permitted
 
 ## Credits
 
-Substrate is a fork of [alesha-pro/llm.asm](https://github.com/alesha-pro/llm.asm). The [original project](UPSTREAM.md) explores bare-metal inference. This fork specializes parts of [llama.cpp](https://github.com/ggml-org/llama.cpp) for [Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) and connects the Colab build to [Hermes Agent](https://github.com/NousResearch/hermes-agent).
+Substrate is a fork of [alesha-pro/llm.asm](https://github.com/alesha-pro/llm.asm). The [original project](UPSTREAM.md) explores bare-metal inference. This fork specializes parts of [llama.cpp](https://github.com/ggml-org/llama.cpp) for [Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) and connects the Pi and Colab builds to [Hermes Agent](https://github.com/NousResearch/hermes-agent).
