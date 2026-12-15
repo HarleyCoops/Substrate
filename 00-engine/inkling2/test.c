@@ -2,7 +2,7 @@
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
-#ifdef _WIN32
+#if defined(_WIN32) && defined(__x86_64__)
 #define ABI __attribute__((sysv_abi))
 #else
 #define ABI
