@@ -1,0 +1,24 @@
+name: Snapdragon ARM64 build
+on:
+  pull_request:
+    paths:
+      - '00-engine/inkling2/snapdragon/**'
+      - '.github/workflows/snapdragon.yml'
+permissions:
+  contents: read
+jobs:
+  cross:
+    runs-on: windows-2022
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cross-compile Windows ARM64 server
+        shell: pwsh
+        run: ./00-engine/inkling2/snapdragon/build.ps1 -Jobs 4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: inkling-windows-arm64
+          path: |
+            00-engine/inkling2/snapdragon/build/inkling-arm64.exe
+            00-engine/inkling2/snapdragon/build/serve.ps1
+          if-no-files-found: error
