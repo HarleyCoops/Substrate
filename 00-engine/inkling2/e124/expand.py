@@ -80,6 +80,10 @@ for k in ['neutral/none/control','github/none/request','warehouse/none/request']
     s=conditions[k].mean(0)
     print(k, 'E124 rate',round(s[124],4),'rank range including ties',1+int((s>s[124]).sum()),'to',int((s>=s[124]).sum()))
 
+import runpy
+expert_table=runpy.run_path(str(src/'expert_map.py'))['atlas'](study,out)
+shutil.copy2(src/'expert_map.py',out/'expert_map.py')
+
 from google.colab import files
 shutil.copy2(src/'experiment.py',out/'experiment.py')
 shutil.copy2(src/'probe.cpp',out/'probe.cpp')

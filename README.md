@@ -4,7 +4,7 @@
 
 We ran Thinking Machines’ [Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) entirely on the Pi’s ARM CPU. Two CPU workers ran a custom build of llama.cpp with handwritten ARM64 assembly. The 10.32 GB quantized model lived on a 1 TB NVMe SSD. No GPU or cloud inference was involved.
 
-[Run it on a Pi 5](https://github.com/HarleyCoops/Substrate/tree/0623d3b99d165e83fd046dfc883269f6a93b167b/00-engine/inkling2/pi5) · [See the build](https://github.com/HarleyCoops/Substrate/blob/0623d3b99d165e83fd046dfc883269f6a93b167b/00-engine/inkling2/pi5/build.sh) · [ARM64 assembly](00-engine/inkling2/snapdragon/mini_arm64.S) · [Snapdragon](#local-inference-on-snapdragon) · [Colab](COLAB.md)
+[Run it on a Pi 5](https://github.com/HarleyCoops/Substrate/tree/0623d3b99d165e83fd046dfc883269f6a93b167b/00-engine/inkling2/pi5) · [See the build](https://github.com/HarleyCoops/Substrate/blob/0623d3b99d165e83fd046dfc883269f6a93b167b/00-engine/inkling2/pi5/build.sh) · [ARM64 assembly](00-engine/inkling2/snapdragon/mini_arm64.S) · [Snapdragon](#local-inference-on-snapdragon) · [Map every expert in Colab](https://colab.research.google.com/github/HarleyCoops/Substrate/blob/colab/expert-124/00-engine/inkling2/e124/Expert124.ipynb) · [Hermes on Colab](COLAB.md)
 
 ![Live Pi server and Hermes session. The model called multiply with 17 and 23, returned 391 and recalled both inputs on the next turn.](assets/pi5-hermes.png)
 
@@ -53,6 +53,21 @@ The branch, UTC timestamp and commit matched the event visible on December 15, 2
 ![The two inference phases took 74.36 and 217.48 seconds. The GitHub call took 2.09 seconds.](assets/pi5-phases.png)
 
 The three measured intervals totaled **293.93 seconds** excluding sampling overhead. The observer counted **454 evaluated positions and 39 profile updates** across the two model intervals. This is one short, successful task. The lookup took about two seconds, while local generation and prompt processing accounted for almost all of the wait.
+
+## Mapping expert routing across three passes
+
+[Open the expert mapping notebook in Colab](https://colab.research.google.com/github/HarleyCoops/Substrate/blob/colab/expert-124/00-engine/inkling2/e124/Expert124.ipynb) · [Read the protocol](00-engine/inkling2/e124/README.md)
+
+The Pi repeatedly selected Layer 17, Expert 124 during GitHub lookups. We tested whether changing the subject to warehouse deliveries changed how often the router selected it. On an NVIDIA L4, the 52-prompt pilot showed **zero percentage points of difference** on the eight matched closing tokens in the primary comparison. The larger difference appeared between passes through the same layer.
+
+| L17 E124 across all 2,720 input positions | Pass 1 | Pass 2 | Pass 3 |
+|---|---:|---:|---:|
+| Selected among eight experts | 100% | 100% | 0.15% |
+| Mean normalized weight, including zeros | 0.16688 | 0.18797 | 0.00005 |
+
+Removing the eight closing tokens from each prompt left 2,304 positions. Selection rates were 100%, 100% and 0.17%. These observations cover four related prompt templates using IQ2_XXS with CUDA fusion disabled. They leave the expert’s function and its behavior during generation open.
+
+The notebook maps all **1,536 layer–expert pairs** across the 12 repeated layers. It exports three selection heatmaps and a pass-change map in one PNG, plus counts, rates and weights in a CSV. The map reuses the recorded traces.
 
 ## First Pi run
 
@@ -257,6 +272,8 @@ Choosing eight experts saves computation. It does not guarantee that only eight 
 | [External storage test](00-engine/inkling2/snapdragon/drive.cpp) | 64 uncached 4 MiB reads per pattern on one drive. Sequential reads averaged 60 MB/s and scattered reads averaged 73 MB/s. These are storage measurements only. |
 
 ## Run it in Colab
+
+[Open the routing study](https://colab.research.google.com/github/HarleyCoops/Substrate/blob/colab/expert-124/00-engine/inkling2/e124/Expert124.ipynb) to map expert selection. Use the separate agent notebook below for interactive Hermes tasks.
 
 [Open the agent notebook](https://colab.research.google.com/github/HarleyCoops/Substrate/blob/main/00-engine/inkling2/v2/Agent.ipynb) · [Read the full Colab guide](COLAB.md)
 

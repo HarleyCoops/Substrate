@@ -49,3 +49,20 @@ print(json.loads((p/'summary.json').read_text()))
 ```
 
 All-position rates differ from the primary endpoint, which scores only the common suffix. Run `python -m unittest -v test_experiment` from this directory to validate the parser and a known synthetic pass effect. On Linux x86-64, `bash build.sh /tmp/e124-build cpu` builds the CPU fixture test. Real runs reject CPU routing tensors.
+
+## Map every looped expert
+
+The notebook runs this analysis on the existing input traces. The ZIP contains `expert-map.png`, `expert-map.csv` and the analysis code. For a previous pilot, put `expert_map.py` alongside the extracted files and run the following from that directory with NumPy, pandas and Matplotlib installed.
+
+```python
+import json
+from pathlib import Path
+from experiment import unpack
+from expert_map import atlas
+rows = unpack(Path('study'), json.loads(Path('study.json').read_text()))
+table = atlas(rows, Path('.'))
+```
+
+Physical layers 6 through 17 use slots 6-17, 24-35 and 36-47 across successive passes. IDs are local to each layer. The CSV has 1,536 rows. Counts include every input position, so longer prompts contribute more. Normalized weights include zeros when absent. Early only requires rates above 90% on passes 1 and 2 and below 10% on pass 3. Late only reverses those cutoffs. Both flags are descriptive.
+
+The L4 pilot reported L17 E124 selection rates of 100%, 100% and 0.15% over 2,720 input positions. Outside the common suffix, the rates were 100%, 100% and 0.17%. The matched suffix comparison found a zero-point difference between GitHub and warehouse requests. The all-position screen is exploratory and uses the same pilot.
