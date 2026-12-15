@@ -22,7 +22,11 @@ Invoke-BuildCommand git -C $work checkout --detach FETCH_HEAD
 if ((git -C $work rev-parse HEAD) -ne $rev) { throw 'Unexpected revision' }
 Invoke-BuildCommand $clang --target=aarch64-pc-windows-msvc -c "$PSScriptRoot\mini_arm64.S" -o "$work\src\mini.obj"
 Invoke-BuildCommand python "$PSScriptRoot\install.py" $work
-Invoke-BuildCommand $cmake -S $work -B "$dir\bin" -G 'Visual Studio 17 2022' -A ARM64 -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=OFF -DGGML_OPENMP=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_UI=OFF -DLLAMA_USE_PREBUILT_UI=OFF -DLLAMA_OPENSSL=OFF
+$archFlags = @('-T','ClangCL','-DGGML_NATIVE=OFF','-DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod')
+if ([Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString() -eq 'Arm64') {
+    $archFlags = @('-DGGML_NATIVE=ON')
+}
+Invoke-BuildCommand $cmake -S $work -B "$dir\bin" -G 'Visual Studio 17 2022' -A ARM64 @archFlags -DBUILD_SHARED_LIBS=OFF -DGGML_OPENMP=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_UI=OFF -DLLAMA_USE_PREBUILT_UI=OFF -DLLAMA_OPENSSL=OFF
 Invoke-BuildCommand $cmake --build "$dir\bin" --config Release --target llama-server --parallel $Jobs
 Copy-Item "$dir\bin\bin\Release\llama-server.exe" "$dir\inkling-arm64.exe"
 Copy-Item "$PSScriptRoot\serve.ps1" $dir
