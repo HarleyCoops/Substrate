@@ -25,6 +25,21 @@ We asked Hermes to multiply 17 by 23. Inkling generated a tool call on the Pi. H
 
 The deployed executable came from [ARM64 build 49553556723](https://github.com/HarleyCoops/Substrate/actions/runs/49553556723). The frozen revision includes the updated client and tests. The graph patch, router observer and ARM64 assembly match that build. The Pi, Inkling and CodeQL checks passed. An unrelated [Qwen benchmark](https://github.com/HarleyCoops/Substrate/actions/runs/49571916278) stopped during package setup with HTTP 403.
 
+## Two repositories, two tool calls
+
+We asked Inkling which repository had the more recent push, how far apart the pushes were and what commit each pointed to. The Pi generated two calls to the same tool with different arguments. Hermes retrieved the latest visible push event for each repository on the laptop.
+
+| Repository | Returned push time (UTC) | Head on main |
+| --- | --- | --- |
+| Math-To-Manim | 2026-12-13 16:45:51 | `45fedd8542cac21e04b5f17d3e7b4ea885432737` |
+| Substrate | 2026-12-14 13:25:23 | `2c834bc64a2c25ae3c3aaf86ed79b0280caa6f65` |
+
+Inkling reproduced both hashes and timestamps. It identified Substrate as more recent and calculated the gap across midnight correctly, **20 hours, 39 minutes and 32 seconds**. The answer was checked against the events returned during this run. GitHub's event feed can lag.
+
+The four measured intervals totaled **728.11 seconds**, including 3.77 seconds for the GitHub tools. The shared observer counted 1,018 evaluated positions and 448 profile updates. At 48 visits and eight experts per visit, this implies 390,912 selections with repetition.
+
+[Three recorded queries and the final reply](assets/pi5-github-phases.json) · [Frozen v1 runtime card on Hugging Face](https://huggingface.co/HarleyCooper/Substrate-Pi5) · [Expert rankings](#six-observations-of-layer-17-expert-124)
+
 ## A GitHub question the model could not answer from its weights
 
 > When did I last push Math-To-Manim?
@@ -54,6 +69,12 @@ Can the Pi learn which weights to bring into RAM by observing everyday use, with
 The server reads expert IDs through a private pipe. Every 256 newly evaluated positions halve the influence of previous observations. The scores persist across conversations and service restarts. An earlier snapshot after the multiplication exchange recorded **420 positions and 24 profile updates**. Those counters measure activity. They cannot tell us whether an answer was correct or whether a page was in RAM when needed.
 
 Over a month, compare ordinary Linux paging, a fixed list of experts and a rolling profile with the same prefetch budget as the fixed list. Record predictions **before** the next request. Track disk reads, page faults and pauses after tool calls. Check answer quality and tool success independently. Repeated system prompts and globally popular experts could explain much of the reuse.
+
+### Six observations of layer 17, expert 124
+
+![Layer 17, expert 124 ranked third, second and first in the three queries, both before and after tool use.](assets/Expert-124.png)
+
+The third query added a second repository. Across all three queries, the same layer and expert pair appeared in every top-five list. These six intervals share a model, tool schema and similar prompts. They cannot tell us whether this expert is generally popular or responds specifically to GitHub requests. The next control is to repeat the measurement with unrelated questions and without tools.
 
 ### Repeating the GitHub question
 

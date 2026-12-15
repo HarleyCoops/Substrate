@@ -2,7 +2,7 @@
   "source": "0623d3b99d165e83fd046dfc883269f6a93b167b",
   "build_run": 49553556723,
   "server_sha256": "9d001be730b94ceed98294616694012e3e70e0cac21d4dfca2ee1ba46d21544a",
-  "notes": "Two similar queries. Top layer/expert pairs estimated from shared rolling profile differences. Times exclude sampling overhead.",
+  "notes": "Two single-repository queries and one dual-repository query. Rankings estimated from server-wide rolling profiles. Measured phase durations exclude sampling gaps. The tool returned historical GitHub events, which can be delayed.",
   "event": {
     "repo": "HarleyCoops/Math-To-Manim",
     "ref": "refs/heads/main",
@@ -145,6 +145,97 @@
             [
               16,
               92
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "interpretation_verified": true,
+      "events": [
+        {
+          "repo": "HarleyCoops/Math-To-Manim",
+          "ref": "refs/heads/main",
+          "push_utc": "2026-12-13T16:45:51Z",
+          "head": "45fedd8542cac21e04b5f17d3e7b4ea885432737"
+        },
+        {
+          "repo": "HarleyCoops/Substrate",
+          "ref": "refs/heads/main",
+          "push_utc": "2026-12-14T13:25:23Z",
+          "head": "2c834bc64a2c25ae3c3aaf86ed79b0280caa6f65"
+        }
+      ],
+      "gap_seconds": 74372,
+      "response": "- Math-To-Manim (`refs/heads/main`): push UTC **2026-12-13T16:45:51Z**, head `45fedd8542cac21e04b5f17d3e7b4ea885432737`\n- Substrate (`refs/heads/main`): push UTC **2026-12-14T13:25:23Z**, head `2c834bc64a2c25ae3c3aaf86ed79b0280caa6f65`\n\nSubstrate was pushed more recently. Gap: **20 hours, 39 minutes** (20h 39m 32s). Events can be delayed.",
+      "phases": [
+        {
+          "time": 1797348311,
+          "phase": "model_to_tool",
+          "seconds": 145.58,
+          "positions": 243,
+          "updates": 13,
+          "top_layer_experts": [
+            [
+              17,
+              124
+            ],
+            [
+              8,
+              92
+            ],
+            [
+              16,
+              92
+            ],
+            [
+              9,
+              84
+            ],
+            [
+              17,
+              105
+            ]
+          ]
+        },
+        {
+          "time": 1797348314,
+          "phase": "tool",
+          "seconds": 2.16,
+          "tool": "github_push"
+        },
+        {
+          "time": 1797348316,
+          "phase": "tool",
+          "seconds": 1.61,
+          "tool": "github_push"
+        },
+        {
+          "time": 1797348896,
+          "phase": "model_after_tool",
+          "seconds": 578.76,
+          "positions": 775,
+          "updates": 435,
+          "top_layer_experts": [
+            [
+              17,
+              124
+            ],
+            [
+              11,
+              107
+            ],
+            [
+              8,
+              13
+            ],
+            [
+              16,
+              92
+            ],
+            [
+              8,
+              84
             ]
           ]
         }
