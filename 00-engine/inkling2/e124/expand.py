@@ -12,6 +12,19 @@ if query('nvidia-smi','-i','0','--query-gpu=name','--format=csv,noheader').strip
     raise RuntimeError('Device changed. Restart from allocation checks.')
 pilot_dir=out
 out=Path(tempfile.mkdtemp(dir=root,prefix='full-'))
+import hashlib, requests, runpy
+map_path=src/'expert_map.py'
+if map_path.exists():
+    code=map_path.read_bytes()
+else:
+    response=requests.get('https://raw.githubusercontent.com/HarleyCoops/Substrate/f51682549c4dc973be7e921277a9086ad9f7eb55/00-engine/inkling2/e124/expert_map.py',timeout=30)
+    response.raise_for_status()
+    code=response.content
+code=code.replace(b'\r\n',b'\n')
+if hashlib.sha256(code).hexdigest()!='ac907bd74550a4ea7fda3c9867510e20d04311e80486acd45142f653e99eacbd':
+    raise RuntimeError('Unexpected map module')
+(out/'expert_map.py').write_bytes(code)
+maps=runpy.run_path(str(out/'expert_map.py'))
 for item in pilot_dir.iterdir():
     if item.name.split('.')[0] in ('plain','observed','repeat','design','manifest') and item.name!='design.json':
         shutil.copy2(item,out/item.name)
@@ -80,9 +93,22 @@ for k in ['neutral/none/control','github/none/request','warehouse/none/request']
     s=conditions[k].mean(0)
     print(k, 'E124 rate',round(s[124],4),'rank range including ties',1+int((s>s[124]).sum()),'to',int((s>=s[124]).sum()))
 
-import runpy
-expert_table=runpy.run_path(str(src/'expert_map.py'))['atlas'](study,out)
-shutil.copy2(src/'expert_map.py',out/'expert_map.py')
+expert_table=maps['atlas'](study,out)
+for label,rows in [('all_312',study),('new_260',[r for r in study if r['block']>=4])]:
+    n,counts,_=maps['aggregate'](rows)
+    probs=counts/(8*n)
+    eff=2**(-(probs*np.log2(np.where(probs>0,probs,1))).sum(axis=-1))
+    result=pd.DataFrame(eff.T,index=range(6,18),columns=['Pass 1','Pass 2','Pass 3'])
+    result.index.name='Layer'
+    result['Change']=result['Pass 3']-result['Pass 1']
+    print(label,n,'positions, L17 E124 counts',counts[:,11,124].tolist())
+    print(result.round(2).to_string())
+    result.to_csv(out/f'diversity-{label}.csv')
+    result.iloc[:,:3].plot(marker='o',figsize=(10,4),xticks=range(6,18),
+        title=f'Routing diversity / {label}',ylabel='Effective experts')
+    plt.tight_layout()
+    plt.savefig(out/f'diversity-{label}.png',dpi=160)
+    plt.show()
 
 from google.colab import files
 shutil.copy2(src/'experiment.py',out/'experiment.py')
