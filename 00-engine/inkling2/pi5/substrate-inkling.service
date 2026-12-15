@@ -1,0 +1,17 @@
+[Unit]
+Description=Substrate Inkling ARM64 with rolling expert profile
+StartLimitIntervalSec=600
+StartLimitBurst=3
+
+[Service]
+WorkingDirectory=%h/substrate-pi5
+ExecStart=/usr/bin/python3 -u %h/substrate-pi5/live/live.py
+Restart=on-failure
+RestartSec=15
+Nice=10
+UMask=0077
+NoNewPrivileges=yes
+TimeoutStopSec=25
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,25 @@
+name: Pi 5 ARM64
+on:
+  pull_request:
+    paths:
+      - '00-engine/inkling2/pi5/**'
+      - '.github/workflows/pi5.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    container: debian:bookworm
+    steps:
+      - name: Install build tools on the disposable runner
+        run: apt-get update && apt-get install -y --no-install-recommends git ca-certificates cmake build-essential python3
+      - uses: actions/checkout@v4
+      - name: Build and test the AArch64 server
+        run: JOBS=4 bash 00-engine/inkling2/pi5/build.sh /tmp/inkling
+      - uses: actions/upload-artifact@v4
+        with:
+          name: inkling-pi5
+          path: /tmp/inkling/inkling-pi5
+          if-no-files-found: error
