@@ -88,6 +88,10 @@ Keep one active client for attribution. Under HERMES_HOME/pi-client, recent.json
 
 Run `python -m unittest test_tools test_live test_profile` for offline tests. The separate `python mock_chat.py` uses Hermes with simulated model responses and GitHub events.
 
+### Checking the model's interpretation
+
+The `github_push` line shows the raw tool result. The `Hermes>` line shows the final response returned by Hermes, which the client also saves for follow-ups. The client preserves that response even when a tool failed or the model skipped the lookup. Compare the answer with the actor, ref and UTC timestamp in the tool output. Check that missing evidence stays unknown. A successful lookup alone establishes only retrieval.
+
 ### What persists
 
 The observer writes IDs to a private named pipe. The reader aggregates complete sets of 48 visits. It checkpoints after at least 32 processed positions or a quiet interval, combining normalized counts with the previous scores. For a window of n positions the previous profile retains a fraction 2^(-n/256). The 256-position half-life is an initial choice. All clients using this server share one profile. Cached prompt positions that skip computation produce no new observations.

@@ -32,7 +32,6 @@ def connect(port,key,watch=None):
                 result=invoke(name,args)
                 content=json.dumps(result,ensure_ascii=True)
                 print(name,content,flush=True)
-                if name=='github_push': self.push_evidence=result
                 if watch: watch.mark('tool',name)
                 messages.append(dict(role='tool',tool_call_id=call.id,content=content))
     limit=int(os.getenv('PI_MAX_TOKENS','2048'))
@@ -49,7 +48,6 @@ def connect(port,key,watch=None):
 
 def turn(agent,prompt,history):
     agent.remaining=6
-    agent.push_evidence=None
     watch=agent.pi_watch
     if watch: watch.mark('start')
     try:
@@ -59,10 +57,6 @@ def turn(agent,prompt,history):
     answer=result.get('final_response')
     if not answer or result.get('failed') or result.get('error'):
         raise RuntimeError('Incomplete model reply')
-    if agent.push_evidence is not None:
-        answer=json.dumps(agent.push_evidence,ensure_ascii=True)
-    elif 'push' in prompt.lower() and any(k in prompt.lower() for k in ('when','time','date','latest','last')):
-        answer='No verified push time. Use /push followed by the repository name.'
     print('Hermes>',answer,flush=True)
     history.extend([dict(role='user',content=prompt),dict(role='assistant',content=answer)])
     return answer

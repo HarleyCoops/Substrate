@@ -3,6 +3,7 @@ import threading,json
 from unittest.mock import patch
 from chat import connect,turn
 calls=[]
+interpretation='The latest visible push to test was December 14 at 12:12:12 UTC.'
 class Mock(BaseHTTPRequestHandler):
     def send(self,o):
         data=json.dumps(o).encode()
@@ -27,6 +28,8 @@ class Mock(BaseHTTPRequestHandler):
         if len(calls)==4:
             msg=dict(role='assistant',content=None,tool_calls=[dict(id='g1',type='function',function=dict(name='github_push',arguments='{"repo":"HarleyCoops/Math-To-Manim"}'))])
             reason='tool_calls'
+        if len(calls)==5:
+            msg['content']=interpretation
         if r.get('stream'):
             self.send_response(200)
             self.send_header('Content-Type','text/event-stream')
@@ -54,7 +57,7 @@ with patch('pi_tools.api',side_effect=[dict(login='me'),[dict(type='PushEvent',a
         repo=dict(name='HarleyCoops/Math-To-Manim'),created_at='2026-12-14T12:12:12Z',
         id='123',payload=dict(ref='refs/heads/test'))]]):
     answer=turn(agent,'When did I push Math to Manim?',history)
-assert json.loads(answer)['push_utc']=='2026-12-14T12:12:12Z'
+assert answer==interpretation==history[-1]['content']
 assert len(calls)==5 and any(m['role']=='tool' and 'push_utc' in m['content'] for m in calls[-1]['messages'])
 assert any(t['function']['name']=='github_push' for t in calls[-1]['tools'])
 print('PASS Hermes GitHub fixture')

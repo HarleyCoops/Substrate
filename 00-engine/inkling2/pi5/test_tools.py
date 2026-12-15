@@ -5,9 +5,19 @@ from pathlib import Path
 from unittest.mock import patch
 from pi_tools import invoke, REPOS
 from pi_watch import delta
-from chat import save_history
+from chat import save_history, turn
 
 class Tools(unittest.TestCase):
+    def test_push_reply_without_tool_is_preserved(self):
+        from types import SimpleNamespace
+        reply='I could not determine the date.'
+        agent=SimpleNamespace(pi_watch=None,run_conversation=lambda *a,**kw: {'final_response':reply})
+        history=[]
+        with patch('builtins.print') as output:
+            self.assertEqual(turn(agent,'When did I last push?',history),reply)
+        output.assert_called_once_with('Hermes>',reply,flush=True)
+        self.assertEqual(history[-1],dict(role='assistant',content=reply))
+
     @patch('pi_tools.api')
     def test_actor_and_time(self,api):
         def event(who,time):
