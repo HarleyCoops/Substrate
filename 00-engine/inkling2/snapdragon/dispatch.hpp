@@ -3,7 +3,10 @@
 // Model-owned parameters outlive graph execution. CPU tensors can be split views.
 static void mini_situ_op(ggml_tensor *dst,const ggml_tensor *g,const ggml_tensor *u,
                          int ith,int,void *data) {
-    GGML_ASSERT(ith==0 && ggml_is_contiguous(dst));
+    // ggml can invoke a custom op on every worker in the graph pool.
+    // Worker zero writes the entire tensor before the next graph barrier.
+    if (ith != 0) return;
+    GGML_ASSERT(ggml_is_contiguous(dst));
     const auto &hp=*static_cast<const llama_hparams*>(data);
     const float *gate=(const float*)g->data, *up=(const float*)u->data;
     float *out=(float*)dst->data;
