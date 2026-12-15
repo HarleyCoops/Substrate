@@ -1,0 +1,27 @@
+name: Inkling routing experiment
+on:
+  pull_request:
+    paths:
+      - '00-engine/inkling2/e124/**'
+      - '.github/workflows/e124.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  observer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: 00-engine/inkling2/e124
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build pinned ggml and exercise the observer on padded CPU tensors
+        run: JOBS=3 bash build.sh "$RUNNER_TEMP/build-e124" cpu
+      - name: Exercise the analysis
+        run: |
+          if [ -f test_experiment.py ]; then
+            python3 -m venv "$RUNNER_TEMP/analysis"
+            "$RUNNER_TEMP/analysis/bin/pip" install numpy
+            "$RUNNER_TEMP/analysis/bin/python" -m unittest -v test_experiment
+          fi
