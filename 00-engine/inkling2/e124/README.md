@@ -66,3 +66,11 @@ table = atlas(rows, Path('.'))
 Physical layers 6 through 17 use slots 6-17, 24-35 and 36-47 across successive passes. IDs are local to each layer. The CSV has 1,536 rows. Counts include every input position, so longer prompts contribute more. Normalized weights include zeros when absent. Early only requires rates above 90% on passes 1 and 2 and below 10% on pass 3. Late only reverses those cutoffs. Both flags are descriptive.
 
 The L4 pilot reported L17 E124 selection rates of 100%, 100% and 0.15% over 2,720 input positions. Outside the common suffix, the rates were 100%, 100% and 0.17%. The matched suffix comparison found a zero-point difference between GitHub and warehouse requests. The all-position screen is exploratory and uses the same pilot.
+
+## Replay the full study
+
+From this directory run `python replay.py /path/to/Substrate-E124-full.zip` with NumPy. Use the ZIP from the 24-block study. The original L4 archive SHA-256 is `62ac0479605cb9e324bda01b5edfb342cd3ffacde370963302a66cb197f3b533`. Fresh runs will have different logs and metadata.
+
+The script reads the design, token metadata and raw selections without executing archived code. It separates the first four template blocks from the remaining 20 by block ID, regardless of shuffled execution order. Effective count is two raised to the Shannon entropy in bits of pooled selection frequencies divided by eight. Each position contributes equally.
+
+The exploratory prediction test uses the four pilot blocks to rank experts by count, breaking ties by lower expert ID. It scores the other 20 blocks with fixed shortlists of 4, 8, 16 and 32 IDs per visit. The baseline pools passes within each layer. The schedule uses separate rankings per pass. Coverage is the fraction of selected IDs appearing in the shortlist, pooled across positions and visits. The lists can change at no cost in this calculation. Actual residency needs a separate experiment with finite memory and transfer costs.

@@ -1,5 +1,42 @@
 # Substrate
 
+## Recurrent expert routing
+
+[Open the expert mapping notebook in Colab](https://colab.research.google.com/github/HarleyCoops/Substrate/blob/colab/expert-124/00-engine/inkling2/e124/Expert124.ipynb) · [Read the protocol](00-engine/inkling2/e124/README.md)
+
+**Can the execution schedule predict which expert weights to bring into RAM before a request arrives?** Substrate studies this question in Inkling 2 Mini, which visits the same 12 middle layers three times. On a 16 GB Raspberry Pi 5 we noticed Layer 17, Expert 124 recurring during GitHub lookups. On an NVIDIA L4 we tested what changed when we varied the subject, tool descriptions and supplied results.
+
+### One expert across three passes
+
+Across 312 controlled prompts, switching from GitHub pushes to warehouse deliveries changed E124 selection by zero percentage points on the eight matched closing tokens in the primary comparison. Across all input positions, selection varied sharply by pass.
+
+| Layer 17 across 16,866 input positions | Pass 1 | Pass 2 | Pass 3 |
+|---|---:|---:|---:|
+| E124 selections | 16,866 | 16,866 | 21 |
+| Selection rate | 100% | 100% | 0.125% |
+| Effective expert count | 17.93 | 25.32 | 70.00 |
+
+Each visit selects eight experts. The effective count measures how widely those selections spread across positions. The same 12 layer–expert pairs had the largest absolute changes from pass 1 to pass 3 in the 52-prompt pilot and the other 260 prompts. All were in layers 15–17.
+
+### Predicting demand before the next request
+
+We ranked experts using only the 52 pilot prompts, then froze the rankings. On the other 260 prompts, we predicted eight IDs per layer visit without reading the new prompt or its routing history.
+
+| Share of actual expert selections covered | Fixed list per layer | Separate list per layer and pass |
+|---|---:|---:|
+| All 12 repeated layers | 39.566% | 42.395% |
+| Layer 17 | 36.834% | 56.249% |
+
+The pass-aware predictor can name more distinct weights across a loop. Its advantage could disappear once we account for loading and eviction. These figures measure prediction coverage. Cache hits, SSD traffic and speed remain unmeasured.
+
+### Two memory policies to test
+
+- **Structural residency** uses a fixed schedule learned from prior traces to anticipate demand by layer and pass.
+- **Adaptive residency** updates that schedule using the individual workload and recent routing history.
+
+Compare both under equal RAM and transfer budgets, preserving the model’s routing decisions. Test longer generations, natural workloads, other quantizations and independent runtimes. The current results cover related input templates on one L4 with IQ2_XXS and CUDA fusion disabled. [Replay the study](00-engine/inkling2/e124/README.md#replay-the-full-study).
+
+
 ## Inkling 2 Mini runs on a 16 GB Raspberry Pi 5 without CUDA
 
 We ran Thinking Machines’ [Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) entirely on the Pi’s ARM CPU. Two CPU workers ran a custom build of llama.cpp with handwritten ARM64 assembly. The 10.32 GB quantized model lived on a 1 TB NVMe SSD. No GPU or cloud inference was involved.
@@ -53,21 +90,6 @@ The branch, UTC timestamp and commit matched the event visible on December 15, 2
 ![The two inference phases took 74.36 and 217.48 seconds. The GitHub call took 2.09 seconds.](assets/pi5-phases.png)
 
 The three measured intervals totaled **293.93 seconds** excluding sampling overhead. The observer counted **454 evaluated positions and 39 profile updates** across the two model intervals. This is one short, successful task. The lookup took about two seconds, while local generation and prompt processing accounted for almost all of the wait.
-
-## Mapping expert routing across three passes
-
-[Open the expert mapping notebook in Colab](https://colab.research.google.com/github/HarleyCoops/Substrate/blob/colab/expert-124/00-engine/inkling2/e124/Expert124.ipynb) · [Read the protocol](00-engine/inkling2/e124/README.md)
-
-The Pi repeatedly selected Layer 17, Expert 124 during GitHub lookups. We tested whether changing the subject to warehouse deliveries changed how often the router selected it. On an NVIDIA L4, the 52-prompt pilot showed **zero percentage points of difference** on the eight matched closing tokens in the primary comparison. The larger difference appeared between passes through the same layer.
-
-| L17 E124 across all 2,720 input positions | Pass 1 | Pass 2 | Pass 3 |
-|---|---:|---:|---:|
-| Selected among eight experts | 100% | 100% | 0.15% |
-| Mean normalized weight, including zeros | 0.16688 | 0.18797 | 0.00005 |
-
-Removing the eight closing tokens from each prompt left 2,304 positions. Selection rates were 100%, 100% and 0.17%. These observations cover four related prompt templates using IQ2_XXS with CUDA fusion disabled. They leave the expert’s function and its behavior during generation open.
-
-The notebook maps all **1,536 layer–expert pairs** across the 12 repeated layers. It exports three selection heatmaps and a pass-change map in one PNG, plus counts, rates and weights in a CSV. The map reuses the recorded traces.
 
 ## First Pi run
 
