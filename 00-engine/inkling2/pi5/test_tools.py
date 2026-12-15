@@ -58,6 +58,48 @@ class Tools(unittest.TestCase):
         self.assertEqual(delta(a,b),dict(positions=256,updates=2,top_layer_experts=[[2,2]]))
         self.assertFalse(delta(b,a))
 
+    def test_two_horizon_observation(self):
+        from live import Window, learn
+        def make(n,base_start,pin_expert=None):
+            w=Window()
+            for s in range(48):
+                for t in range(n):
+                    off=base_start+((s+t)*8)%64
+                    if pin_expert and s in pin_expert:
+                        picks=[pin_expert[s],*range(off,off+7)]
+                    else:
+                        picks=range(off,off+8)
+                    row=','.join(map(str,picks))
+                    w.add(f'{s},{n},{t},{row}'.encode())
+            return w
+        # Heavy monthly baseline on experts 0..7 across all 48 slots.
+        w0=Window()
+        for s in range(48):
+            for t in range(512):
+                w0.add(f'{s},512,{t},0,1,2,3,4,5,6,7'.encode())
+        old=learn({},w0)
+        old['file']=['m']
+        # New 64-position turn pins expert 124 on L17 passes 1 & 2 (slots 17, 35), not pass 3 (slot 47).
+        new=learn(old,make(64,16,{17:124,35:124}))
+        new['file']=['m']
+        d=delta(old,new)
+        self.assertEqual(d['positions'],64)
+        self.assertEqual(d['updates'],1)
+        # Slow monthly prior on experts 0..7 must not leak into per-turn delta attribution.
+        for _,e in d['top_layer_experts']:
+            self.assertNotIn(e,range(8))
+        self.assertEqual(d['top_layer_experts'][0],[17,124])
+        self.assertEqual(d['top_slot_experts'][:2],[[17,124],[35,124]])
+        self.assertNotIn([47,124],d['top_slot_experts'])
+        # Also verify delta across a legacy -> two-horizon upgrade checkpoint.
+        legacy=dict(file=['m'],positions=old['positions'],updates=old['updates'],entries=old['entries'])
+        upgraded=learn(legacy,make(64,48))
+        upgraded['file']=['m']
+        d2=delta(legacy,upgraded)
+        self.assertEqual(d2['positions'],64)
+        for _,e in d2['top_layer_experts']:
+            self.assertNotIn(e,range(8))
+
     def test_save(self):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/'recent.json'
