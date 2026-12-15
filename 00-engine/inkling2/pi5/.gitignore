@@ -1,0 +1,7 @@
+/session-*/
+/build/
+__pycache__/
+*.o
+*.obj
+*.exe
+*.csv

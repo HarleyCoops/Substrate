@@ -1,9 +1,16 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from residency import counts, physical, plan
+from residency import counts, physical, plan, update
 
 class Tests(unittest.TestCase):
+    def test_shift(self):
+        previous=[[2,3,1.0]]
+        scores=update({(4,5):8},previous)
+        self.assertEqual(scores[(2,3)],0.5)
+        scores=update({(4,5):1},[[l,e,s] for (l,e),s in scores.items()])
+        self.assertEqual(scores[(4,5)],0.75)
+        self.assertEqual(scores[(2,3)],0.25)
     def test_passes(self):
         self.assertEqual([physical(s) for s in [6,24,36,47,23]],[6,6,6,17,23])
         with TemporaryDirectory() as d:

@@ -1,7 +1,6 @@
 """Trace actual routing. Use a previous trace to advise the Linux page cache."""
 import csv
 import os
-import struct
 from collections import Counter
 from pathlib import Path
 
@@ -71,15 +70,29 @@ def spans(path):
     for (offset,name,shape,kind),end in zip(entries,ends):
         if not name.endswith((".ffn_gate_up_exps.weight",".ffn_down_exps.weight")): continue
         layer=int(name.split(".")[1])
-        if shape not in [(2304,2304,128),(1152,2304,128)]: raise ValueError(name)
+        expected=(1152,2304,128) if name.endswith('down_exps.weight') else (2304,2304,128)
+        if shape!=expected or not 0<=layer<24: raise ValueError(name)
         extent=end-offset
         if not (0<=offset<end<=size-start and extent%128==0): raise ValueError(name)
-        stride=extent//128
+        # Pinned IQ2_XXS uses IQ2_XXS, IQ2_XS and IQ4_NL blocks for these projections.
+        block,packed={16:(256,66),17:(256,74),20:(32,18)}[kind]
+        stride=shape[0]*shape[1]//block*packed
+        if stride*128!=extent: raise ValueError("Unexpected padding or expert stride: "+name)
         for expert in range(128):
             result.setdefault((layer,expert),[]).append((start+offset+expert*stride,stride))
     if len(result)!=24*128 or any(len(r)!=2 for r in result.values()):
         raise ValueError("Expected two expert projections per layer")
     return result
+
+def update(freq, prior):
+    # Equal weight to the latest session and earlier history as a whole.
+    scale=(0.5 if prior else 1.0)/sum(freq.values())
+    scores=Counter({k:scale*n for k,n in freq.items()})
+    for layer,expert,value in prior:
+        if not (0<=layer<24 and 0<=expert<128 and 0<=value<=1):
+            raise ValueError("Invalid profile")
+        scores[layer,expert]+=0.5*value
+    return scores
 
 def plan(freq, ranges, budget, page):
     selected={}
