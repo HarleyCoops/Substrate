@@ -1,6 +1,6 @@
 """Deterministic counterfactual prompts and token-level measurements. Python 3 + NumPy."""
 from pathlib import Path
-import csv, itertools, json, random, subprocess
+import csv, itertools, json, os, random, subprocess
 import numpy as np
 
 SEED=17124
@@ -69,7 +69,9 @@ def run(exe,model,out,label,rows,mode='trace'):
     log=prefix.with_suffix('.log')
     print(label,len(rows),'prompts',flush=True)
     with log.open('w') as f:
-        rc=subprocess.call([str(exe),str(model),str(path),str(prefix),mode],stderr=f)
+        # Use the same CUDA execution policy with and without the observer.
+        env=dict(os.environ,GGML_CUDA_DISABLE_FUSION='1')
+        rc=subprocess.call([str(exe),str(model),str(path),str(prefix),mode],stderr=f,env=env)
     if rc:
         print(log.read_text(errors='replace')[-2400:])
         raise RuntimeError(f'{label} failed, see {log}')
@@ -97,12 +99,19 @@ def unpack(prefix,rows,mode='trace'):
     return result
 
 def parity(a,b,c):
-    for x,y,z in zip(a,b,c,strict=True):
-        if x['tokens']!=y['tokens'] or y['tokens']!=z['tokens']:
-            raise RuntimeError('Greedy token mismatch. Stop before interpretation.')
+    if not len(a)==len(b)==len(c)==len(anchors()):
+        raise RuntimeError('Incomplete anchor set')
+    for i,(x,y,z) in enumerate(zip(a,b,c,strict=True)):
+        if not x['n']==y['n']==z['n']:
+            raise RuntimeError(f'Anchor {i} prompt lengths differ')
+        for j,ids in enumerate(itertools.zip_longest(x['tokens'],y['tokens'],z['tokens'])):
+            if len(set(ids))!=1:
+                k=j-x['n']
+                where=f'prompt token {j+1}' if k<0 else f'generated token {k+1}'
+                raise RuntimeError(f'Anchor {i}, {where}, plain/observed/repeat IDs {ids}. Stop before interpretation.')
         if not np.array_equal(y['trace']['ids'],z['trace']['ids']) or not np.allclose(
                 y['trace']['weights'],z['trace']['weights'],atol=1e-6,rtol=1e-5):
-            raise RuntimeError('Repeated routes differ. Stop before interpretation.')
+            raise RuntimeError(f'Anchor {i} repeated routes differ. Stop before interpretation.')
     if len(a[0]['tokens'])-a[0]['n']!=4: raise RuntimeError('Missing decode steps')
     print('PASS observer off/on/repeat. Canada IDs:',a[0]['tokens'][a[0]['n']:],
           'Pi reference:',[220,37429,13,149917])

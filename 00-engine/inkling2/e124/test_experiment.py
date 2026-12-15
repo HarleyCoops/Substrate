@@ -4,6 +4,31 @@ from pathlib import Path
 from experiment import *
 
 class Test(unittest.TestCase):
+    def test_cuda_policy(self):
+        from unittest.mock import patch
+        with TemporaryDirectory() as d, patch('experiment.unpack'), patch(
+                'experiment.subprocess.call',return_value=0) as call, patch.dict(os.environ,GGML_CUDA_DISABLE_FUSION='0'):
+            for mode in ('plain','trace'):
+                run('exe','model',d,mode,anchors(),mode)
+                self.assertEqual(call.call_args.kwargs['env']['GGML_CUDA_DISABLE_FUSION'],'1')
+                self.assertEqual(os.environ['GGML_CUDA_DISABLE_FUSION'],'0')
+
+    def test_parity(self):
+        from copy import deepcopy
+        a=[dict(n=1,tokens=list(range(1+r['generate'])),trace=np.zeros(1,dtype=DT)) for r in anchors()]
+        b=deepcopy(a)
+        parity(a,b,b)
+        a[2]['tokens'][7]=150084
+        b[2]['tokens'][7]=149876
+        with self.assertRaisesRegex(RuntimeError,'Anchor 2, generated token 7, .*150084, 149876, 149876'):
+            parity(a,b,b)
+        c=deepcopy(b)
+        c[2]['trace']['weights'][0,0]=.1
+        with self.assertRaisesRegex(RuntimeError,'repeated routes differ'):
+            parity(b,b,c)
+        with self.assertRaisesRegex(RuntimeError,'Incomplete'):
+            parity([],[],[])
+
     def test_design(self):
         rows=design()
         self.assertEqual(len(rows),312)

@@ -1,4 +1,9 @@
 """Execute in the same Colab namespace after the 52-prompt pilot, without a rebuild."""
+import os
+if manifest.get('cuda_disable_fusion') is not True:
+    raise RuntimeError('Expected a pilot validated with CUDA fusion disabled')
+# The original pilot module inherits this flag from the notebook.
+os.environ['GGML_CUDA_DISABLE_FUSION']='1'
 if blocks != 4 or len(study) != 52 or summary['blocks'] != 4:
     raise RuntimeError('Complete the four-block pilot before expanding')
 if not (out/'summary.json').exists() or validated!=(digest(exe),exp.SHA):

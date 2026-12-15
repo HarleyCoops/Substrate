@@ -6,6 +6,12 @@ Select an H100 or 80 GB A100 and check the first cell. The connected runtime det
 
 This is an isolated experiment. It uses the frozen Pi IQ2_XXS checksum and Substrate x86 assembly plus the guarded CUDA SiTU specialization on a pinned llama.cpp checkout. It makes no changes to a running Pi or Hermes installation. It measures routing with a synchronized callback. Treat its speed as instrumented.
 
+## CUDA parity
+
+On an L4 with default settings, anchor 2 (two repositories) diverged at generated token 7. Plain decoding chose 150084 and both traced runs chose 149876. With `GGML_CUDA_DISABLE_FUSION=1` all three chose 149876 and all four anchors passed. This isolates a configuration where the checks pass. The exact kernel responsible remains unknown.
+
+The runner disables CUDA fusion for each subprocess, including plain decoding and the controlled study. The manifest records `cuda_disable_fusion: true`. Parity applies within this configuration. Do not pool results with default CUDA runs or infer equivalence to ARM routing. A mismatch stops the study.
+
 ## Hypothesis and controls
 
 [Three Pi queries](https://github.com/HarleyCoops/Substrate/blob/327ff997223c5b2eeaa2239f2fd5148593155c43/assets/pi5-github-phases.json) suggested the target. The target was selected retrospectively. The Pi ranked estimated changes in a rolling profile, pooling repeated layers. Here we record exact selected IDs at each evaluated position. A frequent selection will not necessarily reproduce the Pi rank.
