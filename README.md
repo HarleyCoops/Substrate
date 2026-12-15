@@ -1,14 +1,112 @@
 # Substrate
 
-## Recurrent expert routing
+## Inkling 2 Mini on a 16 GB Raspberry Pi 5
 
-[Open the expert mapping notebook in Colab](https://colab.research.google.com/github/HarleyCoops/Substrate/blob/colab/expert-124/00-engine/inkling2/e124/Expert124.ipynb) · [Read the protocol](00-engine/inkling2/e124/README.md)
+Substrate runs [Thinking Machines’ Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) on **two ARM CPU workers with a 10.32 GB model stored on a 1 TB NVMe SSD**. The Pi runs Linux and a custom build of llama.cpp with handwritten ARM64 assembly. All text generation happens on the Pi, without CUDA, GPU offload or a cloud inference service.
 
-**Can the execution schedule predict which expert weights to bring into RAM before a request arrives?** Substrate studies this question in Inkling 2 Mini, which visits the same 12 middle layers three times. On a 16 GB Raspberry Pi 5 we noticed Layer 17, Expert 124 recurring during GitHub lookups. On an NVIDIA L4 we tested what changed when we varied the subject, tool descriptions and supplied results.
+[Run it on a Pi 5](00-engine/inkling2/pi5/README.md) · [Get the IQ2_XXS weights](https://huggingface.co/bartowski/Inkling-2-Mini-GGUF) · [Inspect the build](00-engine/inkling2/pi5/build.sh) · [Hugging Face companion](https://huggingface.co/HarleyCooper/Substrate-Pi5)
 
-### One expert across three passes
+![Live Pi server and Hermes session. The model called multiply with 17 and 23, returned 391 and recalled both inputs on the next turn.](assets/pi5-hermes.png)
 
-Across 312 controlled prompts, switching from GitHub pushes to warehouse deliveries changed E124 selection by zero percentage points on the eight matched closing tokens in the primary comparison. Across all input positions, selection varied sharply by pass.
+*The terminal is on the laptop. The model is on the Pi.*
+
+We asked Hermes to multiply 17 by 23. Inkling generated a tool call on the Pi. Hermes executed the multiplication on the laptop and sent the result back through an SSH tunnel over Tailscale. Inkling answered **391**. When we asked “What were the two original inputs?”, Hermes sent the conversation history and Inkling answered **17 and 23**.
+
+## How inference works on the Pi
+
+### Weights on NVMe
+
+![Inkling IQ2_XXS at 30% during the SSH transfer to the Pi NVMe](assets/pi5-transfer.png)
+
+*Transferring the same 10.32 GB GGUF used on Snapdragon to a 1 TB Lexar NVMe SSD. The Pi verified the file checksum before inference.*
+
+The [server](00-engine/inkling2/pi5/live.py) memory-maps the GGUF file and skips the initial warmup and weight repacking. A [loader patch](00-engine/inkling2/pi5/install.py) disables the initial whole-file prefetch for this run. When the CPU needs a page that is absent from RAM, Linux reads it from the SSD. Later requests can reuse cached pages until Linux reclaims them.
+
+That distinction matters on a 16 GB machine. The model competes for RAM with the operating system, conversation history and working buffers. The file size alone tells us little about how much data the Pi reads during a particular answer.
+
+### What we customized
+
+| Part of inference | Implementation |
+| --- | --- |
+| Tokenization | [Handwritten ARM64 routines](00-engine/inkling2/snapdragon/mini_arm64.S) merge eligible byte-pair encoding tokens. llama.cpp handles the rest of tokenization. |
+| Layer execution | The [graph patch](00-engine/inkling2/patch.py) uses an ARM64 schedule for 48 visits to 24 physical layers. Layers 0–5 run once, 6–17 run three times, and 18–23 run once. Each pass through the middle layers reuses their weights and has its own attention history. |
+| Model computation | The [Linux build](00-engine/inkling2/pi5/build.sh) uses ggml CPU kernels for matrix operations. It disables CUDA and Vulkan. |
+| Expert selection | A [router observer](00-engine/inkling2/pi5/router.hpp) records the eight expert IDs selected at each visit. A separate process reads the records through a private pipe. |
+| Serving | A [systemd user service](00-engine/inkling2/pi5/substrate-inkling.service) keeps an authenticated API on the Pi’s loopback interface. The server advertised a 65,536-token context. We tested short requests. |
+
+### First Pi run
+
+On December 15, 2026, two ARM CPU workers completed four short requests on a 16 GB Pi 5. The baseline prompt, “The capital of Canada is”, produced ` Ottawa. The` with token IDs `[220, 37429, 13, 149917]`. Those IDs also matched the earlier Snapdragon run.
+
+To reproduce the short test, place `Inkling-2-Mini-IQ2_XXS.gguf` on the Pi’s NVMe volume. From [the Pi source directory](00-engine/inkling2/pi5/README.md#install-in-a-private-directory), run the following on 64-bit Linux with Git, CMake, Python 3 and a C++17 toolchain.
+
+```bash
+set -e
+umask 077
+model="$HOME/substrate-pi5/Inkling-2-Mini-IQ2_XXS.gguf"
+echo "bd4eb9ded7cabdafe9d94051fb75df947a75086f0575e09f69e61971e9029432  $model" | sha256sum -c -
+bash build.sh "$HOME/substrate-pi5/bin"
+python3 experiment.py --server "$HOME/substrate-pi5/bin/inkling-pi5" --model "$model" --learn --mib 128
+```
+
+[Set up persistent Hermes conversations over Tailscale](00-engine/inkling2/pi5/README.md#persistent-hermes-conversations-over-tailscale) · [Run a local endpoint without observation](00-engine/inkling2/pi5/README.md#keep-a-local-endpoint-running-without-the-observer) · [Frozen Pi v1 source](https://github.com/HarleyCoops/Substrate/tree/0623d3b99d165e83fd046dfc883269f6a93b167b) · [Deployed ARM64 build](https://github.com/HarleyCoops/Substrate/actions/runs/49553556723)
+
+## Two repositories, two tool calls
+
+We asked Inkling which repository had the more recent push, how far apart the pushes were and what commit each pointed to. The Pi generated two calls to the same tool with different arguments. Hermes retrieved the latest visible push event for each repository on the laptop.
+
+| Repository | Returned push time (UTC) | Head on main |
+| --- | --- | --- |
+| Math-To-Manim | 2026-12-13 16:45:51 | `45fedd8542cac21e04b5f17d3e7b4ea885432737` |
+| Substrate | 2026-12-14 13:25:23 | `2c834bc64a2c25ae3c3aaf86ed79b0280caa6f65` |
+
+Inkling reproduced both hashes and timestamps. It identified Substrate as more recent and calculated the gap across midnight correctly, **20 hours, 39 minutes and 32 seconds**. The answer was checked against the events returned during this run. GitHub's event feed can lag.
+
+The four measured intervals totaled **728.11 seconds**, including 3.77 seconds for the GitHub tools. The shared observer counted 1,018 evaluated positions and 448 profile updates. At 48 visits and eight experts per visit, this implies 390,912 selections with repetition.
+
+[Three recorded queries and the final reply](assets/pi5-github-phases.json) · [Frozen v1 runtime card on Hugging Face](https://huggingface.co/HarleyCooper/Substrate-Pi5) · [Expert rankings](#six-observations-of-layer-17-expert-124)
+
+<details>
+<summary>How we checked the single-repository answer</summary>
+
+> When did I last push Math-To-Manim?
+
+Inkling selected `github_push`. The laptop queried GitHub for recent push events by the signed-in account. The tool returned the event separately, then Inkling generated this reply on the Pi.
+
+> Last visible push to `refs/heads/main`: **2026-12-13T16:45:51Z UTC** (head `45fedd8542cac21e04b5f17d3e7b4ea885432737`). Events can be delayed.
+
+The branch, UTC timestamp and commit matched the event visible on December 15, 2026. The client explicitly instructed the model to use the push tool and report the branch and UTC time. The earlier client substituted the tool JSON for its answer. Only the second run verified the model's wording.
+
+![The two inference phases took 74.36 and 217.48 seconds. The GitHub call took 2.09 seconds.](assets/pi5-phases.png)
+
+The three measured intervals totaled **293.93 seconds** excluding sampling overhead. The observer counted **454 evaluated positions and 39 profile updates** across the two model intervals. This is one short, successful task. The lookup took about two seconds, while local generation and prompt processing accounted for almost all of the wait.
+
+</details>
+
+## Observing expert activations
+
+The Pi can answer a question and record which experts it used along the way. We observe **router selections**. The trace identifies which weights the model requested. It cannot tell us what an expert means, whether its pages were already in RAM or whether the answer was correct.
+
+### The feedback loop running today
+
+1. **Observe.** For each evaluated position, record 48 layer visits and eight selected IDs per visit. Keep the three passes distinct. Cached positions that skip computation produce no observations.
+2. **Update.** The [live service](00-engine/inkling2/pi5/live.py) maintains two rolling profiles with half-lives of 256 and 65,536 evaluated positions. It saves them across conversations and restarts. Clients of the same server share the profile.
+3. **Plan.** Blend 30% of the fast profile with 70% of the slow profile. Combine visits that refer to the same physical weights. The [planner](00-engine/inkling2/pi5/residency.py) ranks experts by estimated demand per compressed byte and locates their projections in the GGUF.
+4. **Advise Linux.** Under a 128 MiB advice budget, issue `POSIX_FADV_WILLNEED` hints for selected file ranges when enough memory is available. Linux decides which pages to load and retain. The model weights and routing decisions remain unchanged by the planner.
+
+In the [first placement test](assets/pi5-first-run.json), ten positions from a France prompt yielded a plan for **46 of 3,072 physical expert sets**. Those sets covered **21.93%** of selections on the Canada prompt. The baseline, observed and prefetched runs produced the same four token IDs. Both traced runs agreed on expert order. The prompts shared wording and the cache was warm, so this test establishes output agreement only for that example.
+
+### Six observations of Layer 17, Expert 124
+
+![Layer 17, expert 124 ranked third, second and first in the three queries, both before and after tool use.](assets/Expert-124.png)
+
+In [three GitHub queries](assets/pi5-github-phases.json), the same layer–expert pair appeared in the top five before and after each lookup. The original Pi rankings pooled passes. We wanted to know whether the subject of the question or the pass through the layer better predicted that pattern.
+
+## Does the subject or the pass predict expert selection?
+
+[Run the routing notebook in Colab](https://colab.research.google.com/github/HarleyCoops/Substrate/blob/main/00-engine/inkling2/e124/Expert124.ipynb) · [Read the protocol](00-engine/inkling2/e124/README.md) · [Download the replay archive](https://huggingface.co/HarleyCooper/Substrate-Pi5/resolve/main/results/e124/Substrate-E124-replay.zip)
+
+We traced **312 controlled prompts on an NVIDIA L4** using the same IQ2_XXS checkpoint with CUDA fusion disabled. Switching from GitHub pushes to warehouse deliveries produced a zero percentage point difference in E124 selection on the eight matched closing tokens in the primary comparison. Across all input positions, the pass through Layer 17 made a much larger difference.
 
 | Layer 17 across 16,866 input positions | Pass 1 | Pass 2 | Pass 3 |
 |---|---:|---:|---:|
@@ -29,162 +127,30 @@ We ranked experts using only the 52 pilot prompts, then froze the rankings. On t
 
 The pass-aware predictor can name more distinct weights across a loop. Its advantage could disappear once we account for loading and eviction. These figures measure prediction coverage. Cache hits, SSD traffic and speed remain unmeasured.
 
-### Two memory policies to test
+![All 12 repeated layers across three passes. The fourth panel shows changes in expert selection frequency between passes one and three.](https://huggingface.co/HarleyCooper/Substrate-Pi5/resolve/53b5edf3e88c6c02830946464dd9533fcd320f04/images/e124/expert-map.png)
 
-- **Structural residency** uses a fixed schedule learned from prior traces to anticipate demand by layer and pass.
-- **Adaptive residency** updates that schedule using the individual workload and recent routing history.
+### Can the Pi use this to reduce SSD reads?
 
-Compare both under equal RAM and transfer budgets, preserving the model’s routing decisions. Test longer generations, natural workloads, other quantizations and independent runtimes. The current results cover related input templates on one L4 with IQ2_XXS and CUDA fusion disabled. [Replay the study](00-engine/inkling2/e124/README.md#replay-the-full-study).
+The current Pi planner combines the passes before advising Linux. The next experiment will keep them separate and compare three policies under equal RAM and transfer budgets.
 
-
-## Inkling 2 Mini runs on a 16 GB Raspberry Pi 5 without CUDA
-
-We ran Thinking Machines’ [Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) entirely on the Pi’s ARM CPU. Two CPU workers ran a custom build of llama.cpp with handwritten ARM64 assembly. The 10.32 GB quantized model lived on a 1 TB NVMe SSD. No GPU or cloud inference was involved.
-
-[Run it on a Pi 5](https://github.com/HarleyCoops/Substrate/tree/0623d3b99d165e83fd046dfc883269f6a93b167b/00-engine/inkling2/pi5) · [See the build](https://github.com/HarleyCoops/Substrate/blob/0623d3b99d165e83fd046dfc883269f6a93b167b/00-engine/inkling2/pi5/build.sh) · [ARM64 assembly](00-engine/inkling2/snapdragon/mini_arm64.S) · [Snapdragon](#local-inference-on-snapdragon) · [Map every expert in Colab](https://colab.research.google.com/github/HarleyCoops/Substrate/blob/colab/expert-124/00-engine/inkling2/e124/Expert124.ipynb) · [Hermes on Colab](COLAB.md)
-
-![Live Pi server and Hermes session. The model called multiply with 17 and 23, returned 391 and recalled both inputs on the next turn.](assets/pi5-hermes.png)
-
-*The terminal is on the laptop. The model is on the Pi.*
-
-We asked Hermes to multiply 17 by 23. Inkling generated a tool call on the Pi. Hermes executed the multiplication on the laptop and sent the result back through an SSH tunnel over Tailscale. Inkling answered **391**. When we asked “What were the two original inputs?”, Hermes sent the conversation history and Inkling answered **17 and 23**.
-
-### What runs on the Pi
-
-| Component | Implementation |
+| Policy | What determines which weights to keep? |
 | --- | --- |
-| Model | [IQ2_XXS GGUF](https://huggingface.co/bartowski/Inkling-2-Mini-GGUF) mapped from NVMe. Linux brings file pages into RAM as needed. |
-| Custom ARM64 code | [Assembly](00-engine/inkling2/snapdragon/mini_arm64.S) schedules 48 visits to 24 physical layers and handles eligible BPE token merges. The middle 12 layers run three times with separate history for each pass. |
-| Inference | [Patched llama.cpp](00-engine/inkling2/patch.py) uses ggml CPU kernels for matrix operations. The Linux build disables CUDA and Vulkan. |
-| Serving | A [systemd user service](https://github.com/HarleyCoops/Substrate/tree/0623d3b99d165e83fd046dfc883269f6a93b167b/00-engine/inkling2/pi5#persistent-hermes-conversations-over-tailscale) keeps an authenticated loopback API available after logout. The server reported a 65,536-token context. We tested short requests, leaving full-window operation unverified. |
+| Baseline | Ordinary Linux demand paging, without explicit prefetch hints |
+| Structural residency | A fixed schedule learned from prior traces, indexed by layer and pass |
+| Adaptive residency | The schedule plus recent selections from the running workload |
 
-**Frozen baseline · [Pi 5 v1](https://github.com/HarleyCoops/Substrate/tree/0623d3b99d165e83fd046dfc883269f6a93b167b)** · [ARM64 build and tests](https://github.com/HarleyCoops/Substrate/actions/runs/49571916230) · [Client changes](https://github.com/HarleyCoops/Substrate/pull/14) · [Run data](assets/pi5-github-phases.json)
+Record predictions before each request. Count bytes read from NVMe, major page faults and evictions. Measure time to first token and pauses after tool calls. Check the generated tokens and expert selections against the baseline. Repeat across longer generations, unrelated workloads, quantizations and independent runtimes.
 
-The deployed executable came from [ARM64 build 49553556723](https://github.com/HarleyCoops/Substrate/actions/runs/49553556723). The frozen revision includes the updated client and tests. The graph patch, router observer and ARM64 assembly match that build. The Pi, Inkling and CodeQL checks passed. An unrelated [Qwen benchmark](https://github.com/HarleyCoops/Substrate/actions/runs/49571916278) stopped during package setup with HTTP 403.
+The open question is whether anticipating a pass saves more I/O than changing the resident set costs. [Replay the prediction study](00-engine/inkling2/e124/README.md#replay-the-full-study).
 
-## Two repositories, two tool calls
+## Other platforms
 
-We asked Inkling which repository had the more recent push, how far apart the pushes were and what commit each pointed to. The Pi generated two calls to the same tool with different arguments. Hermes retrieved the latest visible push event for each repository on the laptop.
+Substrate began as a fork of [llm.asm](UPSTREAM.md). The original authors demonstrated bare-metal inference. We first adapted the approach to a rented NVIDIA GPU, then to a Snapdragon laptop with external storage and finally to the Pi.
 
-| Repository | Returned push time (UTC) | Head on main |
-| --- | --- | --- |
-| Math-To-Manim | 2026-12-13 16:45:51 | `45fedd8542cac21e04b5f17d3e7b4ea885432737` |
-| Substrate | 2026-12-14 13:25:23 | `2c834bc64a2c25ae3c3aaf86ed79b0280caa6f65` |
+[Hermes on an NVIDIA L4](COLAB.md) · [Windows ARM64 and Adreno](00-engine/inkling2/snapdragon/) · [NVIDIA measurements](L4-results.md)
 
-Inkling reproduced both hashes and timestamps. It identified Substrate as more recent and calculated the gap across midnight correctly, **20 hours, 39 minutes and 32 seconds**. The answer was checked against the events returned during this run. GitHub's event feed can lag.
-
-The four measured intervals totaled **728.11 seconds**, including 3.77 seconds for the GitHub tools. The shared observer counted 1,018 evaluated positions and 448 profile updates. At 48 visits and eight experts per visit, this implies 390,912 selections with repetition.
-
-[Three recorded queries and the final reply](assets/pi5-github-phases.json) · [Frozen v1 runtime card on Hugging Face](https://huggingface.co/HarleyCooper/Substrate-Pi5) · [Expert rankings](#six-observations-of-layer-17-expert-124)
-
-## A GitHub question the model could not answer from its weights
-
-> When did I last push Math-To-Manim?
-
-Inkling selected `github_push`. The laptop queried GitHub for recent push events by the signed-in account. The tool returned the event separately, then Inkling generated this reply on the Pi.
-
-> Last visible push to `refs/heads/main`: **2026-12-13T16:45:51Z UTC** (head `45fedd8542cac21e04b5f17d3e7b4ea885432737`). Events can be delayed.
-
-The branch, UTC timestamp and commit matched the event visible on December 15, 2026. The client explicitly instructed the model to use the push tool and report the branch and UTC time. The earlier client substituted the tool JSON for its answer. Only the second run verified the model's wording.
-
-![The two inference phases took 74.36 and 217.48 seconds. The GitHub call took 2.09 seconds.](assets/pi5-phases.png)
-
-The three measured intervals totaled **293.93 seconds** excluding sampling overhead. The observer counted **454 evaluated positions and 39 profile updates** across the two model intervals. This is one short, successful task. The lookup took about two seconds, while local generation and prompt processing accounted for almost all of the wait.
-
-## First Pi run
-
-![Inkling IQ2_XXS at 30% during the SSH transfer to the Pi NVMe](assets/pi5-transfer.png)
-
-*Transferring the same 10.32 GB GGUF used on Snapdragon to a 1 TB Lexar NVMe SSD. The Pi verified the file checksum before inference.*
-
-On December 15, 2026, two ARM CPU workers completed four short requests on a 16 GB Pi 5. The baseline prompt, “The capital of Canada is”, produced ` Ottawa. The` with token IDs `[220, 37429, 13, 149917]`. Those IDs also matched the earlier Snapdragon run.
-
-## The next question for a month of use
-
-Can the Pi learn which weights to bring into RAM by observing everyday use, without anyone labeling the task? The live service already collects aggregate expert counts. The month-long comparison is planned.
-
-The server reads expert IDs through a private pipe across all 48 visit slots and maintains two rolling horizons: a fast working-set trace with a **256-position half-life** for immediate turn bursts and phase attribution, and a slow monthly trace with a **65,536-position half-life** so a single long prompt cannot erase weeks of observed habits. Both preserve per-pass slot structure (`0..47`) in `rolling.json`, then blend (**30% fast, 70% slow**) onto physical `(layer, expert)` byte spans for page-cache advice. The scores persist across conversations and service restarts. An earlier single-horizon snapshot after the multiplication exchange recorded **420 positions and 24 profile updates**. Those counters measure activity. They cannot tell us whether an answer was correct or whether a page was in RAM when needed.
-
-Over a month, compare ordinary Linux paging, a fixed list of experts and a rolling profile with the same prefetch budget as the fixed list. Record predictions **before** the next request. Track disk reads, page faults and pauses after tool calls. Check answer quality and tool success independently. Repeated system prompts and globally popular experts could explain much of the reuse.
-
-### Six observations of layer 17, expert 124
-
-![Layer 17, expert 124 ranked third, second and first in the three queries, both before and after tool use.](assets/Expert-124.png)
-
-The third query added a second repository. Across all three queries, the same layer and expert pair appeared in every top-five list. These six intervals share a model, tool schema and similar prompts. They cannot tell us whether this expert is generally popular or responds specifically to GitHub requests. The next control is to repeat the measurement with unrelated questions and without tools.
-
-### Repeating the GitHub question
-
-![Ranked layer and expert pairs before and after two GitHub lookups. Four of five pairs recur within each phase.](assets/pi5-experts.png)
-
-Four of the five highest-ranked pairs recurred before the lookup. Four of five also recurred after it. Layer 17, expert 124 appeared in all four lists. The client estimates contributions by subtracting the decayed prior profile from the next snapshot. These are rankings for two closely related requests. Prompt reuse, checkpoint timing and other clients can influence them. Assigning a semantic role to any expert would require further tests.
-
-### What the first routing test showed
-
-After the Canada baseline, we recorded ten positions from “The capital of France is” and ranked physical experts by selections per compressed byte. We repeated the Canada prompt twice, first with tracing and then with tracing plus Linux prefetch hints.
-
-The [saved JSON](assets/pi5-first-run.json) separates the prefetch plan from the checks on the model’s output.
-
-```mermaid
-flowchart LR
-    R["pi5-first-run.json"] --> P["Plan from France prompt"]
-    R --> C["Canada prompt"]
-    R --> V["Checks"]
-    P --> E["planned_experts · 46 of 3,072"]
-    P --> B["budget_mib · 128"]
-    P --> A["advised_bytes · 133,087,232"]
-    C --> H["selection_coverage · 21.93%"]
-    V --> T["same_tokens · true"]
-    V --> S["same_routes · true"]
-    classDef root fill:#10263a,color:#ffffff,stroke:#10263a
-    classDef field fill:#edf3fa,color:#10263a,stroke:#86a6c4
-    classDef pass fill:#e1f5eb,color:#104831,stroke:#539779
-    class R root
-    class E,B,A,H field
-    class T,S pass
-```
-
-The plan covered **46 of 3,072 physical expert sets (1.50%)**. Those sets accounted for **21.93% of selections** on the Canada prompt. All three Canada runs produced identical token IDs. Both traced runs recorded the same expert IDs in the same order.
-
-This checks that observing and prefetching preserved this output. The prompts share most of their wording and the OS cache was already warm. Coverage counts selections in the plan. We did not measure cache hits, speedup or generalization to unrelated tasks.
-
-[Run summary](assets/pi5-first-run.json) · [Experiment code](https://github.com/HarleyCoops/Substrate/pull/13)
-
-## A harness below the agent
-
-Hermes chooses tools. Inkling’s router chooses experts. A third decision belongs to the machine running the model. **Which expert weights should it try to have in RAM before they are needed?**
-
-A tool call changes the next input when its result enters the conversation. The router may then select a different set of experts. The memory policy can observe those choices directly, without labeling the task as coding, research or conversation. Whether a particular kind of work produces predictable reuse is a hypothesis to test.
-
-```mermaid
-flowchart TD
-    A["Prompt or tool result"] --> B["Inkling router"]
-    B --> C["Eight selected expert IDs"]
-    C --> D["Run all selected experts"]
-    D --> E["Text or tool call"]
-    E -->|Tool result| A
-    C --> F["Count selections by layer, pass and expert"]
-    F --> G["Rank physical weights by use per byte"]
-    G --> H["Advise Linux to prefetch selected file ranges"]
-    H -->|Pages available for later computation| D
-```
-
-### Why the repeated layers matter
-
-Physical layer 6 runs three times per token. If expert 17 is selected on all three passes, its weights occupy one place in the file. We count three uses against one storage cost. Expert 17 in layer 7 has different weights and its own cost. The attention and convolution histories stay separate across passes.
-
-The IQ2_XXS file used here contains 24 × 128 = **3,072 physical expert sets**. Their gate, up and down projections occupy 8,896,905,216 bytes. The 48 visits select 384 expert instances per token. Adding their compressed sizes gives 1,105,477,632 bytes before reuse. Actual disk traffic depends on the page cache and access pattern.
-
-Profiles can reveal usage patterns even without prompt text. Keep them local.
-
-## Four experiments
-
-| Stage | Question | Evidence |
-| --- | --- | --- |
-| 1 · Bare metal | How little software does it take to generate a token? | The [original llm.asm project](UPSTREAM.md) boots from UEFI and runs Qwen on physical hardware. Substrate began as a fork. This result belongs to the upstream authors. |
-| 2 · Cloud GPU | Can an agent work beside the model on one rented GPU? | [On a Colab L4](COLAB.md), Hermes called a local Inkling server, read a Python file, reproduced a failure, applied an approved patch and passed three tests. The build uses x86-64 assembly and a CUDA kernel with inline PTX. |
-| 3 · Snapdragon laptop | Can a 16 GB laptop generate text with weights on an external drive? | **Yes, in a short text test.** The Windows ARM64 server mapped a 10.32 GB IQ2_XXS file from a USB hard drive. The Adreno kernel ran during generation. A cabled SSD is a separate storage comparison. |
-| 4 · Raspberry Pi 5 | Can a 16 GB Pi use its attached NVMe SSD and learn what to prefetch? | **Passed on hardware.** The Pi generated the same four tokens with tracing off, tracing on and selective prefetch enabled. [See the run](#first-pi-run). |
+<details>
+<summary>Snapdragon implementation, setup and verification</summary>
 
 ## Local inference on Snapdragon
 
@@ -280,7 +246,7 @@ The host packs the two input views, writes them to OpenCL buffers, launches 72 g
 
 ### 4. Leave weights on the external volume
 
-[The launcher](00-engine/inkling2/snapdragon/serve.ps1) requests memory mapping, disables warmup and weight repacking, and uses one 2,048-token slot. [The loader patch](00-engine/inkling2/snapdragon/install.py) suppresses whole-file prefetch when `MINI_DEMAND_PAGE` is set. Windows decides which mapped pages stay in RAM. Substrate does not yet track expert popularity or manage its own cache.
+[The launcher](00-engine/inkling2/snapdragon/serve.ps1) requests memory mapping, disables warmup and weight repacking, and uses one 2,048-token slot. [The loader patch](00-engine/inkling2/snapdragon/install.py) suppresses whole-file prefetch when `MINI_DEMAND_PAGE` is set. Windows decides which mapped pages stay in RAM. The Windows launcher leaves page replacement to the operating system.
 
 Choosing eight experts saves computation. It does not guarantee that only eight experts’ worth of data will be read. A different set can be selected at every layer and pass. If frequently used pages are evicted, the model has to wait for the drive.
 
@@ -293,9 +259,11 @@ Choosing eight experts saves computation. It does not guarantee that only eight 
 | [Adreno test](00-engine/inkling2/snapdragon/check_adreno.cpp) | 64 GPU launches across two input layouts. All 589,824 outputs passed the scalar tolerance check. |
 | [External storage test](00-engine/inkling2/snapdragon/drive.cpp) | 64 uncached 4 MiB reads per pattern on one drive. Sequential reads averaged 60 MB/s and scattered reads averaged 73 MB/s. These are storage measurements only. |
 
+</details>
+
 ## Run it in Colab
 
-[Open the routing study](https://colab.research.google.com/github/HarleyCoops/Substrate/blob/colab/expert-124/00-engine/inkling2/e124/Expert124.ipynb) to map expert selection. Use the separate agent notebook below for interactive Hermes tasks.
+[Open the routing study](https://colab.research.google.com/github/HarleyCoops/Substrate/blob/main/00-engine/inkling2/e124/Expert124.ipynb) to map expert selection. Use the separate agent notebook below for interactive Hermes tasks.
 
 [Open the agent notebook](https://colab.research.google.com/github/HarleyCoops/Substrate/blob/main/00-engine/inkling2/v2/Agent.ipynb) · [Read the full Colab guide](COLAB.md)
 
