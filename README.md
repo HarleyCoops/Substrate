@@ -1,10 +1,47 @@
 # Substrate
 
+## Recurrent expert routing
+
+[Open the expert mapping notebook in Colab](https://colab.research.google.com/github/HarleyCoops/Substrate/blob/colab/expert-124/00-engine/inkling2/e124/Expert124.ipynb) · [Read the protocol](00-engine/inkling2/e124/README.md)
+
+**Can the execution schedule predict which expert weights to bring into RAM before a request arrives?** Substrate studies this question in Inkling 2 Mini, which visits the same 12 middle layers three times. On a 16 GB Raspberry Pi 5 we noticed Layer 17, Expert 124 recurring during GitHub lookups. On an NVIDIA L4 we tested what changed when we varied the subject, tool descriptions and supplied results.
+
+### One expert across three passes
+
+Across 312 controlled prompts, switching from GitHub pushes to warehouse deliveries changed E124 selection by zero percentage points on the eight matched closing tokens in the primary comparison. Across all input positions, selection varied sharply by pass.
+
+| Layer 17 across 16,866 input positions | Pass 1 | Pass 2 | Pass 3 |
+|---|---:|---:|---:|
+| E124 selections | 16,866 | 16,866 | 21 |
+| Selection rate | 100% | 100% | 0.125% |
+| Effective expert count | 17.93 | 25.32 | 70.00 |
+
+Each visit selects eight experts. The effective count measures how widely those selections spread across positions. The same 12 layer–expert pairs had the largest absolute changes from pass 1 to pass 3 in the 52-prompt pilot and the other 260 prompts. All were in layers 15–17.
+
+### Predicting demand before the next request
+
+We ranked experts using only the 52 pilot prompts, then froze the rankings. On the other 260 prompts, we predicted eight IDs per layer visit without reading the new prompt or its routing history.
+
+| Share of actual expert selections covered | Fixed list per layer | Separate list per layer and pass |
+|---|---:|---:|
+| All 12 repeated layers | 39.566% | 42.395% |
+| Layer 17 | 36.834% | 56.249% |
+
+The pass-aware predictor can name more distinct weights across a loop. Its advantage could disappear once we account for loading and eviction. These figures measure prediction coverage. Cache hits, SSD traffic and speed remain unmeasured.
+
+### Two memory policies to test
+
+- **Structural residency** uses a fixed schedule learned from prior traces to anticipate demand by layer and pass.
+- **Adaptive residency** updates that schedule using the individual workload and recent routing history.
+
+Compare both under equal RAM and transfer budgets, preserving the model’s routing decisions. Test longer generations, natural workloads, other quantizations and independent runtimes. The current results cover related input templates on one L4 with IQ2_XXS and CUDA fusion disabled. [Replay the study](00-engine/inkling2/e124/README.md#replay-the-full-study).
+
+
 ## Inkling 2 Mini runs on a 16 GB Raspberry Pi 5 without CUDA
 
 We ran Thinking Machines’ [Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) entirely on the Pi’s ARM CPU. Two CPU workers ran a custom build of llama.cpp with handwritten ARM64 assembly. The 10.32 GB quantized model lived on a 1 TB NVMe SSD. No GPU or cloud inference was involved.
 
-[Run it on a Pi 5](https://github.com/HarleyCoops/Substrate/tree/0623d3b99d165e83fd046dfc883269f6a93b167b/00-engine/inkling2/pi5) · [See the build](https://github.com/HarleyCoops/Substrate/blob/0623d3b99d165e83fd046dfc883269f6a93b167b/00-engine/inkling2/pi5/build.sh) · [ARM64 assembly](00-engine/inkling2/snapdragon/mini_arm64.S) · [Snapdragon](#local-inference-on-snapdragon) · [Colab](COLAB.md)
+[Run it on a Pi 5](https://github.com/HarleyCoops/Substrate/tree/0623d3b99d165e83fd046dfc883269f6a93b167b/00-engine/inkling2/pi5) · [See the build](https://github.com/HarleyCoops/Substrate/blob/0623d3b99d165e83fd046dfc883269f6a93b167b/00-engine/inkling2/pi5/build.sh) · [ARM64 assembly](00-engine/inkling2/snapdragon/mini_arm64.S) · [Snapdragon](#local-inference-on-snapdragon) · [Map every expert in Colab](https://colab.research.google.com/github/HarleyCoops/Substrate/blob/colab/expert-124/00-engine/inkling2/e124/Expert124.ipynb) · [Hermes on Colab](COLAB.md)
 
 ![Live Pi server and Hermes session. The model called multiply with 17 and 23, returned 391 and recalled both inputs on the next turn.](assets/pi5-hermes.png)
 
@@ -257,6 +294,8 @@ Choosing eight experts saves computation. It does not guarantee that only eight 
 | [External storage test](00-engine/inkling2/snapdragon/drive.cpp) | 64 uncached 4 MiB reads per pattern on one drive. Sequential reads averaged 60 MB/s and scattered reads averaged 73 MB/s. These are storage measurements only. |
 
 ## Run it in Colab
+
+[Open the routing study](https://colab.research.google.com/github/HarleyCoops/Substrate/blob/colab/expert-124/00-engine/inkling2/e124/Expert124.ipynb) to map expert selection. Use the separate agent notebook below for interactive Hermes tasks.
 
 [Open the agent notebook](https://colab.research.google.com/github/HarleyCoops/Substrate/blob/main/00-engine/inkling2/v2/Agent.ipynb) · [Read the full Colab guide](COLAB.md)
 
