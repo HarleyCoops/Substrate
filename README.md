@@ -2,11 +2,59 @@
 
 ![Substrate on Snapdragon X Elite. ARM64 schedules three passes through the shared core. Adreno computes the SiTU activation.](assets/snapdragon.png)
 
-**Can a 16 GB Snapdragon laptop run Inkling 2 Mini with its weights on an external drive?** Substrate explores that question with a native Windows ARM64 server, handwritten assembly for Qualcomm’s Oryon CPU and a custom OpenCL kernel for the Adreno GPU.
+**Can an inference engine learn which parts of a model to keep close to the processor?** Substrate runs Inkling 2 Mini with custom ARM64 assembly, an Adreno GPU kernel and weights stored on an external drive. The next experiment uses the model’s own expert selections to decide which weight pages to bring into RAM before the next request.
 
-[Windows setup](00-engine/inkling2/snapdragon/README.md) · [ARM64 assembly](00-engine/inkling2/snapdragon/mini_arm64.S) · [Adreno kernel](00-engine/inkling2/snapdragon/adreno.hpp) · [Colab and Hermes](COLAB.md) · [Plate II source](assets/snapdragon.tex)
+[Snapdragon setup](#run-it-on-windows-arm64) · [Colab and Hermes](COLAB.md) · [Pi 5 experiment](https://github.com/HarleyCoops/Substrate/pull/13) · [ARM64 source](00-engine/inkling2/snapdragon/mini_arm64.S) · [Plate II source](assets/snapdragon.tex)
 
-> **Status** — The ARM64 server builds and runs `--version` on a Snapdragon X Elite X1E-84-100. The assembly tests and isolated Adreno kernel tests pass. Full text generation from an external GGUF and token agreement with the reference build still need verification on this device.
+## Four experiments
+
+| Stage | Question | Evidence |
+| --- | --- | --- |
+| 1 · Bare metal | How little software does it take to generate a token? | The [original llm.asm project](UPSTREAM.md) boots from UEFI and runs Qwen on physical hardware. Substrate began as a fork. This result belongs to the upstream authors. |
+| 2 · Cloud GPU | Can an agent work beside the model on one rented GPU? | [On a Colab L4](COLAB.md), Hermes called a local Inkling server, read a Python file, reproduced a failure, applied an approved patch and passed three tests. The build uses x86-64 assembly and a CUDA kernel with inline PTX. |
+| 3 · Snapdragon laptop | Can a 16 GB laptop generate text with weights on an external drive? | **Yes, in a short text test.** The Windows ARM64 server mapped a 10.32 GB IQ2_XXS file from a USB hard drive. The Adreno kernel ran during generation. A cabled SSD is a separate storage comparison. |
+| 4 · Raspberry Pi 5 | Can a 16 GB Pi use its attached NVMe SSD and learn what to prefetch? | [Linux ARM64 experiment in progress](https://github.com/HarleyCoops/Substrate/pull/13). The target has a 1 TB NVMe SSD. Start with CPU inference, then observe routing and test a bounded prefetch policy. Live Pi generation remains unverified. |
+
+## A harness below the agent
+
+Hermes chooses tools. Inkling’s router chooses experts. A third decision belongs to the machine running the model. **Which expert weights should it try to have in RAM before they are needed?**
+
+A tool call changes the next input when its result enters the conversation. The router may then select a different set of experts. The memory policy can observe those choices directly, without labeling the task as coding, research or conversation. Whether a particular kind of work produces predictable reuse is a hypothesis to test.
+
+```mermaid
+flowchart TD
+    A["Prompt or tool result"] --> B["Inkling router"]
+    B --> C["Eight selected expert IDs"]
+    C --> D["Run all selected experts"]
+    D --> E["Text or tool call"]
+    E -->|Tool result| A
+    C --> F["Count selections by layer, pass and expert"]
+    F --> G["Rank physical weights by use per byte"]
+    G --> H["Advise Linux to prefetch selected file ranges"]
+    H -->|Pages available for later computation| D
+```
+
+### Why the repeated layers matter
+
+Physical layer 6 runs three times per token. If expert 17 is selected on all three passes, its weights occupy one place in the file. We count three uses against one storage cost. Expert 17 in layer 7 has different weights and its own cost. The attention and convolution histories stay separate across passes.
+
+The IQ2_XXS file used here contains 24 × 128 = **3,072 physical expert sets**. Their gate, up and down projections occupy 8,896,905,216 bytes. The 48 visits select 384 expert instances per token. Adding their compressed sizes gives 1,105,477,632 bytes before reuse. Actual disk traffic depends on the page cache and access pattern.
+
+### How to test the idea
+
+1. **Establish a baseline.** Generate a short greedy completion on the Pi with tracing off. Save the token IDs and confirm the model runs entirely on the device.
+2. **Observe the router.** Record the eight selected IDs after top-k selection. Keep the visit slot so each pass can be studied separately. Map visits back to physical layers before assigning memory.
+3. **Learn from an earlier request.** Rank experts by observed selections per byte. Within a 128 MiB starting budget, request the corresponding pages from the kernel. The SSD remains the source of truth. Linux may evict pages at any time.
+4. **Test a different request.** Compare ordinary execution, observation alone and observation with prefetch. Require identical greedy token IDs across all three and identical recorded routes across the two instrumented runs. Report what fraction of later selections the plan covered. Coverage does not measure cache hits.
+5. **Evaluate the user experience.** In a later agent trial, compare time to first useful output, pauses after tool calls, successful tasks, page faults and memory pressure. Vary run order and include an equally sized static policy. Keep a policy only if it helps on unseen work without breaking output or tool behavior.
+
+The [Pi prototype](https://github.com/HarleyCoops/Substrate/pull/13) tests steps 1–4. It leaves routing, model parameters and tool permissions unchanged. Profiles can reveal usage patterns even without prompt text. Keep them local.
+
+## Local inference on Snapdragon
+
+We asked the same server for the capitals of Canada, France and Canada again. It produced Ottawa, Paris and Ottawa. For the Canada prompt, the CPU activation and Adreno activation runs both emitted `[220, 37429, 13, 149917]`, decoding to ` Ottawa. The`. The four-token limit explains the unfinished sentence.
+
+The original server aborted when multiple CPU workers entered the full-tensor GPU callback. [PR #12](https://github.com/HarleyCoops/Substrate/pull/12) assigns the operation to worker zero. The patched build completed the same Canada request with four workers and logged `MINI_DISPATCH Adreno OpenCL SiTU 1152x8`. This checks the activation path on one prompt. It leaves long conversations and full stock-model parity open.
 
 ## What the server does
 
@@ -28,7 +76,7 @@ The CPU runs the main model graph. Adreno handles one operation during single-to
 
 ## Run it on Windows ARM64
 
-From the repository root, open PowerShell 7 with the [build prerequisites](00-engine/inkling2/snapdragon/README.md) installed. Change the drive letter to match your external volume. The [download script](00-engine/inkling2/snapdragon/download.ps1) resumes interrupted transfers and verifies SHA-256 before the launcher opens the 10.3 GB IQ2_XXS model.
+Use the [patched Windows build](https://github.com/HarleyCoops/Substrate/actions/runs/49547364877) or build the [PR #12 source](https://github.com/HarleyCoops/Substrate/tree/f4d119a4c4c36f5bb02963f2a05915d11a79119e). From the repository root, open PowerShell 7 with the [build prerequisites](00-engine/inkling2/snapdragon/README.md) installed. Change the drive letter to match your external volume. The [download script](00-engine/inkling2/snapdragon/download.ps1) resumes interrupted transfers and verifies SHA-256 before the launcher opens the 10.3 GB IQ2_XXS model.
 
 ```powershell
 Set-Location .\00-engine\inkling2\snapdragon
@@ -37,7 +85,7 @@ $model = .\download.ps1 -Directory D:\Substrate
 .\build\serve.ps1 -Model $model
 ```
 
-If you already have the [prebuilt ARM64 server](https://github.com/HarleyCoops/Substrate/actions/runs/49541887430), extract the artifact into the `build` folder and skip `build.ps1`. Keep the drive connected while the server runs.
+If you already have the [prebuilt ARM64 server](https://github.com/HarleyCoops/Substrate/actions/runs/49547364877), extract the artifact into the `build` folder and skip `build.ps1`. Keep the drive connected while the server runs.
 
 In a second PowerShell window, wait for health status `ok` before sending the first request.
 
@@ -100,7 +148,7 @@ Choosing eight experts saves computation. It does not guarantee that only eight 
 
 | Test | Result |
 | --- | --- |
-| [Windows ARM64 build](https://github.com/HarleyCoops/Substrate/actions/runs/49541887430) | Cross-compiled for Windows ARM64. The executable reported Clang 19.1.5 and llama.cpp commit `0f8f3d7` on the X Elite. |
+| [Windows ARM64 build](https://github.com/HarleyCoops/Substrate/actions/runs/49547364877) | Cross-compiled for Windows ARM64. The executable reported Clang 19.1.5 and llama.cpp commit `0f8f3d7` on the X Elite. |
 | [Assembly tests](00-engine/inkling2/test.c) | Layer and slot checks passed, along with 10,000 randomized BPE merge cases. |
 | [Adreno test](00-engine/inkling2/snapdragon/check_adreno.cpp) | 64 GPU launches across two input layouts. All 589,824 outputs passed the scalar tolerance check. |
 | [External storage test](00-engine/inkling2/snapdragon/drive.cpp) | 64 uncached 4 MiB reads per pattern on one drive. Sequential reads averaged 60 MB/s and scattered reads averaged 73 MB/s. These are storage measurements only. |
