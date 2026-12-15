@@ -1,0 +1,27 @@
+{
+  "baseline": [
+    220,
+    37429,
+    13,
+    149917
+  ],
+  "model": "Inkling-2-Mini-IQ2_XXS.gguf",
+  "observed": [
+    220,
+    37429,
+    13,
+    149917
+  ],
+  "prefetched": [
+    220,
+    37429,
+    13,
+    149917
+  ],
+  "budget_mib": 128,
+  "advised_bytes": 133087232,
+  "planned_experts": 46,
+  "selection_coverage": 0.21927083333333333,
+  "same_routes": true,
+  "same_tokens": true
+}

@@ -2,7 +2,7 @@
 
 ![Substrate on Snapdragon X Elite. ARM64 schedules three passes through the shared core. Adreno computes the SiTU activation.](assets/snapdragon.png)
 
-**Can an inference engine learn which parts of a model to keep close to the processor?** Substrate runs Inkling 2 Mini with custom ARM64 assembly, an Adreno GPU kernel and weights stored on an external drive. The next experiment uses the model’s own expert selections to decide which weight pages to bring into RAM before the next request.
+**Can an inference engine learn which parts of a model to keep close to the processor?** On a 16 GB Raspberry Pi 5, Substrate ran Inkling 2 Mini from NVMe and used the model’s own routing decisions to choose what to prefetch. A plan built from one short prompt covered **21.93% of expert selections** on a second, closely related prompt.
 
 [Snapdragon setup](#run-it-on-windows-arm64) · [Colab and Hermes](COLAB.md) · [Pi 5 experiment](https://github.com/HarleyCoops/Substrate/pull/13) · [ARM64 source](00-engine/inkling2/snapdragon/mini_arm64.S) · [Plate II source](assets/snapdragon.tex)
 
@@ -13,7 +13,29 @@
 | 1 · Bare metal | How little software does it take to generate a token? | The [original llm.asm project](UPSTREAM.md) boots from UEFI and runs Qwen on physical hardware. Substrate began as a fork. This result belongs to the upstream authors. |
 | 2 · Cloud GPU | Can an agent work beside the model on one rented GPU? | [On a Colab L4](COLAB.md), Hermes called a local Inkling server, read a Python file, reproduced a failure, applied an approved patch and passed three tests. The build uses x86-64 assembly and a CUDA kernel with inline PTX. |
 | 3 · Snapdragon laptop | Can a 16 GB laptop generate text with weights on an external drive? | **Yes, in a short text test.** The Windows ARM64 server mapped a 10.32 GB IQ2_XXS file from a USB hard drive. The Adreno kernel ran during generation. A cabled SSD is a separate storage comparison. |
-| 4 · Raspberry Pi 5 | Can a 16 GB Pi use its attached NVMe SSD and learn what to prefetch? | [Linux ARM64 experiment in progress](https://github.com/HarleyCoops/Substrate/pull/13). The target has a 1 TB NVMe SSD. Start with CPU inference, then observe routing and test a bounded prefetch policy. Live Pi generation remains unverified. |
+| 4 · Raspberry Pi 5 | Can a 16 GB Pi use its attached NVMe SSD and learn what to prefetch? | **Passed on hardware.** The Pi generated the same four tokens with tracing off, tracing on and selective prefetch enabled. [See the run](#first-pi-run). |
+
+## First Pi run
+
+![Inkling IQ2_XXS at 30% during the SSH transfer to the Pi NVMe](assets/pi5-transfer.png)
+
+*Transferring the same 10.32 GB GGUF used on Snapdragon to a 1 TB Lexar NVMe SSD. The Pi verified the file checksum before inference.*
+
+On December 15, 2026, two ARM CPU workers completed four short requests on a 16 GB Pi 5. The baseline prompt, “The capital of Canada is”, produced ` Ottawa. The` with token IDs `[220, 37429, 13, 149917]`. Those IDs also matched the earlier Snapdragon run.
+
+We then recorded ten positions from “The capital of France is” and ranked physical experts by selections per compressed byte. We repeated the Canada prompt twice, first with tracing and then with tracing plus Linux prefetch hints.
+
+| Measurement | Result |
+| --- | --- |
+| Physical experts chosen | 46 of 3,072 (1.50%) |
+| File ranges advised | 133,087,232 bytes within a 128 MiB budget |
+| Canada selections covered by the France plan | 21.93% |
+| Greedy token IDs | Identical in all three Canada runs |
+| Recorded expert IDs and order | Identical in both traced Canada runs |
+
+This checks that observing and prefetching preserved this output. The prompts share most of their wording and the OS cache was already warm. Coverage counts selections in the plan. We did not measure cache hits, speedup or generalization to unrelated tasks.
+
+[Run summary](assets/pi5-first-run.json) · [Experiment code](https://github.com/HarleyCoops/Substrate/pull/13)
 
 ## A harness below the agent
 
