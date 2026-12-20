@@ -12,6 +12,8 @@ In the [ARM64 kernel](08-intellect4-pi5/engine/kernels_iq.S#L16-L117), the CPU a
 
 ## Latest results · 20 December 2026
 
+**The Raspberry Pi 5 began running all 43 layers of INTELLECT-4 from its NVMe drive.** By 23:16:09 UTC, the ARM64 engine had logged expert selections across every layer for 20 prompt positions. The run was still processing the prompt at that checkpoint. Tool execution, the answer and recall remained unconfirmed.
+
 **Prime Intellect charged $28.95 in GPU time for the two conversion runs.** Each used two 96 GB NVIDIA RTX PRO 6000 GPUs on spot pricing. The second run produced the verified 43-layer INTELLECT-4 store for the Raspberry Pi 5.
 
 | Run | Billing window (UTC) | Outcome | GPU charge (USD) |
@@ -29,6 +31,11 @@ Two programs can choose different experts and still produce the same tokens. [Wh
 
 | Time (UTC) | Milestone | Result |
 | --- | --- | --- |
+| 23:16:09 | Full-model routing on the Pi | The trace contained 20 complete prompt positions × 43 layers × 6 experts, or **5,160 expert selections** across those positions. |
+| 23:14:12 | First full-model prompt | The Pi received `use multiply for 17 times 23` with only the local multiplication tool available. |
+| 23:14:09 | Native benchmark launched | The unguided benchmark opened a new session for the 43-layer store on the 16 GB Pi. |
+| 23:11:20 | Store ready on NVMe | The Pi linked the downloaded file under its final `.store` name. Its `SUBI4ST` header identifies all 43 layers. |
+| 23:08:53 | Last write to the Pi download | The local store measured **67,912,630,272 bytes** (63.25 GiB), matching the size recorded on Prime. |
 | 22:24:12 | Pi transfer resumed | After the first session expired, the Pi rechecked and reused 592 chunks. Eight new chunks brought it to **600 of 2,024** (20.13 GB). |
 | 22:04:19 | Direct download | The Pi verified a test chunk, then began downloading the **67.91 GB** store from a separate Prime CPU sandbox over HTTPS. The Pi checks each chunk against its SHA-256 hash and verifies the whole file before inference. |
 | 21:52:31 | GPU worker released | Prime confirmed shutdown after both the BF16 backup and the private result checkpoint were secure. |
