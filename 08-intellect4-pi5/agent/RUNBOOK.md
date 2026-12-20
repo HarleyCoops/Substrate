@@ -2,7 +2,11 @@
 
 Target hardware: air-gapped Raspberry Pi 5 (`16 GB` LPDDR4X RAM, `4x` Cortex-A76 ARMv8.2-A + NEON + `dotprod`, `1 TB` external PCIe NVMe SSD mounted at `/mnt/nvme`, Linux AArch64, no GPU, no network).
 
-Every numeric figure in this runbook is explicitly labeled `measured` or `estimated`.
+Hardware capacity and latency figures are estimates pending device measurements. Version, protocol and command values below reflect the measured configuration.
+
+This is a local Python tool loop on Linux. The engine is a freestanding static ELF using Linux syscalls. The upstream Prime Agent executable is not required. Prime's native INTELLECT-4 renderer emits untagged reasoning, a visible `<｜user｜>` block and structured `<｜tool｜>` calls. Calls are validated together at `<｜return｜>`. The frozen tokenizer has no Jinja chat template. The renderer carries sampled IDs forward unchanged, including the last sampled ID that has yet to enter KV.
+
+**Tool permissions.** Run as a dedicated unprivileged account on a disconnected system, with only disposable files and no secrets accessible to that account. The persistent Python worker runs generated code. It requires Linux `libseccomp2`, denies socket creation and subprocesses, and retains normal filesystem permissions. The worker has a `512 MiB` address-space cap and a `10 s` response timeout (both `measured` settings). Use `--no-tools` for untrusted inputs. Hugging Face offline flags only control model asset loading.
 
 ## 1. End-to-End Offline Architecture
 
@@ -14,7 +18,7 @@ flowchart LR
     CLI --> Harness["agent/residency_harness.py (256 / 65536 Dual-Horizon Scorer)"]
     Bridge -->|"GEN 1 / STATS / SAVE_KV / LOAD_KV (AF_UNIX)"| Engine["build/intellect4-pi5 (Freestanding ARM64 Assembly)"]
     Harness -->|"WARM / PIN / UNPIN_ALL (AF_UNIX)"| Engine
-    Engine -->|"io_uring O_DIRECT"| Store["/mnt/nvme/intellect4/intellect4-iq1s.store"]
+    Engine -->|"io_uring O_DIRECT"| Store["/mnt/nvme/intellect4/intellect-4-i4-iq1s-q8.store"]
     Engine -->|"SAVE_KV / LOAD_KV"| KV["/mnt/nvme/intellect4/kv-sessions/"]
     Engine -->|"--routes CSV"| Routes["session/routes.csv"]
     Routes --> Harness
@@ -57,19 +61,16 @@ sequenceDiagram
 
 | Component | Footprint / Metric | Status | Notes |
 | :--- | :--- | :--- | :--- |
-| Linux kernel + air-gapped CLI / Python 3 (`renderers`, `tokenizers`) | `0.65 GiB` | `estimated` | No X11/GUI, `HF_HUB_OFFLINE=1` |
-| `intellect4-iq1s.store` shared non-expert weights (`token_embd`, MLA, shared experts, norms) | `4.29 GiB` | `estimated` | Resident `mmap` across turns |
-| Engine runtime arenas + 3-tier MLA/CSA/HCA KV cache (`--max-seq 4096`) | `0.30 GiB` | `estimated` | `FP16` KV + compressor staging + scratch |
-| Routed-expert LRU slab (`--cache-mib 6400`) | `6.25 GiB` (`6,400 MiB`) | `estimated` | `~1,089` expert bricks (`5.871 MiB`/brick); max `PIN` cap = `50%` (`~544` slots) |
-| Total peak RAM on `16 GB` Pi 5 | `11.49 GiB` | `estimated` | `~4.51 GiB` safety headroom (`0 B` swap target) |
-| Freestanding engine dynamic library count (`readelf -d`) | `0` `NEEDED` | `measured` | Pure Linux AArch64 syscalls (`0` `libc`) |
-| `WARM` / `PIN` numerical logit drift vs cold LRU | `0` bytes (`0.0` max abs diff) | `measured` | Verified via `DUMP_LOGITS` and `100%` greedy token parity on Cortex-A76 |
-| `PIN` persistent capacity cap (`50%` of slab slots) | `11 / 23` slots on `1 MiB` CI slab | `measured` | Verified in `tests/test_gate4_agent.py` |
-| `LOAD_KV` system+tools prefix snapshot restore (`~256` tokens, NVMe Gen 3) | `< 0.35 s` | `estimated` | Avoids `~15-35 s` (`estimated`) cold system+tool schema prefill |
+| Shared trunk, including active embedding pages | `6.85 GiB` | `estimated` | See [PLAN.md](../PLAN.md) |
+| Initial slab with `--cache-mib 5120` | `5 GiB`, up to `986` extents of `5.1875 MiB` | `estimated` | Keep memory available for Python, tools, kernel and scratch |
+| Freestanding engine dynamic dependencies | `0` | `measured` | GNU build, `readelf -d` |
+| Steering drift on the tiny store | `0` bytes, `100%` greedy ID agreement | `measured` | Cortex-A76 QEMU, `make test-agent` |
+| System prefix with default tools | `353` IDs | `measured` | Frozen tokenizer, shared prefix before first user |
+| NVMe prefix restore target | `< 0.35 s` | `estimated` | Measure cold and cached reads separately |
 
 ## 4. Step 1 — Stage Wheels and Tokenizer on a Networked Workstation
 
-Before moving the `1 TB` external NVMe drive to the air-gapped Raspberry Pi 5, mount the NVMe volume on a networked Linux workstation (for example at `/mnt/nvme`) alongside `intellect4-iq1s.store` from Gate 2, and run:
+Before moving the `1 TB` external NVMe drive to the air-gapped Raspberry Pi 5, mount the NVMe volume on a networked Linux workstation (for example at `/mnt/nvme`) alongside `intellect-4-i4-iq1s-q8.store` from Gate 2, and run the following commands from the repository root. Use empty `wheels/` and `tokenizer/` directories and match the Pi Python minor version.
 
 ```bash
 chmod +x 08-intellect4-pi5/agent/stage_offline.sh
@@ -79,7 +80,7 @@ chmod +x 08-intellect4-pi5/agent/stage_offline.sh
 Expected wall time on a workstation with `100 Mbps` bandwidth: `1-3 minutes` (`estimated`).
 This populates:
 - `/mnt/nvme/intellect4/wheels/` (`aarch64` wheels for `renderers`, `tokenizers`, `jinja2`, `numpy`, `matplotlib`, and dependencies)
-- `/mnt/nvme/intellect4/tokenizer/` (`PrimeIntellect/INTELLECT-4` `config.json`, `tokenizer.json`, `tokenizer_config.json`, and optional template files)
+- `/mnt/nvme/intellect4/tokenizer/` (`PrimeIntellect/INTELLECT-4` `config.json`, `tokenizer.json`, `tokenizer_config.json`, and `generation_config.json` from the revision pinned in the staging script)
 - `/mnt/nvme/intellect4/kv-sessions/` (directory for NVMe KV prefix snapshots)
 - `/mnt/nvme/intellect4/SHA256SUMS`
 
@@ -96,16 +97,20 @@ On the Raspberry Pi 5 (with networking disabled and the NVMe SSD mounted at `/mn
 # 2. Create an offline virtual environment and install wheels with --no-index
 python3 -m venv /mnt/nvme/intellect4/venv
 source /mnt/nvme/intellect4/venv/bin/activate
-pip install --no-index --find-links=/mnt/nvme/intellect4/wheels \
-    renderers tokenizers jinja2 numpy matplotlib
+python3 -m pip install --no-index --find-links=/mnt/nvme/intellect4/wheels \
+    -r 08-intellect4-pi5/agent/requirements.txt
+python3 -m pip check
 
 # 3. Assemble and verify the freestanding ARM64 engine binary
 make -C 08-intellect4-pi5 clean all check
+I4_TOKENIZER_DIR=/mnt/nvme/intellect4/tokenizer make -C 08-intellect4-pi5 test-renderer
 ```
+
+The offline integration test uses the frozen tokenizer and a tiny random model with a full vocabulary. It supplies scripted samples after real assembly forward passes and verifies KV reuse, tool execution and live decoding. Learned tool choice requires a full-model run.
 
 ## 6. Step 3 — Pre-Snapshot Canonical System + Tool KV Prefix
 
-Save the canonical system prompt + 5-tool schema prefix once so every subsequent agent session starts from NVMe `LOAD_KV` instead of re-prefilling the system header:
+Save the common system and tool prefix once. Reuse requires the same store, settings, system prompt and schemas. The snapshot ends before the user entry inside the shared environment. It carries no Python worker variables.
 
 ```bash
 export HF_HUB_OFFLINE=1
@@ -113,13 +118,13 @@ export TRANSFORMERS_OFFLINE=1
 
 python3 08-intellect4-pi5/agent/prime_pi5.py \
     --engine 08-intellect4-pi5/build/intellect4-pi5 \
-    --store /mnt/nvme/intellect4/intellect4-iq1s.store \
+    --store /mnt/nvme/intellect4/intellect-4-i4-iq1s-q8.store \
     --tokenizer /mnt/nvme/intellect4/tokenizer \
     --kv-dir /mnt/nvme/intellect4/kv-sessions \
     --session-dir /mnt/nvme/intellect4/session-kv-init \
-    --cache-mib 6400 \
+    --cache-mib 5120 \
     --max-seq 4096 \
-    --io-mode uring \
+    --io-mode auto \
     --save-system-kv \
     --prompt "Multiply 17 by 23 using the multiply tool and verify in python_exec."
 ```
@@ -131,15 +136,15 @@ python3 08-intellect4-pi5/agent/prime_pi5.py \
 ```bash
 python3 08-intellect4-pi5/agent/prime_pi5.py \
     --engine 08-intellect4-pi5/build/intellect4-pi5 \
-    --store /mnt/nvme/intellect4/intellect4-iq1s.store \
+    --store /mnt/nvme/intellect4/intellect-4-i4-iq1s-q8.store \
     --tokenizer /mnt/nvme/intellect4/tokenizer \
     --kv-dir /mnt/nvme/intellect4/kv-sessions \
     --profile-dir /mnt/nvme/intellect4/profiles \
     --session-dir /mnt/nvme/intellect4/session-live \
     --workspace . \
-    --cache-mib 6400 \
+    --cache-mib 5120 \
     --max-seq 4096 \
-    --io-mode uring
+    --io-mode auto
 ```
 
 ### Scripted Multi-Turn Benchmark Run (For Plate Generation)
@@ -147,15 +152,15 @@ python3 08-intellect4-pi5/agent/prime_pi5.py \
 ```bash
 python3 08-intellect4-pi5/agent/prime_pi5.py \
     --engine 08-intellect4-pi5/build/intellect4-pi5 \
-    --store /mnt/nvme/intellect4/intellect4-iq1s.store \
+    --store /mnt/nvme/intellect4/intellect-4-i4-iq1s-q8.store \
     --tokenizer /mnt/nvme/intellect4/tokenizer \
     --kv-dir /mnt/nvme/intellect4/kv-sessions \
     --profile-dir /mnt/nvme/intellect4/profiles \
     --session-dir /mnt/nvme/intellect4/session-bench \
     --workspace . \
-    --cache-mib 6400 \
+    --cache-mib 5120 \
     --max-seq 4096 \
-    --io-mode uring \
+    --io-mode auto \
     --prompt "Use git_log to inspect the latest 3 commits and multiply 17 by 23." \
     --prompt "Use python_exec to compute sum(i*i for i in range(1, 15)) and report the result."
 ```
@@ -164,7 +169,7 @@ Outputs recorded automatically in `/mnt/nvme/intellect4/session-bench/`:
 - `phases.jsonl` — per-phase records (`model_to_tool`, `tool`, `model_after_tool`) with `seconds`, `positions`, `s_per_tok`, `slab_hits`, `slab_misses`, `slab_hit_rate`, `bytes_read_delta`, `nvme_mib_delta`, `pinned`, `warmed`, and `top_layer_experts`.
 - `summary.json` — session summary compatible with `assets/pi5-github-phases.json`.
 - `routes.csv` — full `(layer, batch, tok_off, e0..e5)` activation trace.
-- `profiles/profile_{code,shell,prose}.json` — updated rolling residency priors.
+- `../profiles/profile_{code,shell,prose}.json` — updated rolling residency priors.
 
 ## 8. Step 5 — Generate Publication PNG Plates
 
@@ -176,7 +181,7 @@ python3 08-intellect4-pi5/agent/plot_plates.py \
     --routes /mnt/nvme/intellect4/session-bench/routes.csv \
     --out-dir /mnt/nvme/intellect4/session-bench/plates \
     --prefix pi5-v2 \
-    --hash-layers 21
+    --hash-layers 3
 ```
 
 Return `/mnt/nvme/intellect4/session-bench/summary.json`, `phases.jsonl`, `pi5-v2-timeline.png`, and `pi5-v2-top-bricks.png` to copy into `assets/` and link from the root `README.md`.
