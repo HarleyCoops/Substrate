@@ -2,11 +2,16 @@
 
 ## Latest results · 20 December 2026
 
-**A 16 GB Raspberry Pi 5 ran the first four of INTELLECT-4’s 43 layers.** Substrate’s ARM64 engine matched the native `llama.cpp` reference on **3/3** generated tokens in the short test and **18/24** in the default suite. Full-model inference is still ahead.
+**An experimental ARM64 build matched all 24 reference tokens on a 16 GB Raspberry Pi 5.** The test used the first four of INTELLECT-4’s 43 layers. On the default suite with F32 KV, the experimental build matched **192/208 expert sets**. The deployed build remains unchanged at **18/24 tokens** and **176/208 expert sets**.
+
+**Full-model conversion has started.** Prime began exporting all 43 layers to BF16 GGUF. The next steps are to calibrate, quantize and verify the weights, then transfer them to the Pi for full-model inference.
 
 | UTC | Milestone | Result |
 | --- | --- | --- |
-| 18:24 | Full-model conversion | Prime queued a new GPU request. The previous worker timed out during startup at 18:21, before conversion began. |
+| 18:29 | [Experimental Pi result](#experimental-build-on-the-pi) | Token agreement rose from 18/24 to 24/24. The programs still chose different expert sets in 16 of 208 comparisons. |
+| 18:29 | Weight export | Prime began writing the full BF16 GGUF from the existing checkpoint. |
+| 18:28 | Source audit | The converter verified all 44 checkpoint shards and accounted for 34,223 tensors. |
+| 18:25 | GPU startup | The replacement worker started after the 18:24 retry. The previous worker timed out at 18:21. |
 | 18:04 | [GitHub checks](https://github.com/HarleyCoops/Substrate/pull/23/checks?sha=486cfc0db3ad66aa9c8fc38fcea5f8a2f72902a1) | All 24 checks passed on `486cfc0`. |
 | 17:57 | Pi verification | All 32 native tests and all six cache restore checks passed. Switching back to F16 reproduced the original tokens and routing traces. |
 | 17:56 | [Fixed-prefix replay](#using-the-disagreement-to-test-a-repair) | With 32-bit KV, the programs agreed on 44/44 expert sets, up from 43/44 at 16 bits. They still chose different next tokens. |
@@ -263,6 +268,17 @@ The [test harness](08-intellect4-pi5/pi/experiment.py) compared the engine with 
 **The replay recovered the missing expert set, but the third prediction still differed.** The reverse also occurred. On the 18-token prompt, F32 showed routing differences at 12 positions even though all eight generated IDs matched. The default suite lets each program continue with its own predictions. Once those diverge, later routing differences can reflect different input histories. The replay holds the history fixed.
 
 **2026-12-20 · 17:57 UTC — Rollback verified.** All 32 native tests passed. Switching back to F16 reproduced the original short and default token IDs and routing traces exactly.
+
+### Experimental build on the Pi
+
+**2026-12-20 · 18:29 UTC — Four-layer results reported.** The experimental engine ran separately from the deployed pilot. Both comparisons used the default suite with F32 KV and the native `llama.cpp` reference.
+
+| Build | Matching generated token IDs | Matching expert sets |
+| --- | ---: | ---: |
+| Deployed (`46cbdb0`) | 18 / 24 | 176 / 208 |
+| Experimental | 24 / 24 | 192 / 208 |
+
+The experimental engine and the reference generated the same token sequence for each prompt. That rules out different token histories as the explanation for the 16 remaining routing disagreements. The next comparison can focus on the router inputs and scores at the first differing position.
 
 ### Using the disagreement to test a repair
 
