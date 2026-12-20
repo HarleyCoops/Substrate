@@ -1,6 +1,6 @@
 # Substrate Pi 5 v2 (`08-intellect4-pi5`) Final Report
 
-This report summarizes the completed deliverables, `measured` results, `estimated` on-Pi figures awaiting physical hardware execution by the owner, pitfalls encountered and resolved, and the offline inputs required for Gate 4 (Prime Agent on the Raspberry Pi 5).
+This report summarizes the completed deliverables across Step 0 and Gates 1-4, `measured` results, `estimated` on-Pi figures awaiting physical hardware execution by the owner, and pitfalls encountered and resolved.
 
 Every numerical value in this report is explicitly labeled as `measured` or `estimated`.
 
@@ -41,6 +41,8 @@ flowchart TD
 | Gate 3 Handwritten ARM64 Assembly Engine (Freestanding Linux AArch64 Static ELF, Zero `libc`) | `engine/constants.inc`, `engine/syscalls.S`, `engine/math.S`, `engine/iq_tables.S`, `engine/kernels_q8.S`, `engine/kernels_iq.S`, `engine/hc.S`, `engine/store.S`, `engine/uring.S`, `engine/cache.S`, `engine/router.S`, `engine/attention.S`, `engine/kv_state.S`, `engine/sampler.S`, `engine/main.S`, `Makefile` | Complete |
 | Gate 3 Synthetic Tiny Model, NumPy Kernel Unit Tests, and `llama.cpp` Oracle Parity Suite | `tests/make_tiny_intellect4.py`, `tests/iq_tables_ref.py`, `tests/test_kernels.S`, `tests/test_kernels.py`, `tests/test_parity.py` | Complete |
 | Gate 3 On-Pi Experiment Harness and Runbook | `pi/experiment.py`, `pi/RUNBOOK.md` | Complete |
+| Gate 4 Engine Residency Steering (`WARM`, `PIN` <= 50% slots, `UNPIN_ALL`, `DUMP_LOGITS`) | `engine/constants.inc`, `engine/cache.S`, `engine/main.S` | Complete |
+| Gate 4 Offline `PrimeIntellect-ai/renderers` Bridge, Dual-Horizon Residency Harness, Prime Agent RLM CLI, Staging Script, Plate Plotter, and Runbook | `agent/__init__.py`, `agent/renderer_bridge.py`, `agent/residency_harness.py`, `agent/prime_pi5.py`, `agent/stage_offline.sh`, `agent/plot_plates.py`, `agent/RUNBOOK.md`, `tests/test_gate4_agent.py` | Complete |
 | GitHub Actions ARM64 / QEMU Cortex-A76 CI Workflow | `.github/workflows/pi5-v2-intellect4.yml` | Complete |
 | Frozen Pi 5 v1 Preservation (`00-engine/inkling2/pi5`) | Untouched (`0` modified files `measured`) | Complete |
 
@@ -71,8 +73,8 @@ flowchart TD
 
 | Metric | Value | Verification Command | Label |
 |---|---|---|---|
-| Handwritten ARMv8.2-A assembly source lines (`engine/` + `tests/test_kernels.S`) | `9,883` lines (`9,059` engine + `824` kernel harness) | `wc -l` | `measured` |
-| Freestanding static ELF binary size (`build/intellect4-pi5`) | `156,400` bytes (`152.73 KiB`) | `stat -c %s` | `measured` |
+| Handwritten ARMv8.2-A assembly source lines (`engine/` + `tests/test_kernels.S`) | `9,986` lines (`9,162` engine + `824` kernel harness) | `wc -l` | `measured` |
+| Freestanding static ELF binary size (`build/intellect4-pi5`) | `159,352` bytes (`155.62 KiB`) | `stat -c %s` | `measured` |
 | Dynamic library dependencies (`readelf -d` `NEEDED` entries) | `0` | `make check` | `measured` |
 | Non-Cortex-A76 instructions (`i8mm` `smmla`/`ummla`/`usmmla`, `bf16` `bfdot`/`bfmmla`/`bfcvt`, SVE) | `0` | `make check` (`objdump -d`) | `measured` |
 | Synthetic 4-layer `INTELLECT-4` GGUF / `SUBI4ST` v1 `.store` size (`145` tensors, `64` expert extents) | `5,982,976` B (`5.71 MiB`) / `6,348,800` B (`6.05 MiB`) | `tests/make_tiny_intellect4.py` | `measured` |
@@ -85,6 +87,10 @@ flowchart TD
 | MoE selected expert ID agreement (`--routes` vs. `SUBSTRATE_ROUTES` across `84` `(step, layer)` rows) | `100%` (`84 / 84` exact set match) | `tests/test_parity.py` | `measured` |
 | Logit byte difference under forced LRU eviction (`--cache-mib 1`, `>20` evictions vs. `--cache-mib 64`, `0` evictions) across `uring`, `mmap`, and `pread` | `0` bytes (`bit-identical`) | `tests/test_parity.py` | `measured` |
 | Mid-sequence NVMe KV + compressor state snapshot (`SAVE_KV` at `pos=10` -> `RESET` -> `LOAD_KV` -> `GEN`) token match | `100%` (`bit-identical` token sequence) | `tests/test_parity.py`, `pi/experiment.py` | `measured` |
+| Gate 4 `tests/test_gate4_agent.py` residency steering, `renderers` bridge, multi-turn RLM loop, KV snapshot resume, and plate generation suite | `4 / 4` passed (`3.461 s`) | `make test-agent` | `measured` |
+| `WARM` / `PIN` (`50%` slot cap: `11 / 23` slots on `1 MiB` slab) / `UNPIN_ALL` logit byte difference and greedy token agreement vs. unsteered cold LRU | `0` bytes (`100%` identical greedy token IDs) | `tests/test_gate4_agent.py` | `measured` |
+| Live `GEN 1` token-by-token suffix streaming (`full_ids[cur_pos:]`) agreement vs. one-shot batch `GEN N` | `100%` identical token IDs (`0` re-tokenized prefix tokens) | `tests/test_gate4_agent.py` | `measured` |
+| `SUBI4ST` binary-descriptor `tid2eid` lookahead (`StoreHashLookahead`) agreement vs. assembly `--routes` CSV on hash-routed layers | `100%` exact `(layer, expert)` brick set match | `tests/test_gate4_agent.py` | `measured` |
 
 ---
 
@@ -121,25 +127,16 @@ Per project rules, the build agent cannot access the offline Raspberry Pi 5 dire
 
 ---
 
-## 6. Required Offline Inputs for Gate 4 (Prime Agent on the Pi)
+## 6. Gate 4 Offline Prime Agent Summary and On-Pi Execution Workflow
 
-Gate 4 will connect Prime Intellect's `Prime Agent` and `renderers` library to `build/intellect4-pi5` completely offline on the Raspberry Pi 5. Because `build/intellect4-pi5` intentionally keeps a pure token-ID boundary (`token IDs in -> token IDs out`) over `AF_UNIX` (`--socket`) or pipes (`--pipe`), Gate 4 requires the following five offline inputs staged on `/mnt/nvme/intellect4/`:
+Gate 4 connects `PrimeIntellect-ai/renderers` and an air-gapped multi-turn Prime Agent / RLM workspace (`python_exec`, `read_file`, `list_dir`, `git_log`, `multiply`) to `build/intellect4-pi5` over its Unix domain socket (`AF_UNIX`), keeping all text rendering and tokenization outside the freestanding ARM64 assembly binary:
 
-1. **Offline AArch64 Python Wheelhouse (`/mnt/nvme/intellect4/wheels/`)**:
-   - Pre-downloaded `cp311`/`cp312` `manylinux_2_28_aarch64` (or `any`) wheels for Prime Intellect's `renderers` package, `tokenizers` (Hugging Face Rust wheel for `LlamaTokenizerFast`), `jinja2`, and Prime Agent's local tool runtime, installable via `pip install --no-index --find-links=/mnt/nvme/intellect4/wheels ...`.
-2. **Frozen `PrimeIntellect/INTELLECT-4` Tokenizer and Harmony Template Bundle (`/mnt/nvme/intellect4/tokenizer/`)**:
-   - Exact files from `PrimeIntellect/INTELLECT-4`: `tokenizer.json`, `tokenizer_config.json`, `special_tokens_map.json`, and `chat_template.jinja` (`131,072` vocab size `measured`, BOS `0` `measured`, stop/EOS token IDs `1` and `128016` `<|end|>` `measured`, plus Harmony role/channel/tool delimiter IDs `128000..128023` `measured`).
-3. **Socket Shim Configuration Between `renderers` and `build/intellect4-pi5`**:
-   - Unix socket endpoint path (e.g., `/run/user/1000/intellect4.sock`) launched with:
-     ```bash
-     08-intellect4-pi5/build/intellect4-pi5 \
-         --store /mnt/nvme/intellect4/intellect-4-i4-iq1s-q8.store \
-         --socket /run/user/1000/intellect4.sock \
-         --cache-mib 6656 \
-         --max-seq 8192
-     ```
-   - The Python shim encodes each rendered turn delta into token IDs, sends `GEN <max_new> <id0,id1,...>\n`, detokenizes returned IDs through `renderers`, and halts tool-call turns when the engine stops on EOS (`1` or `128016`) or when a tool-call closing token (`<|call|>`) is emitted.
-4. **NVMe KV Session Directory (`/mnt/nvme/intellect4/kv-sessions/`)**:
-   - Dedicated NVMe directory for `SAVE_KV <path>` and `LOAD_KV <path>` snapshots (`~74 MiB` per `1,024` tokens of 3-tier `FP16` KV + compressor staging `estimated`) so Prime Agent can checkpoint conversation prefixes before running memory-heavy offline tools (compilers, test suites) and resume multi-turn trajectories without re-prefilling earlier turns.
-5. **Measured Gate 1 and Gate 3 Hardware JSON Outputs (`pi5-baseline.json` and `pi5-gate3-result.json`)**:
-   - Needed to tune `--cache-mib` (e.g., reducing from `6,656 MiB` to `5,632 MiB` if concurrent offline agent tools need an extra `1 GiB` of RAM) and per-turn `--max-seq` timeouts against the Pi 5's actual PCIe Gen 2 / Gen 3 NVMe bandwidth.
+1. **Engine Residency Steering (`engine/cache.S`, `engine/main.S`)**:
+   - `WARM <l>:<e>[,...]` preloads non-resident bricks in 32-SQE `io_uring` `O_DIRECT` batches (or active fallback) into unpinned LRU slots (`OK <loaded_count>\n`).
+   - `PIN <l>:<e>[,...]` and `UNPIN_ALL` manage persistent pin flags (`CNODE_PIN_PERSISTENT`) capped at `50%` of total cache slots (`CTX_CACHE_SLOTS >> 1`) so noisy tool-output bursts cannot evict habitual core bricks, verified with `0`-byte logit difference (`measured`).
+2. **Strict Prefix Continuity & Live Streaming (`agent/renderer_bridge.py`)**:
+   - Enforces `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1`, queries `STATS pos=<cur_pos>`, verifies historical token invariance (`PrefixDivergenceError` on drift), forwards only `full_ids[cur_pos:]`, and streams token-by-token (`GEN 1 <delta_csv>` then `GEN 1 <last_tok>`) while separating `<|thought|>` spans from assistant content and halting immediately on stop IDs (`1`, `128016`) or tool-call boundaries.
+3. **Closed-Loop Dual-Horizon Residency & NVMe KV Prefix Snapshots (`agent/residency_harness.py`)**:
+   - Extracts exact hash-routed bricks directly from `SUBI4ST` slot `LSLOT_FFN_TID2EID = 27` before `GEN` begins, tails `--routes` CSV across `256`-position fast and `65,536`-position slow exponential horizons (`profile_{code,shell,prose}.json`), overlaps external tool execution with `PIN` + `WARM` socket steering, and restores saved system+tool KV prefixes via `LOAD_KV` (`< 0.35 s` `estimated` on Pi 5 PCIe Gen 3 NVMe).
+4. **Offline Staging, Execution, and Publication Plates (`agent/stage_offline.sh`, `agent/prime_pi5.py`, `agent/plot_plates.py`, `agent/RUNBOOK.md`)**:
+   - Complete workstation staging (`SHA256SUMS`), air-gapped Pi 5 execution runbook, structured `session/phases.jsonl` + `session/summary.json`, and `300 DPI` PNG plate generation (`pi5-v2-timeline.png` and `pi5-v2-top-bricks.png`).

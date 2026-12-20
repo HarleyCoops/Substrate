@@ -243,8 +243,10 @@
 .equ CNODE_PREV,            8       // int32: prev slot in LRU (-1 if head)
 .equ CNODE_NEXT,            12      // int32: next slot in LRU (-1 if tail)
 .equ CNODE_HASH_NEXT,       16      // int32: next slot in hash chain (-1 if end)
-.equ CNODE_PINNED,          20      // uint32: 1 while pinned for current token-layer
+.equ CNODE_PINNED,          20      // uint32: bit 0 = transient per-call pin, bit 1 = persistent PIN
 .equ CNODE_PAD,             24
+.equ CNODE_PIN_TRANSIENT,   1
+.equ CNODE_PIN_PERSISTENT,  2
 
 // KV state snapshot header (64 B: "SUBI4KV\0")
 .equ KV_HDR_SIZEOF,         64
@@ -375,3 +377,5 @@
 .equ CTX_ROUTES_FD,         656     // int64 (-1 if disabled)
 .equ CTX_NEXT_TOKEN_HINT,   664     // int32 (-1 if unknown, else next prompt token ID for hash prefetch)
 .equ CTX_STOP_ON_EOS,       668     // uint32 (1 = stop on EOS, 0 = ignore EOS)
+.equ CTX_CACHE_PINNED_CNT,  672     // uint32 persistently pinned cache slots (capped at 50% of slots)
+.equ CTX_CACHE_WARMED_TOT,  680     // uint64 total non-resident bricks loaded via WARM/PIN

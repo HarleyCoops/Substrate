@@ -784,12 +784,16 @@ write_i32_array_fd:
 // Persistent session command loop on (in_fd x0, out_fd x1)
 // Returns: 0 on EOF (client closed), 1 on explicit QUIT command
 // Commands:
-//   GEN <max_new> <id0,id1,...> -> "OK <g0,g1,...>\n"
-//   RESET                       -> "OK\n"
-//   SAVE_KV <path>              -> "OK\n"
-//   LOAD_KV <path>              -> "OK <cur_pos>\n"
-//   STATS                       -> "OK hits=... misses=... evictions=... bytes_read=... prefetches=... pos=... io_mode=...\n"
-//   QUIT                        -> "OK\n" (terminates server)
+//   GEN <max_new> <id0,id1,...>         -> "OK <g0,g1,...>\n"
+//   WARM <l0>:<e0>[,<l1>:<e1>...]       -> "OK <loaded_count>\n"
+//   PIN <l0>:<e0>[,<l1>:<e1>...]        -> "OK <pinned_count>\n"
+//   UNPIN_ALL                           -> "OK 0\n"
+//   DUMP_LOGITS <path>                  -> "OK\n"
+//   RESET                               -> "OK\n"
+//   SAVE_KV <path>                      -> "OK\n"
+//   LOAD_KV <path>                      -> "OK <cur_pos>\n"
+//   STATS                               -> "OK hits=... misses=... evictions=... bytes_read=... prefetches=... pos=... io_mode=... pinned=... warmed=...\n"
+//   QUIT                                -> "OK\n" (terminates server)
 // ============================================================================
 serve_stream_session:
     stp     x19, x20, [sp, #-48]!
@@ -834,6 +838,34 @@ serve_stream_session:
     bl      str_eq
     cbnz    x0, .Lsss_do_stats
 
+    // UNPIN_ALL
+    mov     x0, x22
+    adrp    x1, .Ls_cmd_unpin_all
+    add     x1, x1, :lo12:.Ls_cmd_unpin_all
+    bl      str_eq
+    cbnz    x0, .Lsss_do_unpin_all
+
+    // WARM <l>:<e>[,...]
+    mov     x0, x22
+    adrp    x1, .Ls_cmd_warm
+    add     x1, x1, :lo12:.Ls_cmd_warm
+    bl      str_starts_with
+    cbnz    x0, .Lsss_do_warm
+
+    // PIN <l>:<e>[,...]
+    mov     x0, x22
+    adrp    x1, .Ls_cmd_pin
+    add     x1, x1, :lo12:.Ls_cmd_pin
+    bl      str_starts_with
+    cbnz    x0, .Lsss_do_pin
+
+    // DUMP_LOGITS <path>
+    mov     x0, x22
+    adrp    x1, .Ls_cmd_dump_log
+    add     x1, x1, :lo12:.Ls_cmd_dump_log
+    bl      str_starts_with
+    cbnz    x0, .Lsss_do_dump_logits
+
     // SAVE_KV <path>
     mov     x0, x22
     adrp    x1, .Ls_cmd_save_kv
@@ -872,6 +904,90 @@ serve_stream_session:
 .Lsss_do_reset:
     mov     x0, x21
     bl      engine_reset_kv
+    mov     x0, x20
+    adrp    x1, .Ls_ok_nl
+    add     x1, x1, :lo12:.Ls_ok_nl
+    bl      write_cstr
+    b       .Lsss_next_cmd
+
+.Lsss_do_unpin_all:
+    mov     x0, x21
+    bl      cache_unpin_all
+    mov     x0, x20
+    adrp    x1, .Ls_ok_sp
+    add     x1, x1, :lo12:.Ls_ok_sp
+    bl      write_cstr
+    mov     x0, x20
+    mov     x1, #0
+    bl      write_u64_fd
+    mov     x0, x20
+    adrp    x1, .Ls_nl
+    add     x1, x1, :lo12:.Ls_nl
+    bl      write_cstr
+    b       .Lsss_next_cmd
+
+.Lsss_do_warm:
+    mov     x0, x21
+    add     x1, x22, #5             // skip "WARM "
+    mov     w2, #0
+    bl      cache_steer_bricks
+    cmp     x0, #0
+    b.lt    .Lsss_io_err
+    sub     sp, sp, #16
+    str     x0, [sp]
+    mov     x0, x20
+    adrp    x1, .Ls_ok_sp
+    add     x1, x1, :lo12:.Ls_ok_sp
+    bl      write_cstr
+    ldr     x1, [sp], #16
+    mov     x0, x20
+    bl      write_u64_fd
+    mov     x0, x20
+    adrp    x1, .Ls_nl
+    add     x1, x1, :lo12:.Ls_nl
+    bl      write_cstr
+    b       .Lsss_next_cmd
+
+.Lsss_do_pin:
+    mov     x0, x21
+    add     x1, x22, #4             // skip "PIN "
+    mov     w2, #1
+    bl      cache_steer_bricks
+    cmp     x0, #0
+    b.lt    .Lsss_io_err
+    sub     sp, sp, #16
+    str     x0, [sp]
+    mov     x0, x20
+    adrp    x1, .Ls_ok_sp
+    add     x1, x1, :lo12:.Ls_ok_sp
+    bl      write_cstr
+    ldr     x1, [sp], #16
+    mov     x0, x20
+    bl      write_u64_fd
+    mov     x0, x20
+    adrp    x1, .Ls_nl
+    add     x1, x1, :lo12:.Ls_nl
+    bl      write_cstr
+    b       .Lsss_next_cmd
+
+.Lsss_do_dump_logits:
+    add     x0, x22, #12            // skip "DUMP_LOGITS "
+    bl      sys_open_trunc_rw
+    cmp     x0, #0
+    b.lt    .Lsss_io_err
+    sub     sp, sp, #16
+    str     x0, [sp]
+    ldr     x1, [x21, #CTX_LOGITS_PTR]
+    ldr     w2, [x21, #CTX_VOCAB_SIZE]
+    lsl     x2, x2, #2
+    bl      sys_write_all
+    ldr     x9, [sp]
+    str     x0, [sp]
+    mov     x0, x9
+    bl      sys_close
+    ldr     x0, [sp], #16
+    cmp     x0, #0
+    b.lt    .Lsss_io_err
     mov     x0, x20
     adrp    x1, .Ls_ok_nl
     add     x1, x1, :lo12:.Ls_ok_nl
@@ -959,6 +1075,27 @@ serve_stream_session:
     mov     x0, x20
     ldr w1, [x21, #CTX_IO_MODE]
     bl write_u64_fd
+    mov     x0, x20
+    adrp    x1, .Ls_st_slots
+    add     x1, x1, :lo12:.Ls_st_slots
+    bl      write_cstr
+    mov     x0, x20
+    ldr     w1, [x21, #CTX_CACHE_SLOTS]
+    bl      write_u64_fd
+    mov     x0, x20
+    adrp    x1, .Ls_st_pin
+    add     x1, x1, :lo12:.Ls_st_pin
+    bl      write_cstr
+    mov     x0, x20
+    ldr     w1, [x21, #CTX_CACHE_PINNED_CNT]
+    bl      write_u64_fd
+    mov     x0, x20
+    adrp    x1, .Ls_st_warm
+    add     x1, x1, :lo12:.Ls_st_warm
+    bl      write_cstr
+    mov     x0, x20
+    ldr     x1, [x21, #CTX_CACHE_WARMED_TOT]
+    bl      write_u64_fd
     mov     x0, x20
     adrp    x1, .Ls_nl
     add x1, x1, :lo12:.Ls_nl
@@ -1663,6 +1800,10 @@ _start:
 .Ls_cmd_quit:     .asciz "QUIT"
 .Ls_cmd_reset:    .asciz "RESET"
 .Ls_cmd_stats:    .asciz "STATS"
+.Ls_cmd_unpin_all:.asciz "UNPIN_ALL"
+.Ls_cmd_warm:     .asciz "WARM "
+.Ls_cmd_pin:      .asciz "PIN "
+.Ls_cmd_dump_log: .asciz "DUMP_LOGITS "
 .Ls_cmd_save_kv:  .asciz "SAVE_KV "
 .Ls_cmd_load_kv:  .asciz "LOAD_KV "
 .Ls_cmd_gen:      .asciz "GEN "
@@ -1680,6 +1821,9 @@ _start:
 .Ls_st_pref:      .asciz " prefetches="
 .Ls_st_pos:       .asciz " pos="
 .Ls_st_iom:       .asciz " io_mode="
+.Ls_st_slots:     .asciz " slots="
+.Ls_st_pin:       .asciz " pinned="
+.Ls_st_warm:      .asciz " warmed="
 
 .Ls_js_p1:        .asciz "{\n  \"prompt_token_ids\": ["
 .Ls_js_p2:        .asciz "],\n  \"generated_token_ids\": ["
