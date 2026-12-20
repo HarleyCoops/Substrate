@@ -1,0 +1,7 @@
+{"at": "2026-12-20T23:14:09Z", "kind": "settings", "tools": ["multiply"], "guided": false, "system": "Use the available tool when asked, then give the numeric answer. Be concise."}
+{"at": "2026-12-20T23:14:12Z", "kind": "input", "text": "use multiply for 17 times 23"}
+{"at": "2026-12-20T23:27:22Z", "kind": "tool", "name": "multiply", "arguments": {"a": 17, "b": 23}, "result": {"ok": true, "tool": "multiply", "result": 391}}
+{"at": "2026-12-20T23:32:05Z", "kind": "model", "text": "", "stop": "tool_call", "n_generated": 47, "requests": [{"name": "multiply", "arguments": {"a": 17, "b": 23}}]}
+{"at": "2026-12-20T23:32:05Z", "kind": "model", "text": "17 × 23 = **391**", "stop": "stop", "n_generated": 29, "requests": []}
+{"at": "2026-12-20T23:32:05Z", "kind": "input", "text": "What were the two original inputs?"}
+{"at": "2026-12-20T23:37:05Z", "kind": "model", "text": "The two original inputs were **17** and **23**.", "stop": "stop", "n_generated": 43, "requests": []}

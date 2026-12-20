@@ -1,8 +1,78 @@
 # Substrate
 
-**How much of a model’s behavior survives at 1.91 bits per weight?**
+**What survives at 1.91 bits per weight?** On a 16 GB Raspberry Pi 5, a 284-billion-parameter model called a local tool, reported **17 × 23 = 391** and recalled both numbers on the next turn.
 
-Substrate is an experiment in running Prime Intellect’s **284-billion-parameter INTELLECT-4** offline on a **16 GB Raspberry Pi 5**. We wrote the [inference engine](08-intellect4-pi5/engine/main.S#L292) in ARM64 assembly. Our first full-model test asks INTELLECT-4 to call a local multiplication tool with `17` and `23`, report `391`, then recall both inputs.
+![An illustrated Raspberry Pi and NVMe drive beside an open window. Copper traces sweep across the night sky toward a radio telescope.](assets/intellect4/pi5/night-signal.webp)
+
+*An illustrated view of the two experiments. The first prompt asks for a product. The second gives the model six characters from a radio telescope printout and one word.*
+
+[The first call](#thirteen-minutes-to-ask-for-a-millisecond) · [The Wow! signal](#six-characters-and-one-word) · [Run timeline](#latest-results--20-december-2026) · [Figure notebook](#intellect-4-figure-notebook) · [Technical guide](#technical-guide)
+
+## Thirteen minutes to ask for a millisecond
+
+At **23:14:12 UTC on 20 December 2026**, we gave Prime Intellect’s INTELLECT-4 one tool and a short request.
+
+> use multiply for 17 times 23
+
+The terminal stayed quiet. On the Pi’s NVMe drive, a file called `routes.csv` kept growing. Every line recorded one layer choosing six experts. Forty-three lines meant the engine had worked through one position. By the time the model asked for the tool, the file held 6,407 lines.
+
+At **23:27:22 UTC**, the local tool received `{"a": 17, "b": 23}`. It returned `391` in **1.45 milliseconds**. The model still had to read that result and compose a reply. Four minutes and 43 seconds later, at **23:32:05 UTC**, the answer appeared.
+
+> 17 × 23 = **391**
+
+The benchmark immediately asked **“What were the two original inputs?”** Five minutes later, at **23:37:05 UTC**, the model answered without calling the tool again.
+
+> The two original inputs were **17** and **23**.
+
+[![Pi terminal showing the local multiplication call, the answer 391 and the follow-up naming 17 and 23](assets/intellect4/pi5/recall.png)](assets/intellect4/pi5/recall.png)
+
+*Pi terminal capture. Only the shell prompt, settings and window edges were cropped. Select the image for the full-size capture.*
+
+That last line matters. The product came from a function. The follow-up depended on information still available in this conversation. All three [benchmark checks](08-intellect4-pi5/pi/results/2026-12-20-multiply/checks.json) passed in **22 minutes and 53 seconds** from the first prompt. This tests short-term recall within one session.
+
+![Timing and measured expert selections for the first call. Prompt processing took 536.48 seconds and generation took 253.51 seconds. The heatmap shows 38,442 selections across all 43 layers.](assets/intellect4/pi5/first-call.png)
+
+*Read across a row to see which of the 256 experts a layer used. In layer 27, expert 172 appeared at 138 of 149 positions. Across the model, 1,739 experts appeared just once.* [Route data](08-intellect4-pi5/pi/results/2026-12-20-multiply/to-tool.csv) · [Phase timings](08-intellect4-pi5/pi/results/2026-12-20-multiply/to-tool.jsonl) · [Rebuild the figure](08-intellect4-pi5/pi/results/2026-12-20-multiply/plot.py)
+
+<details>
+<summary>What did the Pi actually do?</summary>
+
+The [ARM64 assembly engine](08-intellect4-pi5/engine/main.S#L292) ran all 43 layers locally. The Python harness provided a single `multiply` tool. The prompt explicitly requested it. Guided completions were disabled. The model supplied the function name and both arguments, the tool did the arithmetic, and the model used the returned value. This run tests whether one quantized model can carry that exchange through on the Pi. It leaves open how reliably it can choose among competing tools.
+
+| Phase | Work on the Pi | Elapsed |
+| --- | --- | ---: |
+| Read the prompt | 103 positions including instructions and the tool definition | 536.48 s |
+| Generate the request | 47 tokens ending in a tool call | 253.51 s |
+| Execute the tool | Multiply 17 by 23 | 1.45 ms |
+| Read the result and answer | 25 input tokens and 29 generated tokens | 282.77 s |
+| Recall both inputs | 14 input tokens and 43 generated tokens | 300.44 s |
+
+The prompt produced the first sampled token. Feeding 46 sampled tokens through the engine brought the trace to 149 positions. At six selections per layer, that gives **149 × 43 × 6 = 38,442** expert selections before the call. The 2 GiB expert cache served 15,159 of them (**39.43%**). This run used F32 KV, `pread` and no residency steering.
+
+[Recorded exchange](08-intellect4-pi5/pi/results/2026-12-20-multiply/exchange.jsonl) · [All phases](08-intellect4-pi5/pi/results/2026-12-20-multiply/phases.jsonl) · [Benchmark checks](08-intellect4-pi5/pi/results/2026-12-20-multiply/checks.json)
+
+The harness logs tool execution immediately and writes the model’s messages together when the turn finishes. That is why the execution record precedes the model request in the file. We omitted local filesystem paths from the published settings.
+
+</details>
+
+## Six characters and one word
+
+The next experiment starts a fresh conversation. The entire user prompt fits on a line.
+
+> 6EQUJ5 Wow!
+
+The first test told the model which operation to perform. This one gives it no verb, no explanation and no question mark. Can it identify the reference and explain what the six characters measure?
+
+At **23:37:29 UTC** the Pi received the prompt with eight tools available, including a web search interface. The system instructions, tool definitions and prompt together occupied 586 input positions. This entry records the start of the run. A tool request and a completed answer are separate events.
+
+<details>
+<summary>What would count as a good explanation?</summary>
+
+[Jerry Ehman’s explanation of the Big Ear printout](https://bigear.org/6equj5.htm) gives us a way to check the reply. Each character encodes signal intensity in one radio channel over a successive 12-second interval. The six samples rise to a peak at `U` and fall again. Ehman wrote “Wow!” beside them. Identifying the telescope, interpreting the sequence and explaining what remains unknown are three different tests.
+
+</details>
+
+## How the model runs on the Pi
 
 [**Open the figure notebook**](#intellect-4-figure-notebook) · [Browse 24 original figures](#original-paper-figures) · [Read the PDF](assets/intellect4/Substrate-INTELLECT-4-inference.pdf) · [Download the editable notebook and images](assets/intellect4/Substrate-figure-notebook.zip?raw=true)
 
@@ -38,7 +108,7 @@ The expert cache controls which weights stay in RAM. KV precision controls how t
 
 ## Latest results · 20 December 2026
 
-**The Raspberry Pi 5 processed all 103 prompt positions and began generating tokens with all 43 layers of INTELLECT-4.** By 23:24:58 UTC, the [routing trace summary](08-intellect4-pi5/pi/results/2026-12-20-routing-snapshot.json) showed 20 complete single-token steps after the prompt. The exchange log still contained only the settings and the request to multiply 17 by 23. Tool execution, the answer and recall remained unconfirmed.
+**The full 43-layer model passed the [multiplication and recall test](#thirteen-minutes-to-ask-for-a-millisecond).** The engine processed 258 positions across both turns, recording 66,564 expert selections. The [earlier snapshot](08-intellect4-pi5/pi/results/2026-12-20-routing-snapshot.json) covers only the first 123 positions.
 
 The prompt alone produced **26,574 selections across 5,185 distinct layer–expert pairs**. Some experts appeared repeatedly. Layer 24 selected expert 152 at 94 of the 103 positions. Layer 20 selected expert 90 twice. That expert first met the calibration criterion during the [Manim probe](#which-experts-did-the-probes-reach).
 
@@ -59,6 +129,10 @@ Two programs can choose different experts and still produce the same tokens. [Wh
 
 | Time (UTC) | Milestone | Result |
 | --- | --- | --- |
+| 23:37:29 | [Wow! signal prompt](#six-characters-and-one-word) | A fresh session received `6EQUJ5 Wow!` with eight tools available. |
+| 23:37:05 | [Recall passed](08-intellect4-pi5/pi/results/2026-12-20-multiply/checks.json) | The model named **17 and 23** without a second tool call. All three checks passed. |
+| 23:32:05 | [Model answer](08-intellect4-pi5/pi/results/2026-12-20-multiply/exchange.jsonl) | The model replied **17 × 23 = 391**. The harness immediately asked for the two original inputs. |
+| 23:27:22 | [Local tool executed](08-intellect4-pi5/pi/results/2026-12-20-multiply/to-tool.jsonl) | After 790 seconds, the Pi dispatched `multiply(17, 23)`. The tool returned `391` in 1.45 ms. |
 | 23:24:58 | [Token generation on the Pi](08-intellect4-pi5/pi/results/2026-12-20-routing-snapshot.json) | The engine completed routing for 103 prompt positions and 20 subsequent single-token steps. The two phases accounted for **31,734 selections** across 5,629 distinct layer–expert pairs. |
 | 23:21:26 | Prompt processing | The first 82 positions accounted for 21,156 selections across 4,669 distinct layer–expert pairs. |
 | 23:16:09 | Full-model routing on the Pi | The trace contained 20 complete prompt positions × 43 layers × 6 experts, or **5,160 expert selections** across those positions. |
@@ -144,7 +218,7 @@ Imagine a small business that keeps its AI beside the office router. Its invoice
 
 **Substrate starts with a question of scale. How could a Raspberry Pi with 16 GB of memory run a model with 284 billion parameters?**
 
-We’ve demonstrated local inference and tool use on a Raspberry Pi 5 with [Inkling 2 Mini](00-engine/inkling2/pi5/README.md). The memory figures below are design estimates for the full INTELLECT-4 model.
+We first ran local tools with [Inkling 2 Mini](00-engine/inkling2/pi5/README.md). The [full INTELLECT-4 run](#thirteen-minutes-to-ask-for-a-millisecond) used a 2 GiB expert cache. The larger cache below is a proposed memory budget.
 
 ## How the weights fit
 
@@ -270,7 +344,7 @@ The invoice study is proposed. [Inkling 2 Mini on the Pi](00-engine/inkling2/pi5
   <a href="assets/pi5-hermes.png"><img src="assets/pi5-hermes.png" width="660" alt="Live Pi server and Hermes session. The model called multiply with 17 and 23, returned 391 and recalled both inputs on the next turn."></a>
 </p>
 
-*Local inference and multi-turn tool execution on a 16 GB Raspberry Pi 5: the terminal is on the laptop; every weight fetch, router score, and generated token executes locally off the Pi's NVMe SSD.*
+*Earlier Inkling 2 Mini demonstration with Hermes. The laptop displays the terminal while the Pi runs the model.*
 
 ---
 
