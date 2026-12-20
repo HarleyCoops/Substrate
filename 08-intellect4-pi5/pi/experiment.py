@@ -17,6 +17,7 @@ import argparse
 import json
 import os
 import platform
+import shutil
 import socket
 import subprocess
 import sys
@@ -122,7 +123,8 @@ def run_assembly_suite(
     work_dir: Path,
     dev_name: str | None,
 ) -> dict[str, Any]:
-    sock_path = Path(tempfile.mktemp(prefix="i4_pi5_", suffix=".sock", dir="/tmp"))
+    sock_dir = Path(tempfile.mkdtemp(prefix="i4_pi5_sock_", dir="/tmp"))
+    sock_path = sock_dir / "i4.sock"
     routes_csv = work_dir / "engine_routes.csv"
     kv_snap = work_dir / "engine_resume.kv"
 
@@ -269,11 +271,7 @@ def run_assembly_suite(
         for p in (proc.stdout, proc.stderr):
             if p is not None:
                 p.close()
-        if sock_path.exists():
-            try:
-                sock_path.unlink()
-            except OSError:
-                pass
+        shutil.rmtree(sock_dir, ignore_errors=True)
         if kv_snap.exists():
             try:
                 kv_snap.unlink()
@@ -403,7 +401,7 @@ def main() -> int:
     parser.add_argument(
         "--oracle",
         type=Path,
-        default=ROOT / "baseline" / "work" / "build" / "bin" / "i4-oracle",
+        default=ROOT / "baseline" / "work" / "i4-oracle",
         help="Path to compiled llama.cpp i4-oracle binary",
     )
     parser.add_argument("--cache-mib", type=int, default=6656, help="Fixed LRU expert cache budget in MiB (default 6656)")

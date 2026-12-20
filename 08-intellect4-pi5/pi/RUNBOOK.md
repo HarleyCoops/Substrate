@@ -100,7 +100,7 @@ python3 08-intellect4-pi5/pi/experiment.py \
     --store /mnt/nvme/intellect4/intellect-4-i4-iq1s-q8.store \
     --gguf /mnt/nvme/intellect4/intellect-4-i4-iq1s-q8.gguf \
     --engine 08-intellect4-pi5/build/intellect4-pi5 \
-    --oracle /mnt/nvme/intellect4/oracle-build/build/bin/i4-oracle \
+    --oracle /mnt/nvme/intellect4/oracle-build/i4-oracle \
     --cache-mib 6656 \
     --max-seq 2048 \
     --threads 4 \

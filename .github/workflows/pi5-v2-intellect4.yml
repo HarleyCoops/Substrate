@@ -43,7 +43,7 @@ jobs:
 
       - name: Run store, kernel (NumPy), and oracle parity tests under QEMU Cortex-A76
         run: |
-          I4_ORACLE_BIN=/tmp/i4-oracle-work/build/bin/i4-oracle \
+          I4_ORACLE_BIN=/tmp/i4-oracle-work/i4-oracle \
             make -C 08-intellect4-pi5 test
 
   arm64-native:
@@ -66,7 +66,7 @@ jobs:
 
       - name: Build handwritten ARM64 engine and run full test suite
         run: |
-          I4_ORACLE_BIN=/tmp/i4-oracle-work/build/bin/i4-oracle \
+          I4_ORACLE_BIN=/tmp/i4-oracle-work/i4-oracle \
             make -C 08-intellect4-pi5 clean all check test
 
       - name: Smoke-test pi/experiment.py end-to-end
@@ -77,7 +77,7 @@ jobs:
             --store /tmp/ci_tiny.store \
             --gguf /tmp/ci_tiny.gguf \
             --engine 08-intellect4-pi5/build/intellect4-pi5 \
-            --oracle /tmp/i4-oracle-work/build/bin/i4-oracle \
+            --oracle /tmp/i4-oracle-work/i4-oracle \
             --cache-mib 4 \
             --out /tmp/ci_experiment.json | tee /tmp/ci_exp.log
           grep -Fxq "PASS token agreement" /tmp/ci_exp.log

@@ -10,8 +10,12 @@ CROSS ?= aarch64-linux-gnu-
 QEMU  ?= qemu-aarch64 -cpu cortex-a76
 endif
 
-AS      ?= $(CROSS)as
-LD      ?= $(CROSS)ld
+ifeq ($(origin AS),default)
+AS      := $(CROSS)as
+endif
+ifeq ($(origin LD),default)
+LD      := $(CROSS)ld
+endif
 READELF ?= $(CROSS)readelf
 OBJDUMP ?= $(CROSS)objdump
 PYTHON  ?= python3

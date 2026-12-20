@@ -41,8 +41,11 @@ def find_or_build_oracle() -> Path:
         candidates.append(Path(os.environ["I4_ORACLE_BIN"]))
     candidates.extend(
         [
+            ROOT / "baseline" / "work" / "i4-oracle",
             ROOT / "baseline" / "work" / "build" / "bin" / "i4-oracle",
+            ROOT / "baseline" / "build" / "i4-oracle",
             ROOT / "baseline" / "build" / "bin" / "i4-oracle",
+            Path("/tmp/i4-oracle-work/i4-oracle"),
             Path("/tmp/i4-oracle-work/build/bin/i4-oracle"),
         ]
     )
@@ -56,10 +59,10 @@ def find_or_build_oracle() -> Path:
     env["I4_ALLOW_NON_ARM64"] = "1"
     env["I4_TARGETS"] = "i4-oracle"
     subprocess.run(["bash", str(build_sh), str(work_dir)], env=env, check=True)
-    built = work_dir / "build" / "bin" / "i4-oracle"
-    if not built.exists():
-        raise FileNotFoundError(f"Failed to build i4-oracle at {built}")
-    return built
+    for built in (work_dir / "i4-oracle", work_dir / "build" / "bin" / "i4-oracle"):
+        if built.exists():
+            return built
+    raise FileNotFoundError(f"Failed to build i4-oracle under {work_dir}")
 
 
 def parse_routes_csv(path: Path) -> dict[tuple[int, int], tuple[int, ...]]:
