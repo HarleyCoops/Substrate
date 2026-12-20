@@ -8,17 +8,23 @@ Two programs can choose different experts and still produce the same tokens. [Wh
 
 | Reported by (UTC) | Milestone | Result |
 | --- | --- | --- |
-| 19:01 | Full-model export | Prime had written **347.95 GB** to the intermediate BF16 GGUF. Calibration, quantization, verification and the full 43-layer Pi run remain ahead. |
-| 18:58 | Calibration preparation | The calibration binary detected both GPUs. Its dry run matched the original build’s layout for all 1,328 tensors. |
-| 18:56 | [Candidate 03](#experimental-build-on-the-pi) | F16 matched every token on the three default prompts. The same build regressed with F32 KV and failed a compressor test. |
-| 18:35 | [PR #23](https://github.com/HarleyCoops/Substrate/pull/23) | Merged the pilot launcher, KV precision reporting and F16 rollback support. |
-| 18:33 | Candidate 02 | All 32 native tests passed. F32 matched 24/24 token IDs and 193/208 expert sets on the default suite, plus the next token and all 44 expert sets on the fixed replay. |
+| 21:00 | [Mathematical animation script](#which-experts-did-the-probes-reach) | A Manim script added one more expert, bringing coverage to **11,000 of 11,008** across 43 layers. |
+| 20:56 | [Dakota lexicon](#which-experts-did-the-probes-reach) | The Riggs entries reached expert 230 in layer 41, completing coverage of all 256 experts in that layer. |
+| 20:50 | [Cree dictionary](#which-experts-did-the-probes-reach) | The Watkins dictionary questions and answers reached four previously uncovered experts across layers 17, 22, 40 and 41. |
+| 20:45 | Full-model calibration on Prime Intellect | Six passes covered 10,994 experts. **14 remained** for the targeted probes. |
+| 19:41 | BF16 archive | All 19 uploaded shards passed verification. The reconstructed file matched the 568,840,827,296-byte export. |
+| 19:16 | Full-model export | The converter finished writing the 43-layer BF16 GGUF on Prime Intellect. |
 
 <details>
 <summary>Earlier milestones on 20 December 2026</summary>
 
 | UTC | Milestone | Result |
 | --- | --- | --- |
+| 19:01 | Full-model export | Prime had written **347.95 GB** to the intermediate BF16 GGUF. |
+| 18:58 | Calibration preparation | The calibration binary detected both GPUs. Its dry run matched the original build’s layout for all 1,328 tensors. |
+| 18:56 | [Candidate 03](#experimental-build-on-the-pi) | F16 matched every token on the three default prompts. The same build regressed with F32 KV and failed a compressor test. |
+| 18:35 | [PR #23](https://github.com/HarleyCoops/Substrate/pull/23) | Merged the pilot launcher, KV precision reporting and F16 rollback support. |
+| 18:33 | Candidate 02 | All 32 native tests passed. F32 matched 24/24 token IDs and 193/208 expert sets on the default suite, plus the next token and all 44 expert sets on the fixed replay. |
 | 18:29 | [Experimental Pi result](#experimental-build-on-the-pi) | Token agreement rose from 18/24 to 24/24. The programs still chose different expert sets in 16 of 208 comparisons. |
 | 18:29 | Weight export | Prime began writing the full BF16 GGUF from the existing checkpoint. |
 | 18:28 | Source audit | The converter verified all 44 checkpoint shards and accounted for 34,223 tensors. |
@@ -31,6 +37,23 @@ Two programs can choose different experts and still produce the same tokens. [Wh
 </details>
 
 [Compare F16 and F32](#intellect-4-on-raspberry-pi-5) · [Reproduce the pilot](08-intellect4-pi5/pi/RUNBOOK.md#replaying-the-four-layer-pilot) · [Read the 43-layer plan](08-intellect4-pi5/PLAN.md)
+
+### Which experts did the probes reach?
+
+**Cree and Dakota dictionary samples together reached five of the 14 experts missing from the baseline.** Two were in layer 41. The Cree sample reached expert 74 and the Dakota sample reached expert 230. A mathematical animation script then reached a sixth expert in layer 20.
+
+Each probe added four 512-token chunks to the previous calibration on Prime Intellect. We counted an expert once its gate, up and down projections all had usable samples. The reports use zero-based layer and expert IDs.
+
+| Input, in run order | Newly covered experts (layer / expert) | Total covered | Still missing |
+| --- | --- | ---: | ---: |
+| [Baseline](08-intellect4-pi5/calibration/2026-12-20/baseline.json) | — | 10,994 | 14 |
+| [1865 Watkins Cree dictionary Q&A](08-intellect4-pi5/calibration/2026-12-20/cree.json) | 17 / 30, 22 / 184, 40 / 254, 41 / 74 | 10,998 | 10 |
+| [1890 Riggs Dakota lexicon](08-intellect4-pi5/calibration/2026-12-20/dakota.json) | 41 / 230 | 10,999 | 9 |
+| [Manim edge-coloring script](08-intellect4-pi5/calibration/2026-12-20/manim.json) | 20 / 90 | 11,000 | 8 |
+
+The sequence tells us when each expert first met the coverage criterion. To test whether language, formatting or tokenization explains the difference, replay each probe independently from the same baseline with matched controls.
+
+[Input hashes](08-intellect4-pi5/calibration/2026-12-20/input.sha256) · [Cree dataset](https://huggingface.co/datasets/HarleyCooper/cree1865-watkins-dictionary-qa/tree/05f6ccf637bad13329d75068d7b7dfdd9b5b4fdf) · [Dakota dataset](https://huggingface.co/datasets/HarleyCooper/riggs1890-lexicon-graph/tree/95e6991236b03d58dd78169c8ad15b1698ad1edb) · [Manim source](https://github.com/HarleyCoops/Math-To-Manim/blob/644ec51bf2dbe39142d5667f24426257ef709cf2/docs/assets/rosenfeld-vizing-disproof/src/rosenfeld_vizing_disproof.py)
 
 ## What if everyone could own their own intelligence?
 
