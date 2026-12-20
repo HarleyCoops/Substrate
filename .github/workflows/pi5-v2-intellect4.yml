@@ -1,0 +1,90 @@
+name: Pi 5 v2 INTELLECT-4 ARM64
+
+on:
+  pull_request:
+    paths:
+      - '08-intellect4-pi5/**'
+      - '.github/workflows/pi5-v2-intellect4.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  qemu-cortex-a76:
+    name: ARMv8.2-A + dotprod (Cortex-A76 QEMU + Oracle Parity)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install AArch64 binutils, Clang, LLD, QEMU, CMake, and NumPy
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            binutils-aarch64-linux-gnu clang lld qemu-user \
+            cmake build-essential git ca-certificates python3 python3-numpy
+
+      - name: Assemble and audit Cortex-A76 ELF with GNU binutils
+        run: make -C 08-intellect4-pi5 clean all check
+
+      - name: Verify Clang IAS and LLD static link portability
+        run: |
+          clang --target=aarch64-linux-gnu -march=armv8.2-a+dotprod \
+            -nostdlib -static -fuse-ld=lld -Wl,-z,noexecstack -x assembler \
+            -I08-intellect4-pi5/engine \
+            08-intellect4-pi5/engine/*.S -o /tmp/intellect4-pi5-clang
+          ! aarch64-linux-gnu-readelf -d /tmp/intellect4-pi5-clang | grep -q NEEDED
+
+      - name: Build pinned llama.cpp reference oracle (i4-oracle)
+        run: |
+          I4_ALLOW_NON_ARM64=1 I4_TARGETS=i4-oracle \
+            bash 08-intellect4-pi5/baseline/build.sh /tmp/i4-oracle-work
+
+      - name: Run store, kernel (NumPy), and oracle parity tests under QEMU Cortex-A76
+        run: |
+          I4_ORACLE_BIN=/tmp/i4-oracle-work/i4-oracle \
+            make -C 08-intellect4-pi5 test
+
+  arm64-native:
+    name: Native Linux AArch64 Build, Parity, and Experiment Smoke
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install native ARM64 build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            binutils cmake build-essential git ca-certificates python3 python3-numpy
+
+      - name: Build pinned llama.cpp reference oracle natively (armv8.2-a+dotprod)
+        run: |
+          I4_TARGETS=i4-oracle \
+            bash 08-intellect4-pi5/baseline/build.sh /tmp/i4-oracle-work
+
+      - name: Build handwritten ARM64 engine and run full test suite
+        run: |
+          I4_ORACLE_BIN=/tmp/i4-oracle-work/i4-oracle \
+            make -C 08-intellect4-pi5 clean all check test
+
+      - name: Smoke-test pi/experiment.py end-to-end
+        run: |
+          python3 08-intellect4-pi5/tests/make_tiny_intellect4.py \
+            --gguf /tmp/ci_tiny.gguf --store /tmp/ci_tiny.store
+          python3 08-intellect4-pi5/pi/experiment.py \
+            --store /tmp/ci_tiny.store \
+            --gguf /tmp/ci_tiny.gguf \
+            --engine 08-intellect4-pi5/build/intellect4-pi5 \
+            --oracle /tmp/i4-oracle-work/i4-oracle \
+            --cache-mib 4 \
+            --out /tmp/ci_experiment.json | tee /tmp/ci_exp.log
+          grep -Fxq "PASS token agreement" /tmp/ci_exp.log
+          grep -Fxq "PASS observed route agreement" /tmp/ci_exp.log
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: intellect4-pi5-arm64
+          path: 08-intellect4-pi5/build/intellect4-pi5
+          if-no-files-found: error
