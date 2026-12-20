@@ -8,7 +8,8 @@ llama.cpp (165d8a2fefaffe02335ca2c98a225c6b1158b04a) convert_hf_to_gguf.py so th
 2. transformers 5.x nested rope_parameters["compress"] YaRN fields and rope_parameters["main"]
    base theta populate the expected GGUF metadata keys cleanly.
 3. Optional --oracle-out with --imatrix runs llama-quantize with the I4-IQ1S-Q8 mixed-precision recipe
-   (IQ1_S on ffn_gate_exps/ffn_up_exps, IQ2_XXS on ffn_down_exps, Q8_0 on shared 2D weights)
+   (IQ1_S on gate/up experts, IQ2_XXS on down experts, F32 on compressor positions and
+   hyper-connections, Q8_0 on shared projections)
    to produce the exact reference oracle GGUF consumed by store/pack.py.
 """
 
@@ -23,6 +24,11 @@ from pathlib import Path
 from typing import Any
 
 I4_QUANT_TENSOR_TYPES: tuple[str, ...] = (
+    # The pinned quantizer selects the first matching rule. attention.S loads
+    # compressor APE rows directly with 4-byte strides, without dtype dispatch.
+    r"^blk\.\d+\.(attn|indexer)_compressor_ape\.weight$=f32",
+    r"^blk\.\d+\.hc_(attn|ffn)_fn\.weight$=f32",
+    r"^output_hc_fn\.weight$=f32",
     r"blk\.\d+\.ffn_gate_exps\.weight=iq1_s",
     r"blk\.\d+\.ffn_up_exps\.weight=iq1_s",
     r"blk\.\d+\.ffn_down_exps\.weight=iq2_xxs",

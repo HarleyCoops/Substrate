@@ -142,6 +142,11 @@ class GGUFTensorEntry:
     file_offset: int
     nbytes: int
 
+    def matches_shape(self, *dims: int) -> bool:
+        """llama-quantize may pad GGUF shapes with trailing ones up to GGML_MAX_DIMS."""
+        rank = len(self.shape)
+        return len(dims) <= rank <= 4 and self.shape == dims + (1,) * (rank - len(dims))
+
 
 def discover_gguf_shards(entry_path: Path) -> list[Path]:
     m = SHARD_RE.match(entry_path.name)
@@ -542,10 +547,11 @@ def pack_store(gguf_entry: Path, store_out: Path) -> dict[str, Any]:
             rest = m.group(2)
             if layer_idx < n_layers and rest in EXPERT_PROJ_NAMES:
                 proj_slot = EXPERT_PROJ_NAMES[rest]
-                if len(entry.shape) != 3 or entry.shape[2] != n_experts:
-                    raise ValueError(
-                        f"Expected 3D expert tensor [.., .., {n_experts}] for {entry.name}, got {entry.shape}"
-                    )
+                dims = (hp["n_embd"], hp["moe_inter_dim"])
+                if rest == "ffn_down_exps.weight":
+                    dims = dims[::-1]
+                if not entry.matches_shape(*dims, n_experts):
+                    raise ValueError(f"Expected {(*dims, n_experts)} for {entry.name}, got {entry.shape}")
                 expert_src[(layer_idx, proj_slot)] = entry
                 continue
             slot = LAYER_SLOTS.get(rest, -1) if layer_idx < n_layers else -1
@@ -563,6 +569,23 @@ def pack_store(gguf_entry: Path, store_out: Path) -> dict[str, Any]:
     for req_global in GLOBAL_SLOTS:
         if req_global not in tensors_by_name:
             raise KeyError(f"Missing required global tensor {req_global}")
+
+    # attention.S reads these positional embeddings as contiguous float rows.
+    # Check the GGUF directory before copying any weights or opening the output.
+    for layer_idx, ratio in enumerate(hp["compress_ratios"]):
+        if ratio == 0:
+            continue
+        widths = {"attn": hp["head_dim"]}
+        if ratio == 4:
+            widths = {"attn": 2 * hp["head_dim"], "indexer": 2 * hp["indexer_head_dim"]}
+        for prefix, width in widths.items():
+            name = f"blk.{layer_idx}.{prefix}_compressor_ape.weight"
+            entry = tensors_by_name.get(name)
+            if entry is None:
+                raise KeyError(f"Missing required tensor {name}")
+            if entry.dtype_id != 0 or not entry.matches_shape(width, ratio):
+                actual = GGML_TYPES[entry.dtype_id][0]
+                raise ValueError(f"{name} requires F32 {(width, ratio)}, got {actual} {entry.shape}")
 
     # Pre-plan relative offsets within Shared-Tensor Region and Routed-Expert Region.
     shared_rel_plan: list[tuple[GGUFTensorEntry, int, int, int]] = []
