@@ -1,6 +1,113 @@
 # Substrate
 
-From handwritten ARM64 assembly to autonomous local agents: running **Prime Intellect's 284.33B-parameter `INTELLECT-4`** completely offline on a **16 GB Raspberry Pi 5** backed by a **1 TB external NVMe SSD**, with **zero GPU, zero cloud inference APIs, zero `libc`, and behavior-adaptive RAM residency**.
+## What if everyone could own their own intelligence?
+
+Imagine a small business that keeps its AI beside the office router. Its invoices stay in the building. Its staff can inspect how the system handles a disputed charge. When they find a better way to handle it, they can keep that improvement on hardware they own.
+
+**Substrate starts with a question of scale. How could a Raspberry Pi with 16 GB of memory run a model with 284 billion parameters?**
+
+We’ve demonstrated local inference and tool use on a Raspberry Pi 5 with [Inkling 2 Mini](00-engine/inkling2/pi5/README.md). Running Prime Intellect’s **INTELLECT-4** at this scale is the [next engineering goal](08-intellect4-pi5/PLAN.md). The memory figures below are design estimates.
+
+## How the weights fit
+
+A model stores what it learned in numbers called *weights*. At two bytes per weight, INTELLECT-4 would need more than 35 times the Pi’s advertised memory.
+
+$$
+\underbrace{284.33 \times 10^9}_{\text{parameters}}
+\times
+\underbrace{2}_{\text{bytes each}}
+= \boxed{568.66\ \text{GB}}
+$$
+
+The trick is that the model uses different groups of weights, called *experts*, for different parts of a task. To generate a token (a word or piece of one), it selects six of 256 experts at each of 43 layers.
+
+$$
+\underbrace{43 \times 256}_{11{,}008\ \text{experts available}}
+\qquad
+\underbrace{43 \times 6}_{258\ \text{experts selected}}
+$$
+
+Including the shared weights, that brings the active share to about **one parameter in twenty**.
+
+$$
+\frac{13.80\ \text{billion active}}{284.33\ \text{billion total}}
+\times 100 \approx \boxed{4.85\%}
+$$
+
+Substrate compresses the weights and stores the full expert collection on a solid-state drive (SSD). The Pi keeps shared weights in fast memory (RAM), alongside a rotating selection of experts. When an expert is missing, the Pi fetches its block from storage.
+
+![The SSD holds 11,008 expert blocks. RAM holds 6.85 GiB of shared weights, a 6.50 GiB expert cache and 0.25 GiB of conversation state.](https://mermaid.ink/svg/pako:eNpdk01v4jAQhv_KKFxT1oF8gVaVKKx6YoUC6mXZg2OPISKJke1si9r-9x3ywbL1IVLG88z7jsd-94SW6M3BU6V-FUduHOye9jXQ2v7aewH9wc-XNcJ2u_qem2-PQeAzlgK-nZFy81KLk4V9w1ieAM914yCajdMUnp_23u-ukG3yg-HnI2yoYsbtOUdjLrApIBrIICYAssX6BgHIwqBwha5vjgAWVGFLLlHCKxaHo7OtqXicRvBcXCXh4eERsqsQeUEDFkuqYiEGrWASxb1zC_SFkl_Q3ElmV_ojw8YiaNrWXH7Akor96NoVXBxx8ByPI9aLDvyyVd8RsNTVmfTBUX6Nbw6cPmF9l7puk-o_aCxvm7SOO2y7YePJf93sOgZr2Q-md8klVIW1RX3o50BeuwxRcmtXqOgM7QlUUZbzUZBMoij0rTPkZD6KGY8U94UutZmPVLu-wBVWmubU4UKoXAU3nMlZmKYDHkxDDPkXXPRH0PEK1VQkN17OkoTFA5-k04jdy1OPV-v3kYW_9Ne9p_t45u8Gqf66uUuJsBl0AxWp2b-2wyRM80GXKToV7vngVWgqXkh6Ce8ezaxq34RExZvSeZ-UwBunt5daUNyZBinSnCVNbFVwutxVH_78C1lzBlQ?bgColor=white)
+
+<details>
+<summary>View the diagram in GitHub’s Mermaid renderer</summary>
+
+```mermaid
+flowchart TB
+    S["1 TB NVMe SSD<br/>11,008 expert blocks · about 59.88 GB"]
+    subgraph P["Raspberry Pi 5 · 16 GB RAM"]
+      direction TB
+      A["Shared weights<br/>6.85 GiB"] --> R["Router selects 6 of 256 experts per layer"]
+      R -->|Reuse or load| C["Expert cache · 6.50 GiB"]
+      C --> T["Compute the next token"]
+      M["Conversation state<br/>0.25 GiB"] --> T
+    end
+    S -->|Read missing blocks| C
+    classDef disk fill:#172554,stroke:#60a5fa,color:#ffffff
+    classDef memory fill:#ccfbf1,stroke:#0d9488,color:#134e4a
+    classDef compute fill:#fef3c7,stroke:#d97706,color:#78350f
+    class S disk
+    class A,C,M memory
+    class R,T compute
+    style P fill:#f1f5f9,stroke:#64748b,color:#0f172a
+```
+
+</details>
+
+The plan reserves another 1.50 GiB for Linux and 0.90 GiB for headroom. The big question is how often the Pi can reuse an expert before it has to read from the drive again.
+
+## Follow one invoice from start to finish
+
+An accountant opens an invoice, checks the supplier, compares the charges with a contract, spots a duplicate fee and drafts a dispute. Imagine recording that entire job as **one trace**, with each step lined up against the experts that lit up.
+
+Across hundreds of invoices, we could ask how often a particular expert was selected at its layer.
+
+$$
+P(E_i \mid T) =
+\frac{\text{positions where expert }i\text{ was selected}}
+{\text{positions observed during task }T}
+$$
+
+If the same experts repeatedly light up during contract checks, the Pi could load them before the next check begins. An accountant and an engineer could develop different memory profiles while using identical weights.
+
+**That could make familiar work faster. Changing how the model makes a decision takes another step.**
+
+## Can a mistake become a repair?
+
+Suppose the model misses the duplicate fee. A trace tells us where to investigate. To learn what caused the miss, we need to change something, replay the task and check what else changed.
+
+[FailureIsAllYouNeed](https://github.com/HarleyCoops/FailureIsAllYouNeed) tested this idea on a small neural network playing Breakout. An AI editor changed just **three of 17,253 parameters**. Across 1,024 games, the average score rose from 1.28 to 4.05 when the player sampled moves according to their probabilities. When it always chose the highest-ranked move, performance fell. The original miss persisted.
+
+[KimiBrainSurgery](https://github.com/HarleyCoops/KimiBrainSurgery) explores how to limit those side effects. In one experiment, direct mathematical edits fixed eight targeted failures without retraining. The median edit changed 1.8% of decisions in a separate set of test situations.
+
+## Intelligence you can keep
+
+$$
+\boxed{
+W_{\text{personalized}}
+=
+W_{\text{original}}
++
+\sum_{i=1}^{n}\Delta W_i
+}
+$$
+
+Each term in the sum represents a correction that passed verification. For the accountant, that might mean catching the duplicate fee while still approving legitimate recurring charges.
+
+Whether such edits can work reliably at 284 billion parameters remains open. The ambition is for **each person or company to own the record of their experience**, control their private task traces and carry verified improvements from one machine to the next, subject to the base model’s license.
+
+---
+
+## Technical guide
 
 [Pi 5 v2 Architecture Plan](08-intellect4-pi5/PLAN.md) · [`SUBI4ST` Expert Store Spec](08-intellect4-pi5/store/FORMAT.md) · [Pi 5 Baseline Runbook](08-intellect4-pi5/baseline/RUNBOOK.md) · [Early Hardware Proof (`Inkling 2 Mini`)](#early-hardware-proof-thinking-machines-inkling-2-mini-frozen-v1) · [Hugging Face Companion](https://huggingface.co/HarleyCooper/Substrate-Pi5)
 
@@ -15,6 +122,11 @@ From handwritten ARM64 assembly to autonomous local agents: running **Prime Inte
 Trying to run a monolithic `284.33B`-parameter **dense** checkpoint (`~67.76 GB` / `63.11 GiB` quantized, estimated) on a `16.00 GiB` (measured) device is an engineering nightmare: every single matrix multiply overflows physical RAM, every token must stream over `50 GB` (estimated) off flash (`~70` to `85 s/token` of raw PCIe Gen 3 x1 I/O alone, estimated) with a `0%` LRU cache hit rate, and kernels stall mid-loop waiting on OS page faults.
 
 [**Prime Intellect's `INTELLECT-4`**](https://huggingface.co/PrimeIntellect/INTELLECT-4) ([`INTELLECT-4-BF16`](https://huggingface.co/PrimeIntellect/INTELLECT-4-BF16) — `284,332,230,231` total parameters, `568.75 GB` in `BF16`, `296.28 GB` in `MXFP8`, all measured) flips that problem on its head. Once you **stop treating the checkpoint as one undifferentiated `mmap()` blob** and instead **divide weight storage along the MoE boundary across RAM and NVMe**, writing a freestanding handwritten ARM64 assembly engine (`08-intellect4-pi5/`) becomes dramatically simpler and cleaner:
+
+![How the expert store groups weights into blocks for direct reads](https://mermaid.ink/svg/pako:eNqNlHlv20YQxb_KA4EUNCqyJHUxAVJU8iEbjuxAVBKgVWGsyLG4CC9wlzqQ47N3lowS2UiA8q_lkPv2zW9m9pMVlwlZr2A9ZuUuTkWtsZyuCvCjmvWmFlWK2ezd1T8ra14WZSZ1KuM2gq0UWIgd7iPkuajsM9gf0gPuhNwS3oqNLDZYprVQKa5FVVGhzlbWv522eWY-i-582Buh6YH2lTrrYdeH3VTf3wLYSbkruneoWGhNNSXYyI1YHzQpiIo9sy4c50_MApbsQxEHWRSV2JDzKJpMQ2mRZQoV1WAx4jxzmTi50HmTPbUVdFJ9lop0TSI3iXR7FBQjIryRRbNv1RGLOCXsmEv3LYHxWGhZFvgNddmwYQUWpK2MWSAtNXTdFB-_H0pFsiqeIY_eTc3xzVrpNpELuZUJa88pL-sDJnWcSk2xbtiMzT_fDKIlfoc_cj0PMznFW4khFpP5U-RLg3wpmYGPVeN56zH_WBQsHHXel8YZZGG2wv46csOhkeuBlJYMi5Kz48ax2_enMKBzhdcI3OH4BcpH5NxQGeychGJ3yTMDwdFAcNTx_Z7nhbhJDLRYZLjsyjOtZfxRgTHevZ9zll-HL90wxOynZoLx2PX6J3Zejt1B_3_46R_99I9SV3LPIPxeEAZOlHG17h8ubhaX58uWSZSJNeyRO_R-xWXo-uF4iDkX4TXL9IOwbZSu9dYmKdg_dj11Mzi6GRzVIm6-jJzb9841iQTnZV7VpBSZZaFprxmM5wZtlfAXBreI9f5ntqIPE26QwSsf55FZ-UHI6-vzybP6mOb_vLJ8xKwvN03ZKMjyoanNFFzMJ20auWwtfBske2Q4B8MRRKx5-P_IxIHqHk6Qf2bSp23YjtgtZ3tVE3sVRWLkJ4v5NnQDZ4K7y_s7NqkS5n9LdUE8usd-8bwXphSOLp0FbaTiAcObsqxUD39TXTL5xOn24MqMvnpW8e7sU-qnkXYarR6snOpcyITvxk-WTilvb8mE2tvE-sI_iEaX0aGIOc4DTRxpqoSZX0jBQ5x_C3_5D2M4pFM?bgColor=white)
+
+<details>
+<summary>View the diagram in GitHub’s Mermaid renderer</summary>
 
 ```mermaid
 flowchart TB
@@ -34,6 +146,8 @@ flowchart TB
         T4 --> K
     end
 ```
+
+</details>
 
 ### Five Reasons Dividing MoE Weight Storage Simplifies Custom Assembly
 
@@ -74,6 +188,11 @@ Slow local inference has a distinct physical cadence. Multi-minute model generat
 
 *Measured Pi 5 execution cadence (`Plate V`, `293.93 s` across `454` positions) and recurring `(layer, expert)` rankings (`Plate VI`, rolling profile estimates). Because routing math (`Tier 1`) and brick residency (`Tier 3`) are decoupled, steering the cache changes latency and SSD reads while keeping greedy logits and token IDs `100%` bit-identical.*
 
+![How observed routes guide prefetching and cache placement](https://mermaid.ink/svg/pako:eNptkltv2kAQRv_KJz9EoJprLo2qqKq5hKAEgoCSh1KhxR5ghdm1dtcBFNLf3jG3VG394tVqdOZ8M_vmhToi7wu8WazX4UIYh6f-WIG_WvMhGP0Ye98tGVwgmJNyqNFCvEptME7L5elnBKGTr4R7GROG24R8DLWOURdx7KNn9Cpx6HALH-2IS16kivR67P1EofAVD0G_yw2CSCR7Sm_rFlrhQRhF1p5a9MgUMgRqRobLDDrjbhaf8DjCQInELjQ3EUrMyTD6YN_sthh9b4isEyqSao6g37m5QlPNpaITvOJXb6uFA3kQiylTy8XqNVqyluGHkrPnGCFXwlGUP5rvxt5TJtzXqSPUByPkYrEl4yPR1geVi0W6zjOrlBgdliJpl2zhLGpbR3bs7fbRD6LZ6cisFPHCkiih1-7C6eSMpU1CxuUxzUQtotRkgVw26guk2YISwb89utEJOLnUk0PR86TR7jfrw1PiX7flMjq1kkWv3ia0SOESm8pfKQ9ujNoviof5j2y1iEEwak54SiU8PQeN7LTWZmkTERISQzO5Qe6O53l5jWwqf_B3GHSDHmt2Rx0eoFaONu68zPPq7z6W8Q1Xjwjd5r-eGexD1PPhrcishIz4Zb95bkGr_RuPaCbS2HnvXCBSpwdbFfK9Mym_Ty9NIqY2pJgbsTpev_8GGPL34Q?bgColor=white)
+
+<details>
+<summary>View the diagram in GitHub’s Mermaid renderer</summary>
+
 ```mermaid
 flowchart LR
     BEHAV["User & Agent Behavior · Active File Type, Tool Call, Prompt Mode, Idle Window"] --> HARN["Adaptive Python Harness · Per-Mode Brick Profiles + KV Snapshot Manager"]
@@ -83,6 +202,8 @@ flowchart LR
     HARN -->|"2. SAVE_KV / LOAD_KV workspace prefix (< 0.35 s, estimated)"| SNAP["NVMe Context Snapshots · < 0.25 GiB @ 4K ctx (estimated)"]
     SNAP --> ENG
 ```
+
+</details>
 
 1. **Workflow-Clustered Brick Profiles (`profile_<mode>.json`)**: Extending v1's two-horizon rolling profiler ([`00-engine/inkling2/pi5/live.py`](00-engine/inkling2/pi5/live.py), `256`- and `65,536`-position half-lives — measured), the harness clusters observed `(layer, pos, e0..e5)` traces by user activity (Python RLM coding, shell diagnostics, JSON tool calls, prose Q&A) and pre-stages the matching `(layer, expert)` bricks on mode switch.
 2. **Free-Window NVMe Prefetching During Tool Runs and User Think-Time**: While external tools execute or the user reads output and types a follow-up, CPU cores and PCIe Gen 3 x1 bandwidth (`~800 MB/s`, estimated) sit completely idle. Just `2.0 seconds` (estimated) of pause time streams `~300` predicted `5.1875 MiB` (estimated) bricks (`~1.52 GiB`, estimated) into cold slab slots before the next prompt arrives.
