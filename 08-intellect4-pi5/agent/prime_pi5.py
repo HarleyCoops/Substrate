@@ -657,6 +657,7 @@ def spawn_engine_daemon(
     max_seq: int = 4096,
     io_mode: str = "auto",
     qemu_cmd: str = "",
+    kv_type: str = "f16",
 ) -> subprocess.Popen[bytes]:
     cmd: list[str] = []
     if qemu_cmd.strip():
@@ -676,6 +677,7 @@ def spawn_engine_daemon(
             str(int(max_seq)),
             "--io-mode",
             io_mode,
+            f"--kv-{kv_type}",
         ]
     )
     return subprocess.Popen(
@@ -697,6 +699,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--session-dir", type=Path, required=True, help="Output directory for phases.jsonl & summary.json")
     p.add_argument("--kv-dir", type=Path, default=Path("/mnt/nvme/intellect4/kv-sessions"))
+    p.add_argument("--kv-type", choices=("f16", "f32"), default="f16",
+                   help="KV cache precision (default f16). F32 snapshots use a separate f32/ directory.")
     p.add_argument("--profile-dir", type=Path, default=None)
     p.add_argument("--workspace", type=Path, default=GATE_ROOT)
     p.add_argument("--cache-mib", type=int, default=6400)
@@ -731,6 +735,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     routes_csv = session_dir / "routes.csv"
     profile_dir = args.profile_dir.resolve() if args.profile_dir else (session_dir / "profiles")
     kv_dir = args.kv_dir.resolve()
+    # Keep the existing F16 snapshot paths intact for rollback.
+    if args.kv_type == "f32":
+        kv_dir = kv_dir / "f32"
 
     sock_tmp_dir: Path | None = None
     proc: subprocess.Popen[bytes] | None = None
@@ -748,12 +755,18 @@ def main(argv: Sequence[str] | None = None) -> int:
             max_seq=args.max_seq,
             io_mode=args.io_mode,
             qemu_cmd=args.qemu,
+            kv_type=args.kv_type,
         )
 
     client: EngineSessionClient | None = None
     workspace = OfflineToolWorkspace(args.workspace)
     try:
         client = EngineSessionClient.connect_unix(sock_path, timeout_s=20.0)
+        bits = client.stats().get("kv_bits")
+        if bits is None and args.connect_socket is not None:
+            raise RuntimeError("Cannot verify attached engine KV precision. Rebuild the engine with kv_bits in STATS.")
+        if bits is not None and f"f{bits}" != args.kv_type:
+            raise RuntimeError(f"Engine uses f{bits} KV, requested {args.kv_type}")
         harness = ClosedLoopResidencyHarness(
             store_path=args.store,
             routes_csv_path=routes_csv,

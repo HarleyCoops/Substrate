@@ -123,6 +123,35 @@ PASS observed route agreement
 
 Return `/mnt/nvme/intellect4/pi5-gate3-result.json` to the repository owner.
 
+### Replaying the four-layer pilot
+
+The [pilot](../../README.md#intellect-4-on-raspberry-pi-5) uses a 2 GiB expert cache, 256 context positions and `pread`. The `--pilot-suite` option selects F32 KV for both the engine and oracle. Ordinary runs keep the original F16 default. Neither setting changes the weight files. F32 takes twice the storage per KV element. Check memory and swap before extending the context.
+
+After building the binaries above, set `PILOT` to the directory containing the verified four-layer files. Run each suite in a fresh directory on NVMe. Each comparison writes its JSON report before returning a failure on token or KV restore disagreement.
+
+```bash
+export PILOT=/mnt/nvme/intellect4/PILOT-ONLY-4L
+export I4_ORACLE_BIN=/mnt/nvme/intellect4/oracle-build/i4-oracle
+gate="$PWD/08-intellect4-pi5"
+run=$(mktemp -d "$PILOT/replay.XXXXXXXX") || exit 1
+(
+  cd "$run" || exit 1
+  status=0
+  for precision in f32 f16; do
+    for suite in short replay default; do
+      python3 "$gate/pi/experiment.py" --pilot-suite "$suite" --kv-type "$precision" \
+        --store "$PILOT/PILOT-ONLY-4L.store" --gguf "$PILOT/PILOT-ONLY-4L.gguf" \
+        --engine "$gate/build/intellect4-pi5" --oracle "$I4_ORACLE_BIN" \
+        --cache-mib 2048 --max-seq 256 --threads 4 --io-mode pread \
+        --out "$precision-$suite.json" || status=1
+    done
+  done
+  exit "$status"
+)
+```
+
+Check `engine.kv_bits_reported` (32 or 16) against `oracle.kv_type`. An older engine reports no precision, so rebuild it for verification. The `replay` suite holds the first 11 tokens fixed. Compare `matching_expert_sets` with `total_expert_sets` and inspect `same_tokens` separately. Later positions in free generation can have different histories after the first differing token. Use `--kv-type f16` to restore the pilot’s original precision.
+
 ---
 
 ## 5. Expected On-Pi Wall-Clock Runtime

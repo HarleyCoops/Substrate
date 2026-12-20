@@ -292,6 +292,36 @@ class TestGate4PrimeAgent(unittest.TestCase):
         finally:
             self._stop_session(proc, cli)
 
+    def test_kv_precision_snapshots_and_rollback(self) -> None:
+        """One prefix under both precisions must leave the original F16 snapshot usable."""
+        root = self.tmpdir / "precision"
+        kv_dir = root / "kv"
+        original = None
+        for name, bits, options in (
+            ("initial", 16, ["--save-system-kv"]),
+            ("pilot", 32, ["--kv-type", "f32", "--save-system-kv"]),
+            ("rollback", 16, ["--kv-type", "f16"]),
+        ):
+            session = root / name
+            rc = prime_pi5_main([
+                "--engine", str(self.engine_bin), "--store", str(self.store_path),
+                "--qemu", self.qemu_cmd, "--cache-mib", "1", "--max-seq", "128",
+                "--tokenizer", "synthetic", "--no-tools", "--quiet",
+                "--session-dir", str(session), "--kv-dir", str(kv_dir),
+                "--system-prompt", "Test", "--prompt", "Hello", "--max-new-tokens", "2",
+                *options,
+            ])
+            self.assertEqual(rc, 0)
+            summary = json.loads((session / "summary.json").read_text())
+            self.assertEqual(summary["final_engine_stats"]["kv_bits"], bits)
+            loaded = [Path(e["kv_path"]) for e in summary["kv_events"] if e["action"] == "load_kv"]
+            self.assertEqual(len(loaded), 1)
+            self.assertEqual(loaded[0].parent, kv_dir if bits == 16 else kv_dir / "f32")
+            if name == "initial":
+                original = loaded[0].read_bytes()
+            if name == "rollback":
+                self.assertEqual(loaded[0].read_bytes(), original)
+
     def test_04_multi_turn_agent_tool_loop_kv_resume_parity_and_plates(self) -> None:
         """Full multi-turn RLM agent loop + SAVE_KV/LOAD_KV + greedy parity with/without WARM/PIN + PNG plates."""
         # 1. Direct unit check of all 5 offline tools + path escape protection
