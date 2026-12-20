@@ -12,31 +12,27 @@ We’ve demonstrated local inference and tool use on a Raspberry Pi 5 with [Inkl
 
 A model stores what it learned in numbers called *weights*. At two bytes per weight, INTELLECT-4 would need more than 35 times the Pi’s advertised memory.
 
-$$
-\underbrace{284.33 \times 10^9}_{\text{parameters}}
-\times
-\underbrace{2}_{\text{bytes each}}
-= \boxed{568.66\ \text{GB}}
-$$
+```math
+284.33 \times 10^9 \times 2\,\mathrm{B} = 568.66\,\mathrm{GB}
+```
 
 The trick is that the model uses different groups of weights, called *experts*, for different parts of a task. To generate a token (a word or piece of one), it selects six of 256 experts at each of 43 layers.
 
-$$
-\underbrace{43 \times 256}_{11{,}008\ \text{experts available}}
-\qquad
-\underbrace{43 \times 6}_{258\ \text{experts selected}}
-$$
+```math
+43 \times 256 = 11{,}008 \qquad 43 \times 6 = 258
+```
 
-Including the shared weights, that brings the active share to about **one parameter in twenty**.
+That’s 258 selections from 11,008 experts. Including the shared weights, that brings the active share to about **one parameter in twenty**.
 
-$$
-\frac{13.80\ \text{billion active}}{284.33\ \text{billion total}}
-\times 100 \approx \boxed{4.85\%}
-$$
+```math
+\frac{13.80}{284.33} \times 100 \approx 4.85\%
+```
 
 Substrate compresses the weights and stores the full expert collection on a solid-state drive (SSD). The Pi keeps shared weights in fast memory (RAM), alongside a rotating selection of experts. When an expert is missing, the Pi fetches its block from storage.
 
-![The SSD holds 11,008 expert blocks. RAM holds 6.85 GiB of shared weights, a 6.50 GiB expert cache and 0.25 GiB of conversation state.](https://mermaid.ink/svg/pako:eNpdk01v4jAQhv_KKFxT1oF8gVaVKKx6YoUC6mXZg2OPISKJke1si9r-9x3ywbL1IVLG88z7jsd-94SW6M3BU6V-FUduHOye9jXQ2v7aewH9wc-XNcJ2u_qem2-PQeAzlgK-nZFy81KLk4V9w1ieAM914yCajdMUnp_23u-ukG3yg-HnI2yoYsbtOUdjLrApIBrIICYAssX6BgHIwqBwha5vjgAWVGFLLlHCKxaHo7OtqXicRvBcXCXh4eERsqsQeUEDFkuqYiEGrWASxb1zC_SFkl_Q3ElmV_ojw8YiaNrWXH7Akor96NoVXBxx8ByPI9aLDvyyVd8RsNTVmfTBUX6Nbw6cPmF9l7puk-o_aCxvm7SOO2y7YePJf93sOgZr2Q-md8klVIW1RX3o50BeuwxRcmtXqOgM7QlUUZbzUZBMoij0rTPkZD6KGY8U94UutZmPVLu-wBVWmubU4UKoXAU3nMlZmKYDHkxDDPkXXPRH0PEK1VQkN17OkoTFA5-k04jdy1OPV-v3kYW_9Ne9p_t45u8Gqf66uUuJsBl0AxWp2b-2wyRM80GXKToV7vngVWgqXkh6Ce8ezaxq34RExZvSeZ-UwBunt5daUNyZBinSnCVNbFVwutxVH_78C1lzBlQ?bgColor=white)
+<p align="center">
+  <a href="https://mermaid.ink/svg/pako:eNpdk01v4jAQhv_KKFxT1oF8gVaVKKx6YoUC6mXZg2OPISKJke1si9r-9x3ywbL1IVLG88z7jsd-94SW6M3BU6V-FUduHOye9jXQ2v7aewH9wc-XNcJ2u_qem2-PQeAzlgK-nZFy81KLk4V9w1ieAM914yCajdMUnp_23u-ukG3yg-HnI2yoYsbtOUdjLrApIBrIICYAssX6BgHIwqBwha5vjgAWVGFLLlHCKxaHo7OtqXicRvBcXCXh4eERsqsQeUEDFkuqYiEGrWASxb1zC_SFkl_Q3ElmV_ojw8YiaNrWXH7Akor96NoVXBxx8ByPI9aLDvyyVd8RsNTVmfTBUX6Nbw6cPmF9l7puk-o_aCxvm7SOO2y7YePJf93sOgZr2Q-md8klVIW1RX3o50BeuwxRcmtXqOgM7QlUUZbzUZBMoij0rTPkZD6KGY8U94UutZmPVLu-wBVWmubU4UKoXAU3nMlZmKYDHkxDDPkXXPRH0PEK1VQkN17OkoTFA5-k04jdy1OPV-v3kYW_9Ne9p_t45u8Gqf66uUuJsBl0AxWp2b-2wyRM80GXKToV7vngVWgqXkh6Ce8ezaxq34RExZvSeZ-UwBunt5daUNyZBinSnCVNbFVwutxVH_78C1lzBlQ?bgColor=white"><img src="https://mermaid.ink/svg/pako:eNpdk01v4jAQhv_KKFxT1oF8gVaVKKx6YoUC6mXZg2OPISKJke1si9r-9x3ywbL1IVLG88z7jsd-94SW6M3BU6V-FUduHOye9jXQ2v7aewH9wc-XNcJ2u_qem2-PQeAzlgK-nZFy81KLk4V9w1ieAM914yCajdMUnp_23u-ukG3yg-HnI2yoYsbtOUdjLrApIBrIICYAssX6BgHIwqBwha5vjgAWVGFLLlHCKxaHo7OtqXicRvBcXCXh4eERsqsQeUEDFkuqYiEGrWASxb1zC_SFkl_Q3ElmV_ojw8YiaNrWXH7Akor96NoVXBxx8ByPI9aLDvyyVd8RsNTVmfTBUX6Nbw6cPmF9l7puk-o_aCxvm7SOO2y7YePJf93sOgZr2Q-md8klVIW1RX3o50BeuwxRcmtXqOgM7QlUUZbzUZBMoij0rTPkZD6KGY8U94UutZmPVLu-wBVWmubU4UKoXAU3nMlZmKYDHkxDDPkXXPRH0PEK1VQkN17OkoTFA5-k04jdy1OPV-v3kYW_9Ne9p_t45u8Gqf66uUuJsBl0AxWp2b-2wyRM80GXKToV7vngVWgqXkh6Ce8ezaxq34RExZvSeZ-UwBunt5daUNyZBinSnCVNbFVwutxVH_78C1lzBlQ?bgColor=white" width="440" alt="The SSD holds 11,008 expert blocks. RAM holds 6.85 GiB of shared weights, a 6.50 GiB expert cache and 0.25 GiB of conversation state."></a>
+</p>
 
 <details>
 <summary>View the diagram in GitHub’s Mermaid renderer</summary>
@@ -69,13 +65,11 @@ The plan reserves another 1.50 GiB for Linux and 0.90 GiB for headroom. The big 
 
 An accountant opens an invoice, checks the supplier, compares the charges with a contract, spots a duplicate fee and drafts a dispute. Imagine recording that entire job as **one trace**, with each step lined up against the experts that lit up.
 
-Across hundreds of invoices, we could ask how often a particular expert was selected at its layer.
+Across hundreds of invoices, how often does a particular expert get selected? For task **T**, count the tokens processed at that layer, **N(T)**, and the ones that selected expert **i**, **Nᵢ(T)**. Dividing the second count by the first gives the observed selection rate.
 
-$$
-P(E_i \mid T) =
-\frac{\text{positions where expert }i\text{ was selected}}
-{\text{positions observed during task }T}
-$$
+```math
+P(E_i \mid T) = \frac{N_i(T)}{N(T)}
+```
 
 If the same experts repeatedly light up during contract checks, the Pi could load them before the next check begins. An accountant and an engineer could develop different memory profiles while using identical weights.
 
@@ -91,15 +85,9 @@ Suppose the model misses the duplicate fee. A trace tells us where to investigat
 
 ## Intelligence you can keep
 
-$$
-\boxed{
-W_{\text{personalized}}
-=
-W_{\text{original}}
-+
-\sum_{i=1}^{n}\Delta W_i
-}
-$$
+```math
+W_{\mathrm{personalized}} = W_{\mathrm{original}} + \sum_{i=1}^{n} \Delta W_i
+```
 
 Each term in the sum represents a correction that passed verification. For the accountant, that might mean catching the duplicate fee while still approving legitimate recurring charges.
 
@@ -109,7 +97,9 @@ Whether such edits can work reliably at 284 billion parameters remains open. The
 
 ## The research program
 
-![One private invoice trace supports two experiments. Preload recurring experts and check for faster, identical output. Separately, test a weight edit against the missed fee, valid charges and unrelated tasks. Keep passing edits with their tests and retest them together.](assets/research-program.svg)
+<p align="center">
+  <a href="assets/research-program.svg"><img src="assets/research-program.svg" width="600" alt="One private invoice trace supports two experiments. Preload recurring experts and check for faster, identical output. Separately, test a weight edit against the missed fee, valid charges and unrelated tasks. Keep passing edits with their tests and retest them together."></a>
+</p>
 
 The invoice is a proposed experiment. [Inkling 2 Mini on the Pi](00-engine/inkling2/pi5/README.md) demonstrated local tool use and recorded expert routes. The [Breakout study](https://github.com/HarleyCoops/FailureIsAllYouNeed) and [KimiBrainSurgery](https://github.com/HarleyCoops/KimiBrainSurgery) tested weight edits separately. Can a business carry its edits to another machine and still pass every check as those edits accumulate?
 
@@ -117,7 +107,9 @@ The invoice is a proposed experiment. [Inkling 2 Mini on the Pi](00-engine/inkli
 
 [Pi 5 v2 Architecture Plan](08-intellect4-pi5/PLAN.md) · [`SUBI4ST` Expert Store Spec](08-intellect4-pi5/store/FORMAT.md) · [Pi 5 Baseline Runbook](08-intellect4-pi5/baseline/RUNBOOK.md) · [Early Hardware Proof (`Inkling 2 Mini`)](#early-hardware-proof-thinking-machines-inkling-2-mini-frozen-v1) · [Hugging Face Companion](https://huggingface.co/HarleyCooper/Substrate-Pi5)
 
-![Live Pi server and Hermes session. The model called multiply with 17 and 23, returned 391 and recalled both inputs on the next turn.](assets/pi5-hermes.png)
+<p align="center">
+  <a href="assets/pi5-hermes.png"><img src="assets/pi5-hermes.png" width="660" alt="Live Pi server and Hermes session. The model called multiply with 17 and 23, returned 391 and recalled both inputs on the next turn."></a>
+</p>
 
 *Local inference and multi-turn tool execution on a 16 GB Raspberry Pi 5: the terminal is on the laptop; every weight fetch, router score, and generated token executes locally off the Pi's NVMe SSD.*
 
@@ -129,7 +121,9 @@ Trying to run a monolithic `284.33B`-parameter **dense** checkpoint (`~67.76 GB`
 
 [**Prime Intellect's `INTELLECT-4`**](https://huggingface.co/PrimeIntellect/INTELLECT-4) ([`INTELLECT-4-BF16`](https://huggingface.co/PrimeIntellect/INTELLECT-4-BF16) — `284,332,230,231` total parameters, `568.75 GB` in `BF16`, `296.28 GB` in `MXFP8`, all measured) flips that problem on its head. Once you **stop treating the checkpoint as one undifferentiated `mmap()` blob** and instead **divide weight storage along the MoE boundary across RAM and NVMe**, writing a freestanding handwritten ARM64 assembly engine (`08-intellect4-pi5/`) becomes dramatically simpler and cleaner:
 
-![How the expert store groups weights into blocks for direct reads](https://mermaid.ink/svg/pako:eNqNlHlv20YQxb_KA4EUNCqyJHUxAVJU8iEbjuxAVBKgVWGsyLG4CC9wlzqQ47N3lowS2UiA8q_lkPv2zW9m9pMVlwlZr2A9ZuUuTkWtsZyuCvCjmvWmFlWK2ezd1T8ra14WZSZ1KuM2gq0UWIgd7iPkuajsM9gf0gPuhNwS3oqNLDZYprVQKa5FVVGhzlbWv522eWY-i-582Buh6YH2lTrrYdeH3VTf3wLYSbkruneoWGhNNSXYyI1YHzQpiIo9sy4c50_MApbsQxEHWRSV2JDzKJpMQ2mRZQoV1WAx4jxzmTi50HmTPbUVdFJ9lop0TSI3iXR7FBQjIryRRbNv1RGLOCXsmEv3LYHxWGhZFvgNddmwYQUWpK2MWSAtNXTdFB-_H0pFsiqeIY_eTc3xzVrpNpELuZUJa88pL-sDJnWcSk2xbtiMzT_fDKIlfoc_cj0PMznFW4khFpP5U-RLg3wpmYGPVeN56zH_WBQsHHXel8YZZGG2wv46csOhkeuBlJYMi5Kz48ax2_enMKBzhdcI3OH4BcpH5NxQGeychGJ3yTMDwdFAcNTx_Z7nhbhJDLRYZLjsyjOtZfxRgTHevZ9zll-HL90wxOynZoLx2PX6J3Zejt1B_3_46R_99I9SV3LPIPxeEAZOlHG17h8ubhaX58uWSZSJNeyRO_R-xWXo-uF4iDkX4TXL9IOwbZSu9dYmKdg_dj11Mzi6GRzVIm6-jJzb9841iQTnZV7VpBSZZaFprxmM5wZtlfAXBreI9f5ntqIPE26QwSsf55FZ-UHI6-vzybP6mOb_vLJ8xKwvN03ZKMjyoanNFFzMJ20auWwtfBske2Q4B8MRRKx5-P_IxIHqHk6Qf2bSp23YjtgtZ3tVE3sVRWLkJ4v5NnQDZ4K7y_s7NqkS5n9LdUE8usd-8bwXphSOLp0FbaTiAcObsqxUD39TXTL5xOn24MqMvnpW8e7sU-qnkXYarR6snOpcyITvxk-WTilvb8mE2tvE-sI_iEaX0aGIOc4DTRxpqoSZX0jBQ5x_C3_5D2M4pFM?bgColor=white)
+<p align="center">
+  <a href="https://mermaid.ink/svg/pako:eNqNlHlv20YQxb_KA4EUNCqyJHUxAVJU8iEbjuxAVBKgVWGsyLG4CC9wlzqQ47N3lowS2UiA8q_lkPv2zW9m9pMVlwlZr2A9ZuUuTkWtsZyuCvCjmvWmFlWK2ezd1T8ra14WZSZ1KuM2gq0UWIgd7iPkuajsM9gf0gPuhNwS3oqNLDZYprVQKa5FVVGhzlbWv522eWY-i-582Buh6YH2lTrrYdeH3VTf3wLYSbkruneoWGhNNSXYyI1YHzQpiIo9sy4c50_MApbsQxEHWRSV2JDzKJpMQ2mRZQoV1WAx4jxzmTi50HmTPbUVdFJ9lop0TSI3iXR7FBQjIryRRbNv1RGLOCXsmEv3LYHxWGhZFvgNddmwYQUWpK2MWSAtNXTdFB-_H0pFsiqeIY_eTc3xzVrpNpELuZUJa88pL-sDJnWcSk2xbtiMzT_fDKIlfoc_cj0PMznFW4khFpP5U-RLg3wpmYGPVeN56zH_WBQsHHXel8YZZGG2wv46csOhkeuBlJYMi5Kz48ax2_enMKBzhdcI3OH4BcpH5NxQGeychGJ3yTMDwdFAcNTx_Z7nhbhJDLRYZLjsyjOtZfxRgTHevZ9zll-HL90wxOynZoLx2PX6J3Zejt1B_3_46R_99I9SV3LPIPxeEAZOlHG17h8ubhaX58uWSZSJNeyRO_R-xWXo-uF4iDkX4TXL9IOwbZSu9dYmKdg_dj11Mzi6GRzVIm6-jJzb9841iQTnZV7VpBSZZaFprxmM5wZtlfAXBreI9f5ntqIPE26QwSsf55FZ-UHI6-vzybP6mOb_vLJ8xKwvN03ZKMjyoanNFFzMJ20auWwtfBske2Q4B8MRRKx5-P_IxIHqHk6Qf2bSp23YjtgtZ3tVE3sVRWLkJ4v5NnQDZ4K7y_s7NqkS5n9LdUE8usd-8bwXphSOLp0FbaTiAcObsqxUD39TXTL5xOn24MqMvnpW8e7sU-qnkXYarR6snOpcyITvxk-WTilvb8mE2tvE-sI_iEaX0aGIOc4DTRxpqoSZX0jBQ5x_C3_5D2M4pFM?bgColor=white"><img src="https://mermaid.ink/svg/pako:eNqNlHlv20YQxb_KA4EUNCqyJHUxAVJU8iEbjuxAVBKgVWGsyLG4CC9wlzqQ47N3lowS2UiA8q_lkPv2zW9m9pMVlwlZr2A9ZuUuTkWtsZyuCvCjmvWmFlWK2ezd1T8ra14WZSZ1KuM2gq0UWIgd7iPkuajsM9gf0gPuhNwS3oqNLDZYprVQKa5FVVGhzlbWv522eWY-i-582Buh6YH2lTrrYdeH3VTf3wLYSbkruneoWGhNNSXYyI1YHzQpiIo9sy4c50_MApbsQxEHWRSV2JDzKJpMQ2mRZQoV1WAx4jxzmTi50HmTPbUVdFJ9lop0TSI3iXR7FBQjIryRRbNv1RGLOCXsmEv3LYHxWGhZFvgNddmwYQUWpK2MWSAtNXTdFB-_H0pFsiqeIY_eTc3xzVrpNpELuZUJa88pL-sDJnWcSk2xbtiMzT_fDKIlfoc_cj0PMznFW4khFpP5U-RLg3wpmYGPVeN56zH_WBQsHHXel8YZZGG2wv46csOhkeuBlJYMi5Kz48ax2_enMKBzhdcI3OH4BcpH5NxQGeychGJ3yTMDwdFAcNTx_Z7nhbhJDLRYZLjsyjOtZfxRgTHevZ9zll-HL90wxOynZoLx2PX6J3Zejt1B_3_46R_99I9SV3LPIPxeEAZOlHG17h8ubhaX58uWSZSJNeyRO_R-xWXo-uF4iDkX4TXL9IOwbZSu9dYmKdg_dj11Mzi6GRzVIm6-jJzb9841iQTnZV7VpBSZZaFprxmM5wZtlfAXBreI9f5ntqIPE26QwSsf55FZ-UHI6-vzybP6mOb_vLJ8xKwvN03ZKMjyoanNFFzMJ20auWwtfBske2Q4B8MRRKx5-P_IxIHqHk6Qf2bSp23YjtgtZ3tVE3sVRWLkJ4v5NnQDZ4K7y_s7NqkS5n9LdUE8usd-8bwXphSOLp0FbaTiAcObsqxUD39TXTL5xOn24MqMvnpW8e7sU-qnkXYarR6snOpcyITvxk-WTilvb8mE2tvE-sI_iEaX0aGIOc4DTRxpqoSZX0jBQ5x_C3_5D2M4pFM?bgColor=white" width="560" alt="How the expert store groups weights into blocks for direct reads"></a>
+</p>
 
 <details>
 <summary>View the diagram in GitHub’s Mermaid renderer</summary>
@@ -188,13 +182,19 @@ Dividing memory into explicit tiers unlocks something an opaque OS page cache ca
 
 Slow local inference has a distinct physical cadence. Multi-minute model generation phases alternate with tool executions, file reads, and user reading/typing pauses (`Plate V`), while a concentrated subset of `(layer, expert)` bricks recurs across related turns (`Plate VI`):
 
-![One question, three phases on the Pi 5: 74.36 seconds model-to-tool, 2.09 seconds GitHub lookup, and 217.48 seconds model reply.](assets/pi5-phases.png)
+<p align="center">
+  <a href="assets/pi5-phases.png"><img src="assets/pi5-phases.png" width="580" alt="One question, three phases on the Pi 5: 74.36 seconds model-to-tool, 2.09 seconds GitHub lookup, and 217.48 seconds model reply."></a>
+</p>
 
-![Top five layer and expert pairs in rank order across runs, with repeated pairs highlighted in red.](assets/pi5-experts.png)
+<p align="center">
+  <a href="assets/pi5-experts.png"><img src="assets/pi5-experts.png" width="580" alt="Top five layer and expert pairs in rank order across runs, with repeated pairs highlighted in red."></a>
+</p>
 
 *Measured Pi 5 execution cadence (`Plate V`, `293.93 s` across `454` positions) and recurring `(layer, expert)` rankings (`Plate VI`, rolling profile estimates). Because routing math (`Tier 1`) and brick residency (`Tier 3`) are decoupled, steering the cache changes latency and SSD reads while keeping greedy logits and token IDs `100%` bit-identical.*
 
-![How observed routes guide prefetching and cache placement](https://mermaid.ink/svg/pako:eNptkltv2kAQRv_KJz9EoJprLo2qqKq5hKAEgoCSh1KhxR5ghdm1dtcBFNLf3jG3VG394tVqdOZ8M_vmhToi7wu8WazX4UIYh6f-WIG_WvMhGP0Ye98tGVwgmJNyqNFCvEptME7L5elnBKGTr4R7GROG24R8DLWOURdx7KNn9Cpx6HALH-2IS16kivR67P1EofAVD0G_yw2CSCR7Sm_rFlrhQRhF1p5a9MgUMgRqRobLDDrjbhaf8DjCQInELjQ3EUrMyTD6YN_sthh9b4isEyqSao6g37m5QlPNpaITvOJXb6uFA3kQiylTy8XqNVqyluGHkrPnGCFXwlGUP5rvxt5TJtzXqSPUByPkYrEl4yPR1geVi0W6zjOrlBgdliJpl2zhLGpbR3bs7fbRD6LZ6cisFPHCkiih1-7C6eSMpU1CxuUxzUQtotRkgVw26guk2YISwb89utEJOLnUk0PR86TR7jfrw1PiX7flMjq1kkWv3ia0SOESm8pfKQ9ujNoviof5j2y1iEEwak54SiU8PQeN7LTWZmkTERISQzO5Qe6O53l5jWwqf_B3GHSDHmt2Rx0eoFaONu68zPPq7z6W8Q1Xjwjd5r-eGexD1PPhrcishIz4Zb95bkGr_RuPaCbS2HnvXCBSpwdbFfK9Mym_Ty9NIqY2pJgbsTpev_8GGPL34Q?bgColor=white)
+<p align="center">
+  <a href="https://mermaid.ink/svg/pako:eNptkltv2kAQRv_KJz9EoJprLo2qqKq5hKAEgoCSh1KhxR5ghdm1dtcBFNLf3jG3VG394tVqdOZ8M_vmhToi7wu8WazX4UIYh6f-WIG_WvMhGP0Ye98tGVwgmJNyqNFCvEptME7L5elnBKGTr4R7GROG24R8DLWOURdx7KNn9Cpx6HALH-2IS16kivR67P1EofAVD0G_yw2CSCR7Sm_rFlrhQRhF1p5a9MgUMgRqRobLDDrjbhaf8DjCQInELjQ3EUrMyTD6YN_sthh9b4isEyqSao6g37m5QlPNpaITvOJXb6uFA3kQiylTy8XqNVqyluGHkrPnGCFXwlGUP5rvxt5TJtzXqSPUByPkYrEl4yPR1geVi0W6zjOrlBgdliJpl2zhLGpbR3bs7fbRD6LZ6cisFPHCkiih1-7C6eSMpU1CxuUxzUQtotRkgVw26guk2YISwb89utEJOLnUk0PR86TR7jfrw1PiX7flMjq1kkWv3ia0SOESm8pfKQ9ujNoviof5j2y1iEEwak54SiU8PQeN7LTWZmkTERISQzO5Qe6O53l5jWwqf_B3GHSDHmt2Rx0eoFaONu68zPPq7z6W8Q1Xjwjd5r-eGexD1PPhrcishIz4Zb95bkGr_RuPaCbS2HnvXCBSpwdbFfK9Mym_Ty9NIqY2pJgbsTpev_8GGPL34Q?bgColor=white"><img src="https://mermaid.ink/svg/pako:eNptkltv2kAQRv_KJz9EoJprLo2qqKq5hKAEgoCSh1KhxR5ghdm1dtcBFNLf3jG3VG394tVqdOZ8M_vmhToi7wu8WazX4UIYh6f-WIG_WvMhGP0Ye98tGVwgmJNyqNFCvEptME7L5elnBKGTr4R7GROG24R8DLWOURdx7KNn9Cpx6HALH-2IS16kivR67P1EofAVD0G_yw2CSCR7Sm_rFlrhQRhF1p5a9MgUMgRqRobLDDrjbhaf8DjCQInELjQ3EUrMyTD6YN_sthh9b4isEyqSao6g37m5QlPNpaITvOJXb6uFA3kQiylTy8XqNVqyluGHkrPnGCFXwlGUP5rvxt5TJtzXqSPUByPkYrEl4yPR1geVi0W6zjOrlBgdliJpl2zhLGpbR3bs7fbRD6LZ6cisFPHCkiih1-7C6eSMpU1CxuUxzUQtotRkgVw26guk2YISwb89utEJOLnUk0PR86TR7jfrw1PiX7flMjq1kkWv3ia0SOESm8pfKQ9ujNoviof5j2y1iEEwak54SiU8PQeN7LTWZmkTERISQzO5Qe6O53l5jWwqf_B3GHSDHmt2Rx0eoFaONu68zPPq7z6W8Q1Xjwjd5r-eGexD1PPhrcishIz4Zb95bkGr_RuPaCbS2HnvXCBSpwdbFfK9Mym_Ty9NIqY2pJgbsTpev_8GGPL34Q?bgColor=white" width="640" alt="How observed routes guide prefetching and cache placement"></a>
+</p>
 
 <details>
 <summary>View the diagram in GitHub’s Mermaid renderer</summary>
@@ -253,7 +253,9 @@ bash build.sh "$HOME/substrate-pi5/bin"
 python3 experiment.py --server "$HOME/substrate-pi5/bin/inkling-pi5" --model "$model" --learn --mib 128
 ```
 
-![Inkling IQ2_XXS at 30% during the SSH transfer to the Pi NVMe](assets/pi5-transfer.png)
+<p align="center">
+  <a href="assets/pi5-transfer.png"><img src="assets/pi5-transfer.png" width="660" alt="Inkling IQ2_XXS at 30% during the SSH transfer to the Pi NVMe"></a>
+</p>
 
 - **Pi 5 v1 guide & `systemd` service**: [`00-engine/inkling2/pi5/README.md`](00-engine/inkling2/pi5/README.md) · [Frozen v1 commit](https://github.com/HarleyCoops/Substrate/tree/0623d3b99d165e83fd046dfc883269f6a93b167b) · [Deployed ARM64 build](https://github.com/HarleyCoops/Substrate/actions/runs/49553556723)
 - **Layer 17, Expert 124 routing study**: [`00-engine/inkling2/e124/README.md`](00-engine/inkling2/e124/README.md) · [Colab routing notebook](https://colab.research.google.com/github/HarleyCoops/Substrate/blob/main/00-engine/inkling2/e124/Expert124.ipynb)
