@@ -203,6 +203,7 @@ def generate_tiny_model(
     gguf_path: Path,
     store_path: Path | None = None,
     seed: int = 20260417,
+    vocab_size: int = 512,
 ) -> dict[str, Any]:
     rng = np.random.default_rng(seed)
 
@@ -212,7 +213,6 @@ def generate_tiny_model(
     n_hash_layers = 2
 
     n_embd = 256
-    vocab_size = 512
     n_heads = 4
     head_dim = 128
     rope_dim = 16

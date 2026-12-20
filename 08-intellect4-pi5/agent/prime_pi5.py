@@ -26,7 +26,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Callable, Sequence
 
-# Enforce strict offline air-gap before any library import.
+# Force offline Hugging Face loading before importing renderer libraries.
 os.environ["HF_HUB_OFFLINE"] = "1"
 os.environ["TRANSFORMERS_OFFLINE"] = "1"
 os.environ["TOKENIZERS_PARALLELISM"] = "false"
@@ -265,10 +265,10 @@ def stream_guided_turn(
     inside build/intellect4-pi5 (updating KV cache, LRU slab residency, and --routes CSV).
     """
     full_ids, _cur_pos, delta_ids = streamer.compute_unforwarded_suffix(messages, tools=tools)
+    stats_before = streamer.client.stats()
     if on_prefill_ids is not None:
         on_prefill_ids(delta_ids)
 
-    stats_before = streamer.client.stats()
     comp_ids = [int(x) for x in guided_completion_ids]
     if not comp_ids:
         raise ValueError("guided_completion_ids must contain at least 1 token")
@@ -367,6 +367,7 @@ class PrimePi5AgentRunner:
         self.enable_tools = bool(enable_tools)
 
         self.streamer = PrefixContinuousStreamer(client, renderer)
+        self.used_guidance = False
         self.phases: list[dict[str, Any]] = []
         self.kv_events: list[dict[str, Any]] = []
 
@@ -441,7 +442,14 @@ class PrimePi5AgentRunner:
             raise RuntimeError("KV snapshot directory not configured")
         tools = OFFLINE_TOOL_SCHEMAS if self.enable_tools else None
         sys_msgs = [{"role": "system", "content": system_prompt}]
-        prefix_ids = self.renderer.render_ids(sys_msgs, tools=tools, add_generation_prompt=False)
+        # INTELLECT-4 places system and user in one environment. The terminator
+        # of a standalone system turn is not part of the reusable prefix.
+        system = self.renderer.render_ids(sys_msgs, tools=tools, add_generation_prompt=False)
+        first = self.renderer.render_ids([*sys_msgs, {"role": "user", "content": ""}], tools=tools)
+        shared = next((i for i, (a, b) in enumerate(zip(system, first)) if a != b), min(len(system), len(first)))
+        if not shared:
+            raise ValueError("No reusable system prefix")
+        prefix_ids = system[:shared]
         self.streamer.sync_reset()
         self.harness.pre_prefill_lookahead(self.client, prefix_ids)
         _ = self.client.gen_step(prefix_ids, max_new=0)
@@ -501,6 +509,7 @@ class PrimePi5AgentRunner:
 
             t0 = time.monotonic()
             if guided_turn_queue:
+                self.used_guidance = True
                 scripted_ids = guided_turn_queue.pop(0)
                 parsed, metrics = stream_guided_turn(
                     self.streamer,
@@ -527,19 +536,7 @@ class PrimePi5AgentRunner:
 
             turns_out.append(parsed)
 
-            # Append exact completion_ids to preserve strict token-level KV prefix continuity!
-            assistant_msg: dict[str, Any] = {
-                "role": "assistant",
-                "content": parsed.content,
-                "reasoning_content": parsed.reasoning_content,
-                "completion_ids": list(parsed.completion_ids),
-            }
-            if parsed.tool_calls:
-                assistant_msg["tool_calls"] = [
-                    {"id": tc.id, "name": tc.name, "arguments": tc.arguments}
-                    for tc in parsed.tool_calls
-                ]
-            messages.append(assistant_msg)
+            messages.append(parsed.as_message())
 
             hits_delta = metrics.stats_after.get("hits", 0) - metrics.stats_before.get("hits", 0)
             miss_delta = metrics.stats_after.get("misses", 0) - metrics.stats_before.get("misses", 0)
@@ -551,7 +548,7 @@ class PrimePi5AgentRunner:
             # Positions forwarded during this turn = prefill_tokens + max(0, generated_tokens - 1)
             pos_forwarded = metrics.prefill_tokens + max(0, metrics.generated_tokens - 1)
             positions_count = tail.positions_delta if tail.positions_delta > 0 else pos_forwarded
-            denom_toks = max(1, metrics.prefill_tokens + metrics.generated_tokens)
+            denom_toks = max(1, pos_forwarded)
 
             has_tool_calls = bool(parsed.tool_calls) and self.enable_tools and (round_idx < self.max_tool_rounds)
             phase_name = "model_to_tool" if has_tool_calls else (
@@ -592,6 +589,7 @@ class PrimePi5AgentRunner:
             # Execute each tool call concurrently with socket PIN + WARM residency steering!
             for tc in parsed.tool_calls:
                 t_tool0 = time.monotonic()
+                before_tool = self.client.stats()
                 with ThreadPoolExecutor(max_workers=1) as pool:
                     fut = pool.submit(self.workspace.execute, tc)
                     steer_res = self.harness.on_idle_or_tool_window(self.client)
@@ -607,6 +605,7 @@ class PrimePi5AgentRunner:
                         "ok": bool(tool_result.get("ok", False)),
                         "pinned": steer_res.get("pinned", 0),
                         "idle_warmed": steer_res.get("warmed_loaded", 0),
+                        "bytes_read_delta": self.client.stats()["bytes_read"] - before_tool["bytes_read"],
                     }
                 )
                 messages.append(
@@ -637,7 +636,8 @@ class PrimePi5AgentRunner:
             "runs": [
                 {
                     "client": "prime_pi5_offline_rlm",
-                    "interpretation_verified": True,
+                    "interpretation_verified": False,
+                    "guided_completions": self.used_guidance,
                     "phases": self.phases,
                 }
             ],
@@ -718,6 +718,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_arg_parser().parse_args(argv)
     store_hdr = read_store_header_summary(args.store)
+    if args.guided_completions_json and store_hdr.vocab_size != 512:
+        raise ValueError("Guided completions are only available for the synthetic test store")
     renderer = load_offline_renderer(args.tokenizer, vocab_size=store_hdr.vocab_size)
 
     session_dir = args.session_dir.resolve()

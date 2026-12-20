@@ -15,6 +15,7 @@ Usage:
 EOF
 }
 
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 VERIFY_ONLY=0
 PY_VER="3.11"
 DEST_ROOT=""
@@ -69,66 +70,32 @@ fi
 WHEELS_DIR="${DEST_ROOT}/wheels"
 TOK_DIR="${DEST_ROOT}/tokenizer"
 KV_DIR="${DEST_ROOT}/kv-sessions"
-MODEL_REPO="${INTELLECT4_HF_REPO:-PrimeIntellect/INTELLECT-4}"
-RENDERERS_SPEC="${PRIME_RENDERERS_SPEC:-renderers}"
-RENDERERS_GIT_FALLBACK="git+https://github.com/PrimeIntellect-ai/renderers.git"
+HF_BASE="https://huggingface.co/PrimeIntellect/INTELLECT-4/resolve/443d0b7be99c37a3fd7a7bbdce1fb29ccb8c3a57"
 
 mkdir -p "${WHEELS_DIR}" "${TOK_DIR}" "${KV_DIR}"
-
-echo "[stage_offline] Downloading Linux aarch64 binary wheels (CPython ${PY_VER}) into ${WHEELS_DIR} ..."
-python3 -m pip download \
-    --dest "${WHEELS_DIR}" \
-    --only-binary=:all: \
-    --platform manylinux_2_28_aarch64 \
-    --platform manylinux2014_aarch64 \
-    --platform linux_aarch64 \
-    --platform any \
-    --implementation cp \
-    --python-version "${PY_VER}" \
-    tokenizers jinja2 MarkupSafe numpy matplotlib pillow cycler fonttools kiwisolver packaging pyparsing python-dateutil six
-
-echo "[stage_offline] Staging PrimeIntellect-ai/renderers wheel into ${WHEELS_DIR} ..."
-if ! python3 -m pip download --dest "${WHEELS_DIR}" --no-deps "${RENDERERS_SPEC}" 2>/dev/null; then
-    python3 -m pip wheel --wheel-dir "${WHEELS_DIR}" --no-deps "${RENDERERS_GIT_FALLBACK}"
-fi
-
-echo "[stage_offline] Downloading ${MODEL_REPO} tokenizer and config metadata into ${TOK_DIR} ..."
-HF_BASE="https://huggingface.co/${MODEL_REPO}/resolve/main"
-REQUIRED_FILES=(
-    "config.json"
-    "tokenizer.json"
-    "tokenizer_config.json"
-)
-OPTIONAL_FILES=(
-    "special_tokens_map.json"
-    "generation_config.json"
-    "chat_template.jinja"
-)
-
-fetch_url() {
-    local url="$1"
-    local out="$2"
-    local auth_args=()
-    if [[ -n "${HF_TOKEN:-}" ]]; then
-        auth_args=(-H "Authorization: Bearer ${HF_TOKEN}")
-    fi
-    curl -fsSL "${auth_args[@]}" "${url}" -o "${out}"
-}
-
-for fname in "${REQUIRED_FILES[@]}"; do
-    echo "  -> ${fname} (required)"
-    fetch_url "${HF_BASE}/${fname}" "${TOK_DIR}/${fname}"
-done
-
-for fname in "${OPTIONAL_FILES[@]}"; do
-    if fetch_url "${HF_BASE}/${fname}" "${TOK_DIR}/${fname}.tmp" 2>/dev/null; then
-        mv "${TOK_DIR}/${fname}.tmp" "${TOK_DIR}/${fname}"
-        echo "  -> ${fname} (optional, present)"
-    else
-        rm -f "${TOK_DIR}/${fname}.tmp"
-        echo "  -> ${fname} (optional, not present upstream)"
+for dir in "$WHEELS_DIR" "$TOK_DIR"; do
+    if [[ -n "$(find "$dir" -mindepth 1 -print -quit)" ]]; then
+        echo "ERROR: stage into empty wheels and tokenizer directories to avoid mixing revisions: $dir" >&2
+        exit 1
     fi
 done
+
+# Raspberry Pi OS Bookworm (glibc 2.36) accepts older manylinux wheels too.
+platforms=(--platform manylinux2014_aarch64)
+for minor in {36..17}; do
+    platforms+=(--platform "manylinux_2_${minor}_aarch64")
+done
+echo "[stage_offline] Downloading CPython ${PY_VER} wheels including all renderer dependencies ..."
+target=("--only-binary=:all:" "${platforms[@]}" --implementation cp --python-version "$PY_VER")
+python3 -m pip download --dest "$WHEELS_DIR" "${target[@]}" -r "$SCRIPT_DIR/requirements.txt"
+python3 -m pip install --dry-run --ignore-installed --no-index --find-links "$WHEELS_DIR" \
+    "${target[@]}" -r "$SCRIPT_DIR/requirements.txt"
+
+echo "[stage_offline] Fetching frozen INTELLECT-4 tokenizer files ..."
+while read -r digest fname; do
+    curl --retry 3 -fsSL "$HF_BASE/$fname" -o "$TOK_DIR/$fname"
+done < "$SCRIPT_DIR/tokenizer.sha256"
+(cd "$TOK_DIR" && sha256sum -c "$SCRIPT_DIR/tokenizer.sha256")
 
 echo "[stage_offline] Writing SHA256SUMS manifest in ${DEST_ROOT} ..."
 (

@@ -16,8 +16,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import Mock
 from pathlib import Path
-from types import SimpleNamespace
 
 HERE = Path(__file__).resolve().parent
 GATE_ROOT = HERE.parent
@@ -38,7 +38,7 @@ from agent.renderer_bridge import (  # noqa: E402
     EngineSessionClient,
     PrefixContinuousStreamer,
     PrefixDivergenceError,
-    PrimeRenderersAdapter,
+    load_offline_renderer,
     SyntheticByteTokenRenderer,
     ToolCallSpec,
 )
@@ -176,26 +176,19 @@ class TestGate4PrimeAgent(unittest.TestCase):
 
     def test_02_renderers_bridge_prefix_continuity_and_gen1_streaming_parity(self) -> None:
         """GEN 1 live token streaming matches batch GEN N and rejects prefix re-tokenization drift."""
-        # Verify PrimeRenderersAdapter wrapping PrimeIntellect-ai/renderers style objects
-        mock_tok = SimpleNamespace(
-            get_vocab=lambda: {"<|thought|>": 502, "<|/thought|>": 503, "<|end|>": 511},
-            decode=lambda ids, skip_special_tokens=False: "".join(chr(65 + (i % 26)) for i in ids),
-        )
-        mock_rdr = SimpleNamespace(
-            stop_token_ids=[1, 511],
-            render_ids=lambda msgs, add_generation_prompt=True, tools=None: [0, 10, 20, 30],
-            parse_response=lambda comp, prompt_ids=None: SimpleNamespace(
-                content="ok",
-                reasoning_content="plan",
-                tool_calls=[{"id": "c0", "function": {"name": "multiply", "arguments": '{"a":17,"b":23}'}}],
-            ),
-        )
-        adapter = PrimeRenderersAdapter(mock_rdr, mock_tok)
-        self.assertEqual(adapter.render_ids([{"role": "user", "content": "hi"}]), [0, 10, 20, 30])
-        parsed_mock = adapter.parse_response([502, 12, 503, 15])
-        self.assertEqual(parsed_mock.reasoning_content, "plan")
-        self.assertEqual(parsed_mock.tool_calls[0].name, "multiply")
-        self.assertEqual(parsed_mock.tool_calls[0].arguments, {"a": 17, "b": 23})
+        # Real renderer round trips run separately with the frozen tokenizer.
+        with self.assertRaises(ValueError):
+            load_offline_renderer("synthetic", vocab_size=129280)
+
+        # Long prompts can exceed either the byte or ID capacity of the wire protocol.
+        for prompt in ([128016] * 8000, [1] * 8193):
+            client = Mock()
+            client.send_raw.return_value = "OK"
+            EngineSessionClient.gen_step(client, prompt, 1)
+            lines = [args[0][0] for args in client.send_raw.call_args_list]
+            self.assertEqual([line.split()[1] for line in lines], ["0", "1"])
+            self.assertTrue(all(len(line) < 32768 for line in lines))
+            self.assertEqual([int(t) for line in lines for t in line.split()[2].split(",")], prompt)
 
         # Verify live GEN 1 streaming parity on the real ARM64 assembly engine across 2 turns
         rdr = SyntheticByteTokenRenderer(vocab_size=512, stop_ids=())

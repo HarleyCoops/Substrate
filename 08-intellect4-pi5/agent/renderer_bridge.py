@@ -1,6 +1,6 @@
 """Offline PrimeIntellect-ai/renderers token-ID bridge and live token-by-token socket streamer.
 
-Enforces strict runtime air-gap (HF_HUB_OFFLINE=1, TRANSFORMERS_OFFLINE=1), keeps all text
+Enables offline tokenizer loading (HF_HUB_OFFLINE=1, TRANSFORMERS_OFFLINE=1), keeps all text
 templating and tokenization outside the freestanding ARM64 assembly binary, preserves exact KV
 prefix continuity via STATS pos=<cur_pos> + full_ids[cur_pos:], and streams token-by-token over
 Unix domain socket or pipe using GEN 1 <delta_csv> followed by GEN 1 <last_sampled_id>.
@@ -8,6 +8,7 @@ Unix domain socket or pipe using GEN 1 <delta_csv> followed by GEN 1 <last_sampl
 
 from __future__ import annotations
 
+from copy import deepcopy
 import json
 import os
 import socket
@@ -17,7 +18,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Sequence
 
-# Enforce zero-network air-gapped operation before any optional HF / renderers import.
+# Disable online Hugging Face loading before importing renderers.
 os.environ["HF_HUB_OFFLINE"] = "1"
 os.environ["TRANSFORMERS_OFFLINE"] = "1"
 os.environ["TOKENIZERS_PARALLELISM"] = "false"
@@ -44,6 +45,17 @@ class ParsedAssistantTurn:
     tool_calls: list[ToolCallSpec] = field(default_factory=list)
     completion_ids: list[int] = field(default_factory=list)
     stop_reason: str = "max_tokens"
+
+    def as_message(self) -> dict[str, Any]:
+        msg = {
+            "role": "assistant", "content": self.content, "reasoning_content": self.reasoning_content,
+            "completion_ids": list(self.completion_ids),
+        }
+        if self.tool_calls:
+            msg["tool_calls"] = [
+                {"id": tc.id, "name": tc.name, "arguments": tc.arguments} for tc in self.tool_calls
+            ]
+        return msg
 
 
 @dataclass
@@ -120,10 +132,21 @@ class EngineSessionClient:
     def gen_step(self, input_ids: Sequence[int], max_new: int = 1) -> list[int]:
         if not input_ids:
             raise ValueError("gen_step requires at least 1 input token ID")
-        if max_new < 0:
-            raise ValueError("max_new must be >= 0")
-        csv_ids = ",".join(str(int(t)) for t in input_ids)
-        reply = self.send_raw(f"GEN {int(max_new)} {csv_ids}")
+        if not 0 <= max_new <= 8192:
+            raise ValueError("Requested output exceeds the engine token buffer")
+        # The server has a 32 KiB line buffer and space for 8192 IDs.
+        # Only the final chunk may sample. Earlier chunks fill KV with GEN 0.
+        parts = []
+        size = 0
+        for tid in input_ids:
+            part = str(int(tid))
+            if len(parts) == 8192 or size + len(part) + 1 > 32768 - 16:
+                self.send_raw("GEN 0 " + ",".join(parts))
+                size = 0
+                parts.clear()
+            parts.append(part)
+            size += len(part) + 1
+        reply = self.send_raw(f"GEN {int(max_new)} " + ",".join(parts))
         if reply == "OK":
             return []
         payload = reply[3:].strip()
@@ -209,6 +232,7 @@ class BaseTokenRenderer:
         self,
         completion_ids: Sequence[int],
         prompt_ids: Sequence[int] | None = None,
+        tools: Sequence[dict[str, Any]] | None = None,
     ) -> ParsedAssistantTurn:
         raise NotImplementedError
 
@@ -239,106 +263,94 @@ def _parse_json_tool_payload(raw_text: str, call_idx: int) -> ToolCallSpec | Non
 
 
 class PrimeRenderersAdapter(BaseTokenRenderer):
-    """Adapter around PrimeIntellect-ai/renderers (load_tokenizer + create_renderer)."""
+    """INTELLECT-4 uses untagged reasoning, user/content fields and a turn-level return."""
 
-    def __init__(
-        self,
-        renderer_obj: Any,
-        tokenizer_obj: Any,
-        stop_ids: Sequence[int] = INTELLECT4_DEFAULT_STOP_IDS,
-    ) -> None:
+    def __init__(self, renderer_obj: Any, tokenizer_obj: Any) -> None:
         self._rdr = renderer_obj
         self._tok = tokenizer_obj
-        extra_stops = getattr(renderer_obj, "stop_token_ids", None) or ()
-        merged = list(dict.fromkeys([*stop_ids, *(int(x) for x in extra_stops)]))
-        self.stop_token_ids = tuple(merged)
-        self.thought_open_id = self._lookup_special(["<|thought|>", "<think>"])
-        self.thought_close_id = self._lookup_special(["<|/thought|>", "</think>", "<|end|>"])
-        self.tool_open_id = self._lookup_special(["<tool_call>", "<|tool_call|>", "<|call|>"])
-        self.tool_close_id = self._lookup_special(["</tool_call>", "<|/tool_call|>", "<|call|>"])
+        self.stop_token_ids = tuple(renderer_obj.get_stop_token_ids())
+        if set(self.stop_token_ids) != set(INTELLECT4_DEFAULT_STOP_IDS):
+            raise ValueError(f"Unexpected INTELLECT-4 stop tokens: {self.stop_token_ids}")
+        self.return_id = tokenizer_obj.convert_tokens_to_ids("<｜return｜>")
 
-    def _lookup_special(self, candidates: Sequence[str]) -> int | None:
-        vocab = getattr(self._tok, "get_vocab", lambda: {})()
-        for tok in candidates:
-            if tok in vocab:
-                return int(vocab[tok])
-        convert = getattr(self._tok, "convert_tokens_to_ids", None)
-        unk_id = getattr(self._tok, "unk_token_id", None)
-        if callable(convert):
-            for tok in candidates:
-                tid = convert(tok)
-                if isinstance(tid, int) and tid >= 0 and tid != unk_id:
-                    return tid
-        return None
+    def render_ids(self, messages, tools=None, add_generation_prompt=True) -> list[int]:
+        return self._rdr.render_ids(list(messages), tools=tools, add_generation_prompt=add_generation_prompt)
 
-    def render_ids(
-        self,
-        messages: Sequence[dict[str, Any]],
-        tools: Sequence[dict[str, Any]] | None = None,
-        add_generation_prompt: bool = True,
-    ) -> list[int]:
-        kwargs: dict[str, Any] = {"add_generation_prompt": add_generation_prompt}
-        if tools is not None:
-            kwargs["tools"] = list(tools)
-        try:
-            ids = self._rdr.render_ids(list(messages), **kwargs)
-        except TypeError:
-            kwargs.pop("tools", None)
-            ids = self._rdr.render_ids(list(messages), **kwargs)
-        return [int(x) for x in ids]
+    def extend(self, prompt, completion, new_messages, tools, call_ids) -> list[int]:
+        rendered = self._rdr.bridge_to_next_turn(
+            prompt, completion, list(new_messages), tools=tools, previous_tool_call_ids=call_ids
+        )
+        if rendered is None:
+            raise PrefixDivergenceError("Cannot extend this INTELLECT-4 turn safely. Reset the session.")
+        return rendered.token_ids
 
     def decode_token(self, token_id: int) -> str:
-        return str(self._tok.decode([int(token_id)], skip_special_tokens=False))
+        return self.decode_ids([token_id])
 
     def decode_ids(self, token_ids: Sequence[int]) -> str:
-        return str(self._tok.decode([int(x) for x in token_ids], skip_special_tokens=False))
+        return self._tok.decode(list(token_ids), skip_special_tokens=False)
 
-    def parse_response(
-        self,
-        completion_ids: Sequence[int],
-        prompt_ids: Sequence[int] | None = None,
-    ) -> ParsedAssistantTurn:
-        comp_list = [int(x) for x in completion_ids]
-        try:
-            parsed = self._rdr.parse_response(comp_list, prompt_ids=list(prompt_ids or []))
-        except TypeError:
-            parsed = self._rdr.parse_response(comp_list)
+    def live_decoder(self, on_thought, on_content):
+        from renderers.intellect4 import TAGS
+        from tokenizers.decoders import DecodeStream
 
-        content = str(getattr(parsed, "content", "") or "")
-        reasoning = str(getattr(parsed, "reasoning_content", "") or "")
-        raw_calls = getattr(parsed, "tool_calls", None) or []
-        calls: list[ToolCallSpec] = []
-        for idx, tc in enumerate(raw_calls):
-            if isinstance(tc, dict):
-                fn = tc.get("function", tc)
-                name = str(fn.get("name", ""))
-                args = fn.get("arguments", {})
-                tc_id = str(tc.get("id", f"call_{idx}"))
-            else:
-                fn = getattr(tc, "function", tc)
-                name = str(getattr(fn, "name", ""))
-                args = getattr(fn, "arguments", {})
-                tc_id = str(getattr(tc, "id", f"call_{idx}"))
-            if isinstance(args, str):
-                try:
-                    args = json.loads(args)
-                except json.JSONDecodeError:
-                    args = {"raw": args}
-            if name:
-                calls.append(ToolCallSpec(id=tc_id, name=name, arguments=dict(args)))
+        tags = {self._tok.convert_tokens_to_ids(tag): tag for tag in TAGS}
+        decoder = DecodeStream(skip_special_tokens=False)
+        mode = "reasoning"
 
-        stop_reason = "tool_call" if calls else "stop"
-        return ParsedAssistantTurn(
-            content=content,
-            reasoning_content=reasoning,
-            tool_calls=calls,
-            completion_ids=comp_list,
-            stop_reason=stop_reason,
-        )
+        def emit(tid: int) -> None:
+            nonlocal mode, decoder
+            if tid in tags:
+                tag = tags[tid]
+                if mode == "reasoning" and tag == "<｜user｜>":
+                    mode = "user"
+                elif mode == "user" and tag == "<｜content｜>":
+                    mode = "content"
+                else:
+                    # Tool arguments also contain content fields. Never display those.
+                    mode = "hidden"
+                decoder = DecodeStream(skip_special_tokens=False)
+                return
+            callback = on_thought if mode == "reasoning" else on_content if mode == "content" else None
+            if callback:
+                piece = decoder.step(self._tok.backend_tokenizer, tid)
+                if piece:
+                    callback(piece, tid)
+
+        return emit
+
+    def parse_response(self, completion_ids, prompt_ids=None, tools=None) -> ParsedAssistantTurn:
+        ids = list(completion_ids)
+        parsed = self._rdr.parse_response(ids, tools=tools, prompt_ids=prompt_ids)
+        turn = ParsedAssistantTurn(parsed.content or "", parsed.reasoning_content or "", completion_ids=ids)
+        if not ids or ids[-1] not in self.stop_token_ids:
+            return turn  # Never dispatch a partial turn, even after one closed call.
+        turn.stop_reason = "stop"
+        if ids[-1] != self.return_id or not parsed.tool_calls:
+            return turn
+        if self._rdr.format_violation(ids):
+            raise ValueError("Malformed INTELLECT-4 tool turn")
+        schemas = {s["name"]: s["parameters"] for s in tools or []}
+        for idx, call in enumerate(parsed.tool_calls):
+            if call.status != "ok" or call.name not in schemas or not isinstance(call.arguments, dict):
+                raise ValueError(f"Invalid or unavailable tool call: {call.name!r}")
+            schema = schemas[call.name]
+            args = call.arguments
+            props = schema["properties"]
+            if not set(schema.get("required", ())) <= args.keys() <= props.keys():
+                raise ValueError(f"Invalid arguments for {call.name}")
+            for key, value in args.items():
+                kind = props[key]["type"]
+                allowed = {"string": (str,), "integer": (int,), "number": (int, float)}
+                if type(value) not in allowed[kind]:
+                    raise ValueError(f"Expected {kind} for {call.name}.{key}")
+            turn.tool_calls.append(ToolCallSpec(f"call_{idx}", call.name, args))
+        turn.stop_reason = "tool_call"
+        return turn
 
 
 class RawTokenizerHarmonyRenderer(BaseTokenRenderer):
-    """Offline token-boundary Harmony / INTELLECT-4 renderer backed by tokenizers.Tokenizer."""
+    """Tiny CI fixture renderer backed by tokenizers.Tokenizer."""
 
     def __init__(
         self,
@@ -430,6 +442,7 @@ class RawTokenizerHarmonyRenderer(BaseTokenRenderer):
         self,
         completion_ids: Sequence[int],
         prompt_ids: Sequence[int] | None = None,
+        tools: Sequence[dict[str, Any]] | None = None,
     ) -> ParsedAssistantTurn:
         del prompt_ids
         return _parse_token_level_completion(self, [int(x) for x in completion_ids])
@@ -571,6 +584,7 @@ class SyntheticByteTokenRenderer(BaseTokenRenderer):
         self,
         completion_ids: Sequence[int],
         prompt_ids: Sequence[int] | None = None,
+        tools: Sequence[dict[str, Any]] | None = None,
     ) -> ParsedAssistantTurn:
         del prompt_ids
         return _parse_token_level_completion(self, [int(x) for x in completion_ids])
@@ -650,54 +664,39 @@ def _parse_token_level_completion(
 def load_offline_renderer(
     tokenizer_dir: Path | str | None,
     vocab_size: int | None = None,
-    renderer_name: str = "auto",
 ) -> BaseTokenRenderer:
-    """Load PrimeIntellect-ai/renderers offline, falling back to tokenizers.Tokenizer or synthetic CI mode."""
+    """Use Prime's native format for production. Only tiny stores may use CI renderers."""
     if tokenizer_dir is None or str(tokenizer_dir) == "synthetic":
-        return SyntheticByteTokenRenderer(vocab_size=vocab_size or 512)
+        if vocab_size not in (None, 512):
+            raise ValueError("Synthetic renderer requires the tiny store")
+        return SyntheticByteTokenRenderer()
 
-    path = Path(tokenizer_dir)
-    if not path.exists():
-        raise FileNotFoundError(f"Offline tokenizer path does not exist: {path}")
+    path = Path(tokenizer_dir).resolve(strict=True)
+    if vocab_size == 512:
+        meta = path / "synthetic_renderer.json"
+        if meta.is_file():
+            cfg = json.loads(meta.read_text(encoding="utf-8"))
+            return SyntheticByteTokenRenderer(stop_ids=tuple(cfg.get("stop_token_ids", [1, 511])))
+        return RawTokenizerHarmonyRenderer(path / "tokenizer.json" if path.is_dir() else path)
 
-    tok_json = path / "tokenizer.json" if path.is_dir() else path
-    if tok_json.is_file():
-        meta_cfg = (path / "synthetic_renderer.json") if path.is_dir() else (path.parent / "synthetic_renderer.json")
-        if meta_cfg.is_file():
-            cfg = json.loads(meta_cfg.read_text(encoding="utf-8"))
-            return SyntheticByteTokenRenderer(
-                vocab_size=int(cfg.get("vocab_size", vocab_size or 512)),
-                stop_ids=tuple(int(x) for x in cfg.get("stop_token_ids", [1, 511])),
-            )
+    if not (path / "tokenizer.json").is_file():
+        raise FileNotFoundError(f"Missing offline tokenizer.json in {path}")
+    from renderers import Intellect4RendererConfig, create_renderer
+    from renderers.base import load_tokenizer
 
-    # 1. Try PrimeIntellect-ai/renderers (load_tokenizer + create_renderer)
-    try:
-        from renderers import create_renderer  # type: ignore[import-not-found]
+    tok = load_tokenizer(str(path))
+    if vocab_size is not None and len(tok) != vocab_size:
+        raise ValueError(f"Tokenizer has {len(tok)} tokens but store expects {vocab_size}")
+    return PrimeRenderersAdapter(create_renderer(tok, Intellect4RendererConfig()), tok)
 
-        try:
-            from renderers.base import load_tokenizer  # type: ignore[import-not-found]
 
-            tok = load_tokenizer(str(path))
-        except Exception:
-            from transformers import AutoTokenizer  # type: ignore[import-not-found]
-
-            tok = AutoTokenizer.from_pretrained(str(path), local_files_only=True)
-
-        try:
-            rdr = create_renderer(tok, renderer=renderer_name)
-        except TypeError:
-            rdr = create_renderer(tok)
-        return PrimeRenderersAdapter(rdr, tok)
-    except ImportError:
-        pass
-
-    # 2. Fallback to raw Hugging Face Rust tokenizers.Tokenizer
-    if tok_json.is_file():
-        return RawTokenizerHarmonyRenderer(tok_json)
-
-    raise RuntimeError(
-        f"Could not load offline tokenizer at {path}: install PrimeIntellect-ai/renderers or tokenizers wheel."
-    )
+@dataclass
+class _PreviousTurn:
+    messages: list[dict[str, Any]]
+    tools: list[dict[str, Any]]
+    prompt: list[int]
+    completion: list[int]
+    call_ids: list[str]
 
 
 class PrefixContinuousStreamer:
@@ -712,10 +711,12 @@ class PrefixContinuousStreamer:
         self.renderer = renderer
         # Exact sequence of token IDs already forwarded into the engine KV cache (len == engine pos).
         self.forwarded_ids: list[int] = []
+        self._previous: _PreviousTurn | None = None
 
     def sync_reset(self) -> None:
         self.client.reset()
         self.forwarded_ids.clear()
+        self._previous = None
 
     def attach_loaded_kv_prefix(self, prefix_ids: Sequence[int]) -> None:
         st = self.client.stats()
@@ -725,6 +726,7 @@ class PrefixContinuousStreamer:
                 f"Loaded KV pos={cur_pos} does not match recorded prefix length {len(prefix_ids)}"
             )
         self.forwarded_ids = [int(x) for x in prefix_ids]
+        self._previous = None
 
     def compute_unforwarded_suffix(
         self,
@@ -734,13 +736,22 @@ class PrefixContinuousStreamer:
         """Query STATS pos=<cur_pos>, render full_ids, verify prefix invariance, and return delta suffix."""
         st = self.client.stats()
         cur_pos = int(st.get("pos", 0))
-        full_ids = self.renderer.render_ids(messages, tools=tools, add_generation_prompt=True)
+        previous = self._previous
+        if previous is not None and isinstance(self.renderer, PrimeRenderersAdapter):
+            n = len(previous.messages)
+            if list(messages[:n]) != previous.messages or list(tools or []) != previous.tools:
+                raise PrefixDivergenceError("Conversation history or tool schemas changed after sampling")
+            full_ids = self.renderer.extend(
+                previous.prompt, previous.completion, messages[n:], tools, previous.call_ids
+            )
+        else:
+            full_ids = self.renderer.render_ids(messages, tools=tools, add_generation_prompt=True)
 
         if cur_pos > len(full_ids):
             raise PrefixDivergenceError(
                 f"Engine KV pos ({cur_pos}) exceeds rendered prompt length ({len(full_ids)})"
             )
-        if self.forwarded_ids:
+        if self.forwarded_ids or cur_pos:
             if len(self.forwarded_ids) != cur_pos:
                 raise PrefixDivergenceError(
                     f"Tracked prefix length ({len(self.forwarded_ids)}) != engine STATS pos ({cur_pos})"
@@ -768,15 +779,18 @@ class PrefixContinuousStreamer:
         """Execute one assistant turn with strict prefix delta and live GEN 1 token-by-token streaming."""
         full_ids, cur_pos, delta_ids = self.compute_unforwarded_suffix(messages, tools=tools)
 
+        stats_before = self.client.stats()
         # Let residency harness pre-warm exact Layer 0..n_hash_layers-1 tid2eid bricks before GEN begins.
         if on_prefill_ids is not None:
             on_prefill_ids(delta_ids)
 
-        stats_before = self.client.stats()
         stop_set = set(self.renderer.stop_token_ids)
         completion_ids: list[int] = []
         in_thought = False
         in_tool = False
+        native_emit = None
+        if isinstance(self.renderer, PrimeRenderersAdapter):
+            native_emit = self.renderer.live_decoder(on_thought_delta, on_content_delta)
 
         # Step 1: Prefill unforwarded delta_ids and sample first token (GEN 1 <delta_ids_csv>)
         t_p0 = time.monotonic()
@@ -806,6 +820,9 @@ class PrefixContinuousStreamer:
             nonlocal in_thought, in_tool
             if tid in stop_set:
                 return True
+            if native_emit is not None:
+                native_emit(tid)
+                return False
             if self.renderer.thought_open_id is not None and tid == self.renderer.thought_open_id and not in_tool:
                 in_thought = True
                 return False
@@ -831,10 +848,6 @@ class PrefixContinuousStreamer:
             return False
 
         should_stop = emit_live_token(last_tok)
-        if not should_stop and stop_on_tool_call:
-            probe = self.renderer.parse_response(completion_ids, prompt_ids=full_ids)
-            if probe.tool_calls:
-                should_stop = True
 
         # Step 2..N: Feed last_sampled_id one step at a time (GEN 1 <last_tok>)
         t_d0 = time.monotonic()
@@ -847,14 +860,15 @@ class PrefixContinuousStreamer:
             last_tok = int(nxt[0])
             completion_ids.append(last_tok)
             should_stop = emit_live_token(last_tok)
-            if not should_stop and stop_on_tool_call:
-                probe = self.renderer.parse_response(completion_ids, prompt_ids=full_ids)
-                if probe.tool_calls:
-                    should_stop = True
         decode_s = time.monotonic() - t_d0
 
         stats_after = self.client.stats()
-        parsed_final = self.renderer.parse_response(completion_ids, prompt_ids=full_ids)
+        parsed_final = self.renderer.parse_response(completion_ids, prompt_ids=full_ids, tools=tools)
+        if isinstance(self.renderer, PrimeRenderersAdapter):
+            self._previous = _PreviousTurn(
+                deepcopy([*messages, parsed_final.as_message()]), deepcopy(list(tools or [])),
+                full_ids, list(completion_ids), [call.id for call in parsed_final.tool_calls],
+            )
         return parsed_final, StreamStepMetrics(
             prefill_tokens=len(delta_ids),
             generated_tokens=len(completion_ids),

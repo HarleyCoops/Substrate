@@ -87,3 +87,7 @@ test: test-measure test-store test-kernels test-parity test-agent
 
 clean:
 	rm -rf $(BUILD_DIR)
+
+.PHONY: test-renderer
+test-renderer: $(ENGINE_BIN) check
+	QEMU="$(QEMU)" $(PYTHON) tests/test_intellect4_renderer.py -v

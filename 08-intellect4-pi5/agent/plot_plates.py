@@ -225,7 +225,7 @@ def render_top_bricks_plate(
     brick_counts: Counter[tuple[int, int]],
     route_points: Sequence[tuple[int, int, int]],
     out_path: Path,
-    hash_layer_cutoff: int = 21,
+    hash_layer_cutoff: int = 3,
     top_n: int = 12,
 ) -> Path:
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -332,7 +332,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--routes", type=Path, default=None, help="Path to session/routes.csv")
     p.add_argument("--out-dir", type=Path, required=True, help="Output directory for PNG plates")
     p.add_argument("--prefix", type=str, default="pi5-v2", help="Filename prefix (default: pi5-v2)")
-    p.add_argument("--hash-layers", type=int, default=21, help="Hash-routed layer cutoff (21 on INTELLECT-4, 2 on tiny CI)")
+    p.add_argument("--hash-layers", type=int, default=3, help="Hash-routed layer cutoff (3 on INTELLECT-4, 2 on tiny CI)")
     return p
 
 
