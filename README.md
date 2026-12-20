@@ -2,9 +2,20 @@
 
 ## Latest results · 20 December 2026
 
-**An experimental ARM64 build matched all 24 reference tokens on a 16 GB Raspberry Pi 5.** The test used the first four of INTELLECT-4’s 43 layers. On the default suite with F32 KV, the experimental build matched **192/208 expert sets**. The deployed build remains unchanged at **18/24 tokens** and **176/208 expert sets**.
+**On a 16 GB Raspberry Pi 5, an experimental build matched the native `llama.cpp` reference on 24/24 tokens and 207/208 expert sets.** The test used the first four of INTELLECT-4’s 43 layers with a 16-bit key-value cache (F16 KV). The deployed engine remains unchanged.
 
-**Full-model conversion has started.** Prime began exporting all 43 layers to BF16 GGUF. The next steps are to calibrate, quantize and verify the weights, then transfer them to the Pi for full-model inference.
+Two programs can choose different experts and still produce the same tokens. [When would changing a route change the answer?](#expert-routing-as-a-controllable-interface-for-personalized-intelligence)
+
+| Reported by (UTC) | Milestone | Result |
+| --- | --- | --- |
+| 19:01 | Full-model export | Prime had written **347.95 GB** to the intermediate BF16 GGUF. Calibration, quantization, verification and the full 43-layer Pi run remain ahead. |
+| 18:58 | Calibration preparation | The calibration binary detected both GPUs. Its dry run matched the original build’s layout for all 1,328 tensors. |
+| 18:56 | [Candidate 03](#experimental-build-on-the-pi) | F16 matched every token on the three default prompts. The same build regressed with F32 KV and failed a compressor test. |
+| 18:35 | [PR #23](https://github.com/HarleyCoops/Substrate/pull/23) | Merged the pilot launcher, KV precision reporting and F16 rollback support. |
+| 18:33 | Candidate 02 | All 32 native tests passed. F32 matched 24/24 token IDs and 193/208 expert sets on the default suite, plus the next token and all 44 expert sets on the fixed replay. |
+
+<details>
+<summary>Earlier milestones on 20 December 2026</summary>
 
 | UTC | Milestone | Result |
 | --- | --- | --- |
@@ -16,6 +27,8 @@
 | 17:57 | Pi verification | All 32 native tests and all six cache restore checks passed. Switching back to F16 reproduced the original tokens and routing traces. |
 | 17:56 | [Fixed-prefix replay](#using-the-disagreement-to-test-a-repair) | With 32-bit KV, the programs agreed on 44/44 expert sets, up from 43/44 at 16 bits. They still chose different next tokens. |
 | 17:29 | [First four-layer run](#intellect-4-on-raspberry-pi-5) | The Pi verified 104 shared tensors and 3,072 expert slices on NVMe and generated tokens from the quantized weights. |
+
+</details>
 
 [Compare F16 and F32](#intellect-4-on-raspberry-pi-5) · [Reproduce the pilot](08-intellect4-pi5/pi/RUNBOOK.md#replaying-the-four-layer-pilot) · [Read the 43-layer plan](08-intellect4-pi5/PLAN.md)
 
@@ -82,7 +95,9 @@ The plan reserves another 1.50 GiB for Linux and 0.90 GiB for headroom. The big 
 
 ## Follow one invoice from start to finish
 
-An accountant opens an invoice, checks the supplier, compares the charges with a contract, spots a duplicate fee and drafts a dispute. Imagine recording that entire job as **one trace**, with each step lined up against the experts that lit up.
+An accountant sees two $75 call-out fees for one visit covering two work orders. Under a contract that allows one fee per visit, the second charge is a duplicate. Under a contract that allows one fee per work order, both charges are valid. Can a local model flag the first case and approve the second?
+
+Imagine recording the review as **one private trace**. At each step, line up the contract clause, the model’s decision and the experts it selected.
 
 Across hundreds of invoices, how often does a particular expert get selected? For task **T**, count the tokens processed at that layer, **N(T)**, and the ones that selected expert **i**, **Nᵢ(T)**. Dividing the second count by the first gives the observed selection rate.
 
@@ -90,17 +105,36 @@ Across hundreds of invoices, how often does a particular expert get selected? Fo
 P(E_i \mid T) = \frac{N_i(T)}{N(T)}
 ```
 
-If the same experts repeatedly light up during contract checks, the Pi could load them before the next check begins. An accountant and an engineer could develop different memory profiles while using identical weights.
+If the same experts recur during contract checks, the Pi could load them before the next check begins. An accountant and an engineer could develop different memory profiles while using identical weights.
 
-**That could make familiar work faster. Changing how the model makes a decision takes another step.**
+## Expert routing as a controllable interface for personalized intelligence
+
+**What can the owner change?** Substrate can already use a trace to decide which experts to keep in RAM. Our hypothesis is that an owner could also enable a small, reversible change to expert selection for a specific task. The accountant could turn it on for invoice review, leave it off for drafting emails and compare both settings on the same bill.
+
+At each layer the [router](08-intellect4-pi5/engine/router.S) selects six experts. Layers 0–2 look up their IDs by token. Layers 3–42 select them using learned scores. In the four-layer pilot, only layer 3 makes that learned choice. If the sixth and seventh scores are close, a small change can swap one expert. The [pilot replay](#experimental-build-on-the-pi) shows why we should measure both the route and the answer. Either can change while the other stays the same.
+
+Three projects contribute different parts of the experiment.
+
+| Project | What it contributes | Question for the invoice |
+| --- | --- | --- |
+| [Substrate](08-intellect4-pi5/agent/RUNBOOK.md) | Record selected experts and control which weight blocks are in memory. | Can the Pi review the next invoice faster with identical decisions? |
+| [FailureIsAllYouNeed](https://github.com/HarleyCoops/FailureIsAllYouNeed/blob/37d2dee30e268afc908922402d98a79715ccad8a/docs/IDEA.md) | Start with a recorded failure and replay the decision that needs to change. | At what point did the model accept a second fee for the same visit? |
+| [KimiBrainSurgery](https://github.com/HarleyCoops/KimiBrainSurgery/blob/d12efcbf5142a8aa93fae8dced0a565baa40adbc/README.md#L37-L52) | Constrain a small edit and measure which other decisions it changes. | Can we catch the duplicate while preserving valid per-work-order charges? |
 
 ## Can a mistake become a repair?
 
-Suppose the model misses the duplicate fee. A trace tells us where to investigate. To learn what caused the miss, we need to change something, replay the task and check what else changed.
+The two Breakout studies illustrate why a repair needs more than one test.
 
-[FailureIsAllYouNeed](https://github.com/HarleyCoops/FailureIsAllYouNeed) tested this idea on a small neural network playing Breakout. An AI editor changed just **three of 17,253 parameters**. Across 1,024 games, the average score rose from 1.28 to 4.05 when the player sampled moves according to their probabilities. When it always chose the highest-ranked move, performance fell. The original miss persisted.
+- **Did the original mistake go away?** In [FailureIsAllYouNeed](https://github.com/HarleyCoops/FailureIsAllYouNeed/blob/37d2dee30e268afc908922402d98a79715ccad8a/README.md#L30-L58), an editor changed three of 17,253 parameters. Across 1,024 games the mean score with sampled actions rose from 1.28 to 4.05. Greedy play got worse and the original miss persisted.
+- **What else changed?** In [KimiBrainSurgery](https://github.com/HarleyCoops/KimiBrainSurgery/blob/d12efcbf5142a8aa93fae8dced0a565baa40adbc/README.md#L37-L52), eight successive edits fixed eight targeted decisions. The median edit changed 1.8% of decisions in a separate set of test states. Mean return fell from 8.16 to 7.34.
 
-[KimiBrainSurgery](https://github.com/HarleyCoops/KimiBrainSurgery) explores how to limit those side effects. In one experiment, direct mathematical edits fixed eight targeted failures without retraining. The median edit changed 1.8% of decisions in a separate set of test situations.
+For the invoice experiment, we would first freeze the checkpoint, KV precision, prompt and decoding settings. We would reserve unseen suppliers, legitimate recurring fees and unrelated tasks before choosing any edit.
+
+1. **Test memory placement.** Replay the same invoices with and without [preloading and pinning](08-intellect4-pi5/agent/residency_harness.py). Measure NVMe bytes read and time per invoice. Require identical expert sets and token IDs.
+2. **Test one routing decision.** Replay the missed fee up to the same token. Log the scores around the sixth-place cutoff. At one learned layer, temporarily select the seventh-ranked expert in place of the sixth, recompute the mixture weights and finish the review. Undo the swap and replay. Repeat at an unrelated position as a control.
+3. **Test a reusable correction.** If the intervention reliably rescues the miss, try a small, reversible change to the router scores for that workflow. Compare it with the unchanged model and with simply spelling out the billing rule in the prompt. Measure missed duplicates and false alarms separately on the reserved cases.
+
+Keep a correction only if it rescues the original case, improves detection on unseen invoices, and passes predefined limits for false alarms and regressions elsewhere. A faster review with identical answers is a useful memory optimization in its own right.
 
 ## Intelligence you can keep
 
@@ -108,7 +142,7 @@ Suppose the model misses the duplicate fee. A trace tells us where to investigat
 W_{\mathrm{personalized}} = W_{\mathrm{original}} + \sum_{i=1}^{n} \Delta W_i
 ```
 
-Each term in the sum represents a correction that passed verification. For the accountant, that might mean catching the duplicate fee while still approving legitimate recurring charges.
+For edits to a fixed set of weights, each term represents a correction that passed verification. The owner could keep a local record of each change with the model version, the failing example, the tests it passed and a way to disable it. Memory profiles stay separate. After adding an edit, replay the earlier tests with all edits enabled to catch interactions.
 
 Whether such edits can work reliably at 284 billion parameters remains open. The ambition is for **each person or company to own the record of their experience**, control their private task traces and carry verified improvements from one machine to the next, subject to the base model’s license.
 
@@ -120,7 +154,7 @@ Whether such edits can work reliably at 284 billion parameters remains open. The
   <a href="assets/research-program.svg"><img src="assets/research-program.svg" width="600" alt="One private invoice trace supports two experiments. Preload recurring experts and check for faster, identical output. Separately, test a weight edit against the missed fee, valid charges and unrelated tasks. Keep passing edits with their tests and retest them together."></a>
 </p>
 
-The invoice is a proposed experiment. [Inkling 2 Mini on the Pi](00-engine/inkling2/pi5/README.md) demonstrated local tool use and recorded expert routes. The [Breakout study](https://github.com/HarleyCoops/FailureIsAllYouNeed) and [KimiBrainSurgery](https://github.com/HarleyCoops/KimiBrainSurgery) tested weight edits separately. Can a business carry its edits to another machine and still pass every check as those edits accumulate?
+The invoice study is proposed. [Inkling 2 Mini on the Pi](00-engine/inkling2/pi5/README.md) demonstrated local tool use and recorded expert routes. The INTELLECT-4 pilot measures agreement with a reference engine. Whether an owner can use those routes to improve decisions on new invoices remains open.
 
 ## Technical guide
 
@@ -271,14 +305,21 @@ The [test harness](08-intellect4-pi5/pi/experiment.py) compared the engine with 
 
 ### Experimental build on the Pi
 
-**2026-12-20 · 18:29 UTC — Four-layer results reported.** The experimental engine ran separately from the deployed pilot. Both comparisons used the default suite with F32 KV and the native `llama.cpp` reference.
+**20 December 2026 · Four-layer pilot.** Each candidate ran separately from the deployed engine against the native `llama.cpp` reference at matching KV precision. The [default suite](08-intellect4-pi5/pi/experiment.py) requests eight tokens for each of three prompts. It compares 52 positions across four layers, giving 208 expert sets. Only layer 3 uses learned scores to choose the six experts. The full model has 40 such layers.
 
-| Build | Matching generated token IDs | Matching expert sets |
-| --- | ---: | ---: |
-| Deployed (`46cbdb0`) | 18 / 24 | 176 / 208 |
-| Experimental | 24 / 24 | 192 / 208 |
+| Reported by (UTC) | Build | KV | Matching token IDs | Matching expert sets |
+| --- | --- | --- | ---: | ---: |
+| 17:57 | Deployed (`46cbdb0`) | F16 | 18 / 24 | 185 / 208 |
+| 17:57 | Deployed (`46cbdb0`) | F32 | 18 / 24 | 176 / 208 |
+| 18:29 | Candidate 01 | F16 | 18 / 24 | 187 / 208 |
+| 18:29 | Candidate 01 | F32 | 24 / 24 | 192 / 208 |
+| 18:33 | Candidate 02 | F16 | 18 / 24 | 188 / 208 |
+| 18:33 | Candidate 02 | F32 | 24 / 24 | 193 / 208 |
+| 18:56 | Candidate 03 | F16 | 24 / 24 | 207 / 208 |
 
-The experimental engine and the reference generated the same token sequence for each prompt. That rules out different token histories as the explanation for the 16 remaining routing disagreements. The next comparison can focus on the router inputs and scores at the first differing position.
+**Candidate 02 shows why we measure both outcomes.** On the fixed 11-token replay, all 44 expert sets matched at both precisions. Only F32 matched the next token. On the default F32 suite, every generated token matched despite 15 different expert sets. Identical token histories rule out earlier text divergence as the cause of those 15 differences.
+
+**Candidate 03 remains isolated.** It missed just one expert set with F16, regressed with F32 and failed a compressor test. The investigation traced the test failure to how the compressor reads rotation parameters. The deployed pilot still uses `46cbdb0`.
 
 ### Using the disagreement to test a repair
 
@@ -288,11 +329,11 @@ On the Pi and under **Cortex-A76 QEMU**, increasing the expert cache from 512 Mi
 
 The [four-layer pilot launcher](08-intellect4-pi5/pi/RUNBOOK.md#replaying-the-four-layer-pilot) uses F32 KV for both programs and keeps F16 available for comparison. The full 43-layer model needs its own parity test.
 
-Our next Pi experiment applies the approach in [FailureIsAllYouNeed](https://github.com/HarleyCoops/FailureIsAllYouNeed/blob/37d2dee30e268afc908922402d98a79715ccad8a/docs/IDEA.md).
+To test an engine fix, we use the same replay method as the [proposed personalization experiment](#expert-routing-as-a-controllable-interface-for-personalized-intelligence).
 
 1. Replay `1,2,3,4,5,6,7,8,9,22059,2133` with the pilot weights and fixed KV precision.
 2. Vary the NVMe read method, [expert cache residency](08-intellect4-pi5/agent/RUNBOOK.md) and KV restoration one at a time. Compare the bytes read, layer outputs and routing scores to locate the earliest difference.
-3. Keep a correction only if it fixes the recorded decision and preserves performance on independent, held-out prompts.
+3. Check the first differing layer against the reference at both KV precisions. Rerun the compressor tests, the default suite and independent prompts before changing the deployed engine.
 
 ---
 
