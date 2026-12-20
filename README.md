@@ -4,11 +4,37 @@
 
 Substrate is an experiment in running Prime Intellect’s **284-billion-parameter INTELLECT-4** offline on a **16 GB Raspberry Pi 5**. We wrote the [inference engine](08-intellect4-pi5/engine/main.S#L292) in ARM64 assembly. Our first full-model test asks INTELLECT-4 to call a local multiplication tool with `17` and `23`, report `391`, then recall both inputs.
 
+[**Open the figure notebook**](#intellect-4-figure-notebook) · [Browse 24 original figures](#original-paper-figures) · [Read the PDF](assets/intellect4/Substrate-INTELLECT-4-inference.pdf) · [Download the editable notebook and images](assets/intellect4/Substrate-figure-notebook.zip?raw=true)
+
 **How the model fits.** Quantization shrank the BF16 model file from 568.84 GB to 67.89 GB, an **8.38× reduction**. The packed weights live on an NVMe SSD. For each token, the [router](08-intellect4-pi5/engine/router.S#L30) selects six of 256 experts in each of 43 layers. The Pi can keep shared weights and a [cache of experts](08-intellect4-pi5/engine/cache.S#L199) in RAM and fetch the rest as needed.
 
 **Why the math can still work.** The 1.91-bit figure describes average storage per weight. Even a dot product with one-bit weights can have thousands of possible results. Imagine 4,096 inputs, all equal to one, with each weight either −1 or +1. Flipping a single weight from −1 to +1 adds two to the sum. That gives **4,097 possible sums**, from −4,096 to +4,096.
 
 In the [ARM64 kernel](08-intellect4-pi5/engine/kernels_iq.S#L16-L117), the CPU accumulates integer products in 32 bits, applies a scale to each block and combines the results in 32-bit floating point. A small shift can still swap the sixth and seventh experts when their scores are close. [Which relationships survive compression](#is-intelligence-fundamentally-structure), and when does a change in routing change the answer?
+
+<details>
+<summary>Try the math. If 2,049 weights are positive, what is the dot product?</summary>
+
+**The answer is 2.** The 2,049 positive terms cancel all 2,047 negative terms, with two left over.
+
+If $k$ of the 4,096 weights are positive, the sum is $k-(4096-k)=2k-4096$. There are 4,097 choices for $k$, including zero. This toy example explains how a wide sum can emerge from narrow weights. [Figure 20b](#intellect-4-figure-notebook) shows how the real kernel handles scales and corrections.
+
+</details>
+
+<details>
+<summary>Which changed the winning token on the Pi, a larger expert cache or higher KV precision?</summary>
+
+**KV precision changed the winner.** We replayed the same 11 input tokens on the four-layer pilot. Growing the expert cache from 512 MiB to 2 GiB eliminated 125 evictions in F16 and left all 129,280 next-token scores byte-identical.
+
+| Engine setting | Last expert selected at layer 3, input position 7 | Winning token ID |
+| --- | ---: | ---: |
+| F16 KV, 512 MiB expert cache | 208 | 65802 |
+| F16 KV, 2 GiB expert cache | 208 | 65802 |
+| F32 KV, 2 GiB expert cache | 6 | 122445 |
+
+The expert cache controls which weights stay in RAM. KV precision controls how the engine rounds attention state. The replay shows both a route change and a different winner. It does not isolate the effect of that one expert swap.
+
+</details>
 
 ## Latest results · 20 December 2026
 
@@ -236,6 +262,185 @@ The invoice study is proposed. [Inkling 2 Mini on the Pi](00-engine/inkling2/pi5
 *Local inference and multi-turn tool execution on a 16 GB Raspberry Pi 5: the terminal is on the laptop; every weight fetch, router score, and generated token executes locally off the Pi's NVMe SSD.*
 
 ---
+
+## INTELLECT-4 figure notebook
+
+Expand a question to follow one part of inference. [Browse the original figures](#original-paper-figures) to compare them with the annotations.
+
+**To draw on the figures**, [download the notebook ZIP](assets/intellect4/Substrate-figure-notebook.zip?raw=true), extract it and open `figure-notebook.html` in a browser. If you cloned the repository, open the [standalone HTML file](assets/intellect4/figure-notebook.html) directly. Drag labels, draw on any figure and choose **Save notebook** to keep your edits. The ZIP includes the [seven-page PDF](assets/intellect4/Substrate-INTELLECT-4-inference.pdf) and all 31 PNGs.
+
+The diagrams come from the [Prime Intellect Team’s INTELLECT-4 paper](https://www.primeintellect.ai/papers/intellect-4.pdf). We added the numbered notes to show where the Pi follows the model architecture and where its implementation differs from Prime’s GPU system.
+
+Start with [Figure 20b](https://www.primeintellect.ai/papers/intellect-4.pdf#page=41). The highlighted row shows a GPU running part of expert E7. For the same kind of matrix multiplication on the Pi, the [ARM64 kernel](08-intellect4-pi5/engine/kernels_iq.S#L81-L112) uses `SDOT` to accumulate integer products, then `SCVTF` and `FMADD` to convert and scale the result in FP32.
+
+![Figure 20b with the Pi’s ARM64 instructions and the calculation for one IQ1_S block. The model averages 1.91 bits per stored weight and uses 32-bit accumulators.](assets/intellect4/06-fig-20b-arm64.png)
+
+<details>
+<summary>How the weights and messages reach the engine · Figures 2 and 11</summary>
+
+The [packer](08-intellect4-pi5/store/pack.py) puts each expert’s matrices together. The [renderer](08-intellect4-pi5/agent/renderer_bridge.py#L664-L691) converts the conversation into token IDs.
+
+![Figure 2 shows where conversion begins after training. The 568.84 GB BF16 export becomes a 67.89 GB GGUF and then a 67.91 GB Pi store.](assets/intellect4/01-fig-02-weights.png)
+
+![Figure 11 shows how the INTELLECT-4 renderer preserves message roles and connects a tool result to its request.](assets/intellect4/02-fig-11-renderer.png)
+
+</details>
+
+<details>
+<summary>What the Pi remembers between tokens · Figures 6 and 15</summary>
+
+Every layer reads up to 128 recent tokens. [Compressed sparse attention](08-intellect4-pi5/engine/attention.S#L258) adds up to 512 selected entries. [Heavily compressed attention](08-intellect4-pi5/engine/attention.S#L425) adds one entry per complete 128-token block. A layer uses at most one of these two compressed paths.
+
+![Figure 6 distinguishes the key-value cache from the expert weight cache and shows how changing KV precision affected the four-layer pilot.](assets/intellect4/03-fig-06-caches.png)
+
+![Figure 15 shows the 128-token window and two forms of compressed attention. The Pi bounds temporary sparse attention storage by the smaller of 512 and the visible entry count.](assets/intellect4/04-fig-15-attention.png)
+
+</details>
+
+<details>
+<summary>How the Pi finds six experts per layer · Figure 20</summary>
+
+The [router](08-intellect4-pi5/engine/router.S#L344) chooses the experts before the [cache lookup](08-intellect4-pi5/engine/router.S#L363). The engine then [weights the six outputs and adds the shared expert](08-intellect4-pi5/engine/router.S#L451-L527).
+
+![Figure 20 compares Prime’s GPU load balancing with the Pi’s RAM and NVMe reads after routing. Six selections in each of 43 layers give 258 selections per token.](assets/intellect4/05-fig-20-routing.png)
+
+</details>
+
+<details>
+<summary>Who multiplies 17 by 23? · Figure 8</summary>
+
+The model supplies the arguments. [Local Python](08-intellect4-pi5/agent/prime_pi5.py#L190-L206) calculates the product. The [tool loop](08-intellect4-pi5/agent/prime_pi5.py#L585-L620) sends that result back to the model. This figure shows the test protocol.
+
+![Figure 8 maps the local tool test. The model requests multiply, Python computes 391, and the renderer passes the result back for the next model turn.](assets/intellect4/07-fig-08-tool-use.png)
+
+</details>
+
+### Original paper figures
+
+Open a group to view the diagrams here. Each title links to its page in the paper.
+
+<details>
+<summary>Benchmarks and training · Figures 1–5</summary>
+
+[**Figure 1. Benchmark quality and inference cost** · p. 1](https://www.primeintellect.ai/papers/intellect-4.pdf#page=1)
+
+![Benchmark quality and inference cost, figure 1 from INTELLECT-4](assets/intellect4/originals/fig-01-benchmark-quality-and-inference-cost.png)
+
+[**Figure 2. Unified post-training stack** · p. 3](https://www.primeintellect.ai/papers/intellect-4.pdf#page=3)
+
+![Unified post-training stack, figure 2 from INTELLECT-4](assets/intellect4/originals/fig-02-unified-post-training-stack.png)
+
+[**Figure 3. Benchmark highlights** · p. 4](https://www.primeintellect.ai/papers/intellect-4.pdf#page=4)
+
+![Benchmark highlights, figure 3 from INTELLECT-4](assets/intellect4/originals/fig-03-benchmark-highlights.png)
+
+[**Figure 4. Components of prime-rl** · p. 5](https://www.primeintellect.ai/papers/intellect-4.pdf#page=5)
+
+![Components of prime-rl, figure 4 from INTELLECT-4](assets/intellect4/originals/fig-04-components-of-prime-rl.png)
+
+[**Figure 5. Reinforcement learning stack** · p. 5](https://www.primeintellect.ai/papers/intellect-4.pdf#page=5)
+
+![Reinforcement learning stack, figure 5 from INTELLECT-4](assets/intellect4/originals/fig-05-reinforcement-learning-stack.png)
+
+</details>
+
+<details>
+<summary>Serving a session and running an agent · Figures 6–10</summary>
+
+[**Figure 6. Serving one agent session** · p. 6](https://www.primeintellect.ai/papers/intellect-4.pdf#page=6)
+
+![Serving one agent session, figure 6 from INTELLECT-4](assets/intellect4/originals/fig-06-serving-one-agent-session.png)
+
+[**Figure 7. Agent rollouts** · p. 10](https://www.primeintellect.ai/papers/intellect-4.pdf#page=10)
+
+![Agent rollouts, figure 7 from INTELLECT-4](assets/intellect4/originals/fig-07-agent-rollouts.png)
+
+[**Figure 8. One model call** · p. 10](https://www.primeintellect.ai/papers/intellect-4.pdf#page=10)
+
+![One model call, figure 8 from INTELLECT-4](assets/intellect4/originals/fig-08-one-model-call.png)
+
+[**Figure 9. Data Factory architecture** · p. 12](https://www.primeintellect.ai/papers/intellect-4.pdf#page=12)
+
+![Data Factory architecture, figure 9 from INTELLECT-4](assets/intellect4/originals/fig-09-data-factory-architecture.png)
+
+[**Figure 10. Base model selection** · p. 14](https://www.primeintellect.ai/papers/intellect-4.pdf#page=14)
+
+![Base model selection, figure 10 from INTELLECT-4](assets/intellect4/originals/fig-10-base-model-selection.png)
+
+</details>
+
+<details>
+<summary>Rendering messages and evaluating agents · Figures 11–14</summary>
+
+[**Figure 11. Messages and the INTELLECT-4 renderer** · p. 14](https://www.primeintellect.ai/papers/intellect-4.pdf#page=14)
+
+![Messages and the INTELLECT-4 renderer, figure 11 from INTELLECT-4](assets/intellect4/originals/fig-11-messages-and-the-intellect-4-renderer.png)
+
+[**Figure 12. Architecture of nano-rlm** · p. 16](https://www.primeintellect.ai/papers/intellect-4.pdf#page=16)
+
+![Architecture of nano-rlm, figure 12 from INTELLECT-4](assets/intellect4/originals/fig-12-architecture-of-nano-rlm.png)
+
+[**Figure 13. Online evaluation on DeepSWE** · p. 23](https://www.primeintellect.ai/papers/intellect-4.pdf#page=23)
+
+![Online evaluation on DeepSWE, figure 13 from INTELLECT-4](assets/intellect4/originals/fig-13-online-evaluation-on-deepswe.png)
+
+[**Figure 14. Harness tax** · p. 26](https://www.primeintellect.ai/papers/intellect-4.pdf#page=26)
+
+![Harness tax, figure 14 from INTELLECT-4](assets/intellect4/originals/fig-14-harness-tax.png)
+
+</details>
+
+<details>
+<summary>Attention and expert computation · Figures 15–20</summary>
+
+[**Figure 15. Attention for one query** · p. 38](https://www.primeintellect.ai/papers/intellect-4.pdf#page=38)
+
+![Attention for one query, figure 15 from INTELLECT-4](assets/intellect4/originals/fig-15-attention-for-one-query.png)
+
+[**Figure 16. Context parallelism** · p. 38](https://www.primeintellect.ai/papers/intellect-4.pdf#page=38)
+
+![Context parallelism, figure 16 from INTELLECT-4](assets/intellect4/originals/fig-16-context-parallelism.png)
+
+[**Figure 17. Halo exchange** · p. 39](https://www.primeintellect.ai/papers/intellect-4.pdf#page=39)
+
+![Halo exchange, figure 17 from INTELLECT-4](assets/intellect4/originals/fig-17-halo-exchange.png)
+
+[**Figure 18. Compressor entry ownership** · p. 39](https://www.primeintellect.ai/papers/intellect-4.pdf#page=39)
+
+![Compressor entry ownership, figure 18 from INTELLECT-4](assets/intellect4/originals/fig-18-compressor-entry-ownership.png)
+
+[**Figure 19. Indexer load balancing** · p. 39](https://www.primeintellect.ai/papers/intellect-4.pdf#page=39)
+
+![Indexer load balancing, figure 19 from INTELLECT-4](assets/intellect4/originals/fig-19-indexer-load-balancing.png)
+
+[**Figure 20. Fused load balancing in Mega MoE** · p. 41](https://www.primeintellect.ai/papers/intellect-4.pdf#page=41)
+
+![Fused load balancing in Mega MoE, figure 20 from INTELLECT-4](assets/intellect4/originals/fig-20-fused-load-balancing-in-mega-moe.png)
+
+</details>
+
+<details>
+<summary>Data, precision and scientific tasks · Figures 21–24</summary>
+
+[**Figure 21. Pretraining data swarm** · p. 47](https://www.primeintellect.ai/papers/intellect-4.pdf#page=47)
+
+![Pretraining data swarm, figure 21 from INTELLECT-4](assets/intellect4/originals/fig-21-pretraining-data-swarm.png)
+
+[**Figure 22. Training loss** · p. 49](https://www.primeintellect.ai/papers/intellect-4.pdf#page=49)
+
+![Training loss, figure 22 from INTELLECT-4](assets/intellect4/originals/fig-22-training-loss.png)
+
+[**Figure 23. Update kept and surviving moves** · p. 50](https://www.primeintellect.ai/papers/intellect-4.pdf#page=50)
+
+![Update kept and surviving moves, figure 23 from INTELLECT-4](assets/intellect4/originals/fig-23-update-kept-and-surviving-moves.png)
+
+[**Figure 24. Synthetic scientific tasks** · p. 51](https://www.primeintellect.ai/papers/intellect-4.pdf#page=51)
+
+![Synthetic scientific tasks, figure 24 from INTELLECT-4](assets/intellect4/originals/fig-24-synthetic-scientific-tasks.png)
+
+</details>
+
+[Back to the notebook](#intellect-4-figure-notebook) · [Back to the opening experiment](#substrate)
 
 ## Why `INTELLECT-4`'s MoE Architecture Makes Custom Inference Easier When You Divide Weight Storage
 
