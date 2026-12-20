@@ -10,12 +10,9 @@ NVMe KV prefix snapshots, and recording structured session/phases.jsonl and summ
 from __future__ import annotations
 
 import argparse
-import ast
-import contextlib
-import io
 import json
-import math
 import os
+import select
 import shlex
 import shutil
 import subprocess
@@ -147,17 +144,41 @@ def _read_diskstats_bytes(dev_name: str | None) -> int:
 
 
 class OfflineToolWorkspace:
-    """Air-gapped local tool suite with a persistent in-process Python RLM namespace."""
+    """Air-gapped local tool suite with a persistent Python worker."""
 
     def __init__(self, workspace_root: Path) -> None:
         self.root = workspace_root.resolve()
-        self.rlm_globals: dict[str, Any] = {
-            "__builtins__": __builtins__,
-            "ROOT": self.root,
-            "Path": Path,
-            "json": json,
-            "math": math,
-        }
+        self._worker: subprocess.Popen[str] | None = None
+
+    def close(self) -> None:
+        worker, self._worker = self._worker, None
+        if worker is not None:
+            worker.kill()
+            worker.wait()
+            worker.stdin.close()
+            worker.stdout.close()
+
+    def _python_exec(self, code: str) -> dict[str, Any]:
+        if self._worker is None:
+            self._worker = subprocess.Popen(
+                [sys.executable, "-I", "-u", str(THIS_DIR / "python_worker.py")],
+                cwd=self.root, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
+                env={"HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1", "OPENBLAS_NUM_THREADS": "1"},
+            )
+        worker = self._worker
+        assert worker.stdin is not None and worker.stdout is not None
+        try:
+            worker.stdin.write(json.dumps(code) + "\n")
+            worker.stdin.flush()
+            if not select.select([worker.stdout], [], [], 10)[0]:
+                raise TimeoutError("Python tool exceeded its time budget. Workspace reset.")
+            response = worker.stdout.readline()
+            if not response:
+                raise RuntimeError("Offline Python worker exited. Check libseccomp and memory limits.")
+            return {"tool": "python_exec", **json.loads(response)}
+        except Exception:
+            self.close()
+            raise
 
     def _safe_path(self, rel_or_abs: str) -> Path:
         cand = Path(rel_or_abs)
@@ -182,27 +203,7 @@ class OfflineToolWorkspace:
                 return {"ok": True, "tool": name, "result": prod}
 
             if name == "python_exec":
-                code = str(args.get("code", ""))
-                out_buf = io.StringIO()
-                err_buf = io.StringIO()
-                last_val: Any = None
-                with contextlib.redirect_stdout(out_buf), contextlib.redirect_stderr(err_buf):
-                    parsed_ast = ast.parse(code, mode="exec")
-                    if parsed_ast.body and isinstance(parsed_ast.body[-1], ast.Expr):
-                        prefix_mod = ast.Module(body=parsed_ast.body[:-1], type_ignores=[])
-                        expr_mod = ast.Expression(body=parsed_ast.body[-1].value)
-                        if prefix_mod.body:
-                            exec(compile(prefix_mod, "<rlm>", "exec"), self.rlm_globals)
-                        last_val = eval(compile(expr_mod, "<rlm>", "eval"), self.rlm_globals)
-                    else:
-                        exec(compile(parsed_ast, "<rlm>", "exec"), self.rlm_globals)
-                return {
-                    "ok": True,
-                    "tool": name,
-                    "stdout": out_buf.getvalue(),
-                    "stderr": err_buf.getvalue(),
-                    "result": repr(last_val) if last_val is not None else "",
-                }
+                return self._python_exec(str(args.get("code", "")))
 
             if name == "read_file":
                 target = self._safe_path(str(args.get("path", "")))
@@ -750,6 +751,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
 
     client: EngineSessionClient | None = None
+    workspace = OfflineToolWorkspace(args.workspace)
     try:
         client = EngineSessionClient.connect_unix(sock_path, timeout_s=20.0)
         harness = ClosedLoopResidencyHarness(
@@ -760,7 +762,6 @@ def main(argv: Sequence[str] | None = None) -> int:
             max_lookahead_layers=3,
             enabled=not args.no_steering,
         )
-        workspace = OfflineToolWorkspace(args.workspace)
         runner = PrimePi5AgentRunner(
             client=client,
             renderer=renderer,
@@ -812,6 +813,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         runner.write_summary()
         return 0
     finally:
+        workspace.close()
         if client is not None:
             if proc is not None:
                 try:

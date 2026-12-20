@@ -296,12 +296,17 @@ class TestGate4PrimeAgent(unittest.TestCase):
         """Full multi-turn RLM agent loop + SAVE_KV/LOAD_KV + greedy parity with/without WARM/PIN + PNG plates."""
         # 1. Direct unit check of all 5 offline tools + path escape protection
         ws = OfflineToolWorkspace(GATE_ROOT)
+        self.addCleanup(ws.close)
         self.assertEqual(ws.execute(ToolCallSpec("c1", "multiply", {"a": 17, "b": 23}))["result"], 391)
         r_py1 = ws.execute(ToolCallSpec("c2", "python_exec", {"code": "rlm_acc = 17 * 23\nrlm_acc"}))
         self.assertTrue(r_py1["ok"])
         self.assertEqual(r_py1["result"], "391")
         r_py2 = ws.execute(ToolCallSpec("c3", "python_exec", {"code": "rlm_acc + 9"}))
         self.assertEqual(r_py2["result"], "400")
+        blocked = ws.execute(ToolCallSpec("network", "python_exec", {"code": "import socket; socket.socket()"}))
+        self.assertFalse(blocked["ok"])
+        self.assertIn("PermissionError", blocked["error"])
+        self.assertEqual(ws.execute(ToolCallSpec("again", "python_exec", {"code": "rlm_acc"}))["result"], "391")
         r_ls = ws.execute(ToolCallSpec("c4", "list_dir", {"path": "agent"}))
         self.assertTrue(r_ls["ok"])
         self.assertIn("prime_pi5.py", r_ls["entries"])
