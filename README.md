@@ -2,6 +2,15 @@
 
 ## Latest results · 20 December 2026
 
+**Prime Intellect charged $28.95 in GPU time for the two conversion runs.** Each used two 96 GB NVIDIA RTX PRO 6000 GPUs on spot pricing. The second run produced the verified 43-layer INTELLECT-4 store for the Raspberry Pi 5.
+
+| Run | Billing window (UTC) | Outcome | GPU charge (USD) |
+| --- | --- | --- | ---: |
+| Interrupted | 18:25:19–19:05:32 | The worker exited during the BF16 export. | $5.6844 |
+| Successful | 19:07:49–21:51:59 | Export, calibration, quantization, packing and verification completed. | $23.2629 |
+
+The two charges total $28.9473 before rounding. Transfer and storage are excluded.
+
 **INTELLECT-4 reached 100% expert calibration coverage on Prime Intellect.** At 21:06:09 UTC, the [first complete report](08-intellect4-pi5/calibration/2026-12-20/first-complete/coverage.json) recorded samples for all 256 routed experts in each of 43 layers. That covers **11,008 experts and 33,024 gate, up and down projections**. Quantization quality and full-model inference on the Pi require separate tests.
 
 **On a 16 GB Raspberry Pi 5, an experimental build matched the native `llama.cpp` reference on 24/24 tokens and 207/208 expert sets.** The test used the first four of INTELLECT-4’s 43 layers with a 16-bit key-value cache (F16 KV). The deployed engine remains unchanged.
@@ -10,6 +19,11 @@ Two programs can choose different experts and still produce the same tokens. [Wh
 
 | Time (UTC) | Milestone | Result |
 | --- | --- | --- |
+| 22:24:12 | Pi transfer resumed | After the first session expired, the Pi rechecked and reused 592 chunks. Eight new chunks brought it to **600 of 2,024** (20.13 GB). |
+| 22:04:19 | Direct download | The Pi verified a test chunk, then began downloading the **67.91 GB** store from a separate Prime CPU sandbox over HTTPS. The Pi checks each chunk against its SHA-256 hash and verifies the whole file before inference. |
+| 21:52:31 | GPU worker released | Prime confirmed shutdown after both the BF16 backup and the private result checkpoint were secure. |
+| 21:51:57 | Private checkpoint | Prime confirmed durable storage of the quantized GGUF and the 43-layer Pi store. |
+| 21:45:19 | Second verification | Both whole-file SHA-256 checks passed. The store again matched the GGUF across all 33,024 expert slices and 1,199 shared tensors. |
 | 21:41:41 | First store verification | **Passed.** All 33,024 expert slices and 1,199 shared tensors in the packed Pi store matched the quantized GGUF. This verifies that packing preserved the quantized weights. |
 | 21:38:46 | Quantization | The 43-layer GGUF took **22 min 45 s** to quantize and measured **67.89 GB** at **1.91 bits per weight**. Packing began for the Pi. The quantizer flagged missing calibration data for some shared and attention tensors, outside the routed-expert coverage check. |
 | 21:06:09 | [Full coverage](08-intellect4-pi5/calibration/2026-12-20/first-complete/coverage.json) | The diversified corpus reached the final eight experts. The saved calibration matrix passed its [SHA-256 check](08-intellect4-pi5/calibration/2026-12-20/first-complete/SHA256SUMS). |
@@ -25,6 +39,8 @@ Two programs can choose different experts and still produce the same tokens. [Wh
 
 | UTC | Milestone | Result |
 | --- | --- | --- |
+| 19:07:49 | Second GPU run | A new two-GPU worker started with the existing model weights. |
+| 19:05:32 | First GPU run ended | The worker exited before it finished writing the BF16 GGUF. |
 | 19:01 | Full-model export | Prime had written **347.95 GB** to the intermediate BF16 GGUF. |
 | 18:58 | Calibration preparation | The calibration binary detected both GPUs. Its dry run matched the original build’s layout for all 1,328 tensors. |
 | 18:56 | [Candidate 03](#experimental-build-on-the-pi) | F16 matched every token on the three default prompts. The same build regressed with F32 KV and failed a compressor test. |
