@@ -107,6 +107,12 @@ Whether such edits can work reliably at 284 billion parameters remains open. The
 
 ---
 
+## The research program
+
+![One private invoice trace supports two experiments. Preload recurring experts and check for faster, identical output. Separately, test a weight edit against the missed fee, valid charges and unrelated tasks. Keep passing edits with their tests and retest them together.](assets/research-program.svg)
+
+The invoice is a proposed experiment. [Inkling 2 Mini on the Pi](00-engine/inkling2/pi5/README.md) demonstrated local tool use and recorded expert routes. The [Breakout study](https://github.com/HarleyCoops/FailureIsAllYouNeed) and [KimiBrainSurgery](https://github.com/HarleyCoops/KimiBrainSurgery) tested weight edits separately. Can a business carry its edits to another machine and still pass every check as those edits accumulate?
+
 ## Technical guide
 
 [Pi 5 v2 Architecture Plan](08-intellect4-pi5/PLAN.md) · [`SUBI4ST` Expert Store Spec](08-intellect4-pi5/store/FORMAT.md) · [Pi 5 Baseline Runbook](08-intellect4-pi5/baseline/RUNBOOK.md) · [Early Hardware Proof (`Inkling 2 Mini`)](#early-hardware-proof-thinking-machines-inkling-2-mini-frozen-v1) · [Hugging Face Companion](https://huggingface.co/HarleyCooper/Substrate-Pi5)

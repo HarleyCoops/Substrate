@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="732" viewBox="0 0 920 732" role="img" aria-labelledby="title desc">
+  <title id="title">Substrate research program — one invoice, two experiments</title>
+  <desc id="desc">Run an invoice check locally and record expert selections and decisions. Test whether preloading experts reduces delays with identical output. Separately, replay a missed duplicate fee with a proposed weight edit and check for regressions. Reject failed edits. Save successful edits with tests and recheck them together.</desc>
+  <defs>
+    <marker id="arrow" orient="auto" markerWidth="8" markerHeight="8" refX="6" refY="4">
+      <path d="M0 0 7 4 0 8Z" fill="#506680"/>
+    </marker>
+    <style>
+      text {font-family:Arial, sans-serif; fill:#152b45; font-size:18px}
+      .title {font-size:30px;font-weight:bold}
+      .label {font-size:15px;letter-spacing:1.8px;font-weight:bold}
+      .head {font-size:21px;font-weight:bold}
+      .light {fill:white}
+      .teal {fill:#09665f}
+      .blue {fill:#374ba0}
+      .edge {fill:none;stroke:#506680;stroke-width:2;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="920" height="732" rx="18" fill="#f4f7fb"/>
+  <text x="32" y="39" class="label">SUBSTRATE  /  RESEARCH PROGRAM</text>
+  <text x="32" y="81" class="title">One invoice, two experiments</text>
+  <rect x="32" y="108" width="398" height="100" rx="12" fill="#152b45"/>
+  <rect x="490" y="108" width="398" height="100" rx="12" fill="#152b45"/>
+  <path class="edge" d="M430 158H486"/>
+  <g text-anchor="middle">
+    <text x="231" y="150" class="head light">Run the task locally</text>
+    <text x="231" y="181" class="light">Check each fee against the contract.</text>
+    <text x="689" y="150" class="head light">Record a private trace</text>
+    <text x="689" y="181" class="light">Link each step to its routes and result.</text>
+    <path class="edge" d="M689 208V234H240V257"/>
+    <path class="edge" d="M689 234V257"/>
+    <circle cx="689" cy="234" r="4" fill="#506680"/>
+    <rect x="32" y="262" width="416" height="432" rx="14" fill="#def5ef"/>
+    <rect x="472" y="262" width="416" height="432" rx="14" fill="#e6ebff"/>
+    <text x="240" y="298" class="label teal">MEMORY  /  SAME WEIGHTS</text>
+    <text x="680" y="298" class="label blue">BEHAVIOR  /  PROPOSED EDIT</text>
+    <text x="240" y="340" class="head">Which experts recur?</text>
+    <text x="240" y="370">Compare routes across invoices.</text>
+    <text x="680" y="340" class="head">Why did a duplicate slip through?</text>
+    <text x="680" y="370">Reproduce the miss on the original model.</text>
+    <path class="edge" d="M240 386v30"/>
+    <path class="edge" d="M680 386v30"/>
+    <text x="240" y="447" class="head">Preload likely experts</text>
+    <text x="240" y="477">Run the same checks with and</text>
+    <text x="240" y="501">without preloading. Compare SSD</text>
+    <text x="240" y="525">reads, elapsed time and output.</text>
+    <text x="680" y="447" class="head">Test a targeted weight change</text>
+    <text x="680" y="477">Replay the miss. Test valid recurring</text>
+    <text x="680" y="501">fees and unrelated tasks. Reject edits</text>
+    <text x="680" y="525">that fail any required check.</text>
+    <path class="edge" d="M240 541v28"/>
+    <path class="edge" d="M680 541v28"/>
+    <rect x="48" y="574" width="384" height="104" rx="10" fill="#09665f"/>
+    <rect x="488" y="574" width="384" height="104" rx="10" fill="#374ba0"/>
+    <text x="240" y="606" class="head light">Faster with identical output?</text>
+    <text x="240" y="635" class="light">Reuse the memory profile</text>
+    <text x="240" y="659" class="light">on the next invoice.</text>
+    <text x="680" y="606" class="head light">Passed every check?</text>
+    <text x="680" y="635" class="light">Keep the edit and its tests locally.</text>
+    <text x="680" y="659" class="light">Retest all edits together before reuse.</text>
+  </g>
+</svg>
