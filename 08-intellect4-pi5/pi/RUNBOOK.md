@@ -35,7 +35,7 @@ git -C /tmp/llama-src checkout 165d8a2fefaffe02335ca2c98a225c6b1158b04a
 git -C /tmp/llama-src archive --format=tar.gz --prefix=llama-src/ \
     -o /mnt/nvme/intellect4/vendor/llama.cpp-165d8a2f.tar.gz HEAD
 cmake -S /tmp/llama-src -B /tmp/llama-build -DGGML_CUDA=OFF
-cmake --build /tmp/llama-build --target llama-quantize -j
+cmake --build /tmp/llama-build --target llama-quantize -j4
 
 # 2. Convert PrimeIntellect/INTELLECT-4-BF16 to the I4-IQ1S-Q8 oracle GGUF
 python3 08-intellect4-pi5/store/convert_intellect4.py \
@@ -67,6 +67,15 @@ sync
 | `intellect-4-i4-iq1s-q8.store` (with 4 KiB alignment padding across 11,008 extents) | `67.81 GB` (`63.15 GiB`) | `estimated` |
 
 ---
+
+### Optional converter smoke test
+
+On the conversion host, use the tokenizer directory staged by [the agent runbook](../agent/RUNBOOK.md). This checks the pinned converter on synthetic tensors without downloading model weights or running quantization.
+
+```bash
+python3 08-intellect4-pi5/tests/check_converter.py \
+    --llama-cpp /tmp/llama-src --tokenizer /mnt/nvme/intellect4/tokenizer
+```
 
 ## 3. 16 GB Raspberry Pi 5 Memory Budget
 

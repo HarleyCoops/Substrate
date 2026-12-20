@@ -34,7 +34,7 @@ if str(BASELINE_DIR) not in sys.path:
 
 import measure as base_measure  # noqa: E402
 
-# Default token-ID prompt suite (valid across both the 131,072-vocab real INTELLECT-4
+# Default token-ID prompt suite (valid across both the 129,280-vocab real INTELLECT-4
 # tokenizer and >=512-vocab synthetic CI stores; override via --prompts-json on Pi).
 DEFAULT_PROMPTS: list[dict[str, Any]] = [
     {"name": "prompt_short_4", "token_ids": [0, 11, 22, 33], "n_predict": 8},
