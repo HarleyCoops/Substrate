@@ -1,0 +1,16 @@
+build/
+__pycache__/
+*.pyc
+*.o
+*.so
+*.elf
+*.gguf
+*.store
+*.asmbin
+*.ckpt
+*.bin
+*.dat
+*.f32
+session-*/
+*.csv
+*.log
