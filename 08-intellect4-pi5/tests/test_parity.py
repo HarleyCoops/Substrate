@@ -130,7 +130,7 @@ class TestIntellect4Parity(unittest.TestCase):
         prompt_suite = [
             ("single_bos", [0], 6, 1e-4),
             ("short_csa_boundary", [0, 11, 22, 33], 6, 1e-4),
-            ("swa_eviction_9", [1, 2, 3, 4, 5, 6, 7, 8, 9], 4, 1e-4),
+            ("swa_eviction_10", [3, 9, 15, 21, 27, 33, 39, 45, 51, 57], 4, 1e-4),
             ("csa_lid_topk_18", [((i * 7 + 3) % 500 + 1) for i in range(18)], 4, 1e-4),
             ("hca_block_128", [((i * 7 + 3) % 500 + 1) for i in range(128)], 4, 0.10),
         ]
@@ -211,8 +211,10 @@ class TestIntellect4Parity(unittest.TestCase):
         self.assertEqual(j_ev["generated_token_ids"], j_ref["generated_token_ids"])
         self.assertEqual(ev_log.read_bytes(), ref_bytes)
 
-        # Verify mmap and pread64 backends also produce bit-identical logits and tokens under eviction
-        for mode in ("mmap", "pread", "uring"):
+        # Verify auto, mmap, and pread64 backends (plus explicit io_uring on native Linux kernels;
+        # qemu-user linux-user returns -ENOSYS for io_uring_setup, which --io-mode auto handles via fallback).
+        modes = ("auto", "mmap", "pread") if self.qemu_prefix else ("auto", "mmap", "pread", "uring")
+        for mode in modes:
             mlog = self.tmpdir / f"mode_{mode}.f32"
             jm = self.run_engine(
                 [
