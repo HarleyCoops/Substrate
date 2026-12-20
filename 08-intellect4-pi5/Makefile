@@ -46,7 +46,7 @@ ENGINE_COMMON_OBJS := $(patsubst engine/%.S,$(BUILD_DIR)/%.o,$(ENGINE_COMMON_SRC
 MAIN_OBJ := $(BUILD_DIR)/main.o
 TEST_KERNELS_OBJ := $(BUILD_DIR)/test_kernels.o
 
-.PHONY: all check test-measure test-store test-kernels test-parity test clean
+.PHONY: all check test-measure test-store test-kernels test-parity test-agent test clean
 
 all: $(ENGINE_BIN)
 
@@ -80,7 +80,14 @@ test-kernels: $(TEST_KERNELS_BIN)
 test-parity: $(ENGINE_BIN) check
 	QEMU="$(QEMU)" $(PYTHON) tests/test_parity.py -v
 
-test: test-measure test-store test-kernels test-parity
+test-agent: $(ENGINE_BIN) check
+	QEMU="$(QEMU)" $(PYTHON) tests/test_gate4_agent.py -v
+
+test: test-measure test-store test-kernels test-parity test-agent
 
 clean:
 	rm -rf $(BUILD_DIR)
+
+.PHONY: test-renderer
+test-renderer: $(ENGINE_BIN) check
+	QEMU="$(QEMU)" $(PYTHON) tests/test_intellect4_renderer.py -v

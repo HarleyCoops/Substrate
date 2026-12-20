@@ -7,7 +7,7 @@ llama.cpp (165d8a2fefaffe02335ca2c98a225c6b1158b04a) convert_hf_to_gguf.py so th
    both stream one (layer, projection) at a time into a BF16/Q8_0 intermediate GGUF.
 2. transformers 5.x nested rope_parameters["compress"] YaRN fields and rope_parameters["main"]
    base theta populate the expected GGUF metadata keys cleanly.
-3. Optional --quantize runs llama-quantize with the I4-IQ1S-Q8 mixed-precision recipe
+3. Optional --oracle-out with --imatrix runs llama-quantize with the I4-IQ1S-Q8 mixed-precision recipe
    (IQ1_S on ffn_gate_exps/ffn_up_exps, IQ2_XXS on ffn_down_exps, Q8_0 on shared 2D weights)
    to produce the exact reference oracle GGUF consumed by store/pack.py.
 """
@@ -57,7 +57,7 @@ def load_pinned_convert_module(llama_cpp_dir: Path) -> Any:
 def install_intellect4_shim(llama_cpp_dir: Path) -> Any:
     """Install a DeepseekV4Model subclass shim handling INTELLECT-4-BF16 and INTELLECT-4 MXFP8."""
     conv_mod = load_pinned_convert_module(llama_cpp_dir)
-    from gguf_convert import deepseek as ds_mod  # type: ignore[import-not-found]
+    from conversion import deepseek as ds_mod  # type: ignore[import-not-found]
     import gguf  # type: ignore[import-not-found]
     import numpy as np
     import torch
@@ -66,6 +66,9 @@ def install_intellect4_shim(llama_cpp_dir: Path) -> Any:
     LazyTorchTensor = ds_mod.LazyTorchTensor
 
     class Intellect4Model(BaseDSV4):  # type: ignore[misc,valid-type]
+        # The pinned converter validates this property on each subclass itself.
+        model_arch = BaseDSV4.model_arch
+
         def __init__(self, *args: Any, **kwargs: Any) -> None:
             saved_ftype = kwargs.get("ftype")
             super().__init__(*args, **kwargs)
@@ -158,7 +161,6 @@ def install_intellect4_shim(llama_cpp_dir: Path) -> Any:
 
             assert stacked is not None
             new_name = self.format_tensor_name(tensor_key, bid)
-            qshape = gguf.quant_shape_from_byte_shape(stacked.shape, gguf.GGMLQuantizationType.BF16)
             self.gguf_writer.add_tensor(new_name, stacked, raw_dtype=gguf.GGMLQuantizationType.BF16)
             return consumed
 
@@ -196,7 +198,7 @@ def main() -> int:
     parser.add_argument("--bf16-out", type=Path, required=True, help="Intermediate BF16 GGUF output path")
     parser.add_argument("--oracle-out", type=Path, default=None, help="Quantized I4-IQ1S-Q8 oracle GGUF output path")
     parser.add_argument("--quantize-bin", type=Path, default=None, help="Path to built llama-quantize binary")
-    parser.add_argument("--imatrix", type=Path, default=None, help="Optional calibration imatrix file for IQ1_S/IQ2_XXS")
+    parser.add_argument("--imatrix", type=Path, default=None, help="Calibration matrix required for IQ1_S/IQ2_XXS")
     parser.add_argument("--threads", type=int, default=16, help="Quantization worker thread count")
     parser.add_argument("--dry-run", action="store_true", help="Print conversion and quantization plan as JSON without running")
     args = parser.parse_args()
@@ -222,6 +224,11 @@ def main() -> int:
         print(json.dumps(plan, indent=2))
         return 0
 
+    if args.oracle_out is not None:
+        if args.quantize_bin is None or not args.quantize_bin.is_file():
+            parser.error("--quantize-bin must be an existing file when --oracle-out is set")
+        if args.imatrix is None or not args.imatrix.is_file():
+            parser.error("--imatrix must supply calibration data for IQ1_S/IQ2_XXS")
     conv_mod = install_intellect4_shim(args.llama_cpp.resolve())
     sys.argv = [
         "convert_hf_to_gguf.py",
@@ -234,8 +241,6 @@ def main() -> int:
     conv_mod.main()
 
     if args.oracle_out is not None:
-        if args.quantize_bin is None or not args.quantize_bin.is_file():
-            raise FileNotFoundError("--quantize-bin is required when --oracle-out is set")
         qcmd = build_quantize_command(
             args.quantize_bin.resolve(),
             args.bf16_out.resolve(),

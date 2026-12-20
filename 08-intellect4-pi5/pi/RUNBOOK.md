@@ -23,26 +23,33 @@ flowchart LR
 
 ## 2. Step A (Connected Workstation, Not the Pi): Build and Verify the Store
 
-Run these commands on a connected workstation with at least `300 GB` free NVMe space (`estimated`) before moving the external 1 TB NVMe SSD to the offline Raspberry Pi 5:
+Run these commands on a connected workstation with room for the source and intermediate on the host. Each BF16 copy takes about `569 GB` (`estimated`). Allow at least `1.3 TB` (`estimated`) for the checkpoint, intermediate and outputs combined. The external target disk only needs the final artifacts and offline dependencies.
+
+Install the pinned converter's Python dependencies on the host. Supply a calibration importance matrix for this model through `I4_IMATRIX`. The pinned quantizer requires calibration for the low-bit expert tensors. The conversion-only path omits `--oracle-out`, `--quantize-bin` and `--imatrix`. It can produce the intermediate for calibration. Full checkpoint quantization and Pi inference are pending verification.
 
 ```bash
 # 1. Stage pinned llama.cpp source tarball for offline compilation on the Pi
 mkdir -p /mnt/nvme/intellect4/vendor
 git clone https://github.com/ggml-org/llama.cpp.git /tmp/llama-src
 git -C /tmp/llama-src checkout 165d8a2fefaffe02335ca2c98a225c6b1158b04a
-tar -C /tmp -czf /mnt/nvme/intellect4/vendor/llama.cpp-165d8a2f.tar.gz \
-    --transform 's,^llama-src,llama.cpp-165d8a2f,' llama-src
+git -C /tmp/llama-src archive --format=tar.gz --prefix=llama-src/ \
+    -o /mnt/nvme/intellect4/vendor/llama.cpp-165d8a2f.tar.gz HEAD
+cmake -S /tmp/llama-src -B /tmp/llama-build -DGGML_CUDA=OFF
+cmake --build /tmp/llama-build --target llama-quantize -j4
 
 # 2. Convert PrimeIntellect/INTELLECT-4-BF16 to the I4-IQ1S-Q8 oracle GGUF
 python3 08-intellect4-pi5/store/convert_intellect4.py \
     --hf-dir /path/to/INTELLECT-4-BF16 \
-    --llama-dir /tmp/llama-src \
-    --out-gguf /mnt/nvme/intellect4/intellect-4-i4-iq1s-q8.gguf
+    --llama-cpp /tmp/llama-src \
+    --bf16-out /path/to/large-host/intellect4-bf16.gguf \
+    --quantize-bin /tmp/llama-build/bin/llama-quantize \
+    --imatrix "${I4_IMATRIX:?Set I4_IMATRIX to the model calibration matrix}" \
+    --oracle-out /mnt/nvme/intellect4/intellect-4-i4-iq1s-q8.gguf
 
 # 3. Stream-repack GGUF tensors byte-for-byte into 4 KiB-aligned SUBI4ST v1 .store
 python3 08-intellect4-pi5/store/pack.py \
     --gguf /mnt/nvme/intellect4/intellect-4-i4-iq1s-q8.gguf \
-    --out /mnt/nvme/intellect4/intellect-4-i4-iq1s-q8.store
+    --output /mnt/nvme/intellect4/intellect-4-i4-iq1s-q8.store
 
 # 4. Verify every tensor SHA-256 and 4 KiB extent alignment against the source GGUF
 python3 08-intellect4-pi5/store/verify.py \
@@ -58,23 +65,21 @@ sync
 |---|---|---|
 | `intellect-4-i4-iq1s-q8.gguf` | `67.76 GB` (`63.11 GiB`) | `estimated` |
 | `intellect-4-i4-iq1s-q8.store` (with 4 KiB alignment padding across 11,008 extents) | `67.81 GB` (`63.15 GiB`) | `estimated` |
-| `vendor/llama.cpp-165d8a2f.tar.gz` | `26.4 MB` | `measured` |
 
 ---
 
+### Optional converter smoke test
+
+On the conversion host, use the tokenizer directory staged by [the agent runbook](../agent/RUNBOOK.md). This checks the pinned converter on synthetic tensors without downloading model weights or running quantization.
+
+```bash
+python3 08-intellect4-pi5/tests/check_converter.py \
+    --llama-cpp /tmp/llama-src --tokenizer /mnt/nvme/intellect4/tokenizer
+```
+
 ## 3. 16 GB Raspberry Pi 5 Memory Budget
 
-With `--cache-mib 6656` (`6.50 GiB`) and `--max-seq 2048` (`FP16` KV cache), the assembly engine operates inside a strict fixed RAM budget using `O_DIRECT` + `io_uring` so expert reads bypass the Linux page cache and never trigger swap thrashing:
-
-| Resident Component | Footprint | Label |
-|---|---|---|
-| Header + JSON manifest + binary descriptor table (`mmap` read-only) | `12.5 MiB` | `estimated` |
-| Shared tensors: embeddings, `output.weight`, 42x MLA/compressor/LID/mHC/router/shared-expert (`mmap` resident) | `4,393 MiB` (`4.29 GiB`) | `estimated` |
-| Fixed-budget LRU routed-expert slab (`--cache-mib 6656`, `~1,134` cached `(layer, expert)` extents out of `10,752`) | `6,656 MiB` (`6.50 GiB`) | `estimated` (configured cap) |
-| 3-tier KV cache (`SWA` + `CSA` + `HCA` + `LID`) + overlap/HCA compressor staging + scratch (`--max-seq 2048`) | `148 MiB` | `estimated` |
-| Linux kernel, rootfs daemons, and Python `experiment.py` harness | `550 MiB` | `estimated` |
-| **Total Peak Resident RAM on 16 GB (`16,384 MiB`) Pi 5** | **`11,760 MiB` (`11.48 GiB`)** | **`estimated`** |
-| **Unallocated RAM Headroom (Zero Swap Target)** | **`4,624 MiB` (`4.52 GiB`)** | **`estimated`** |
+Use [the planned memory budget](../PLAN.md) as an estimate. The resident shared trunk alone is about `6.85 GiB` (`estimated`). Start with `--cache-mib 5120` (`5 GiB` `estimated` slab), monitor available memory and swap, and adjust after measuring on the device. The reference oracle and assembly engine run separately.
 
 ---
 
@@ -90,7 +95,7 @@ make -C 08-intellect4-pi5 clean all check
 # Expected compile time: < 1 second (measured: 0.28 s on ARM64 Linux)
 
 # 2. Build the CPU-only reference oracle (i4-oracle) from the staged offline tarball
-I4_LLAMA_TARBALL=/mnt/nvme/intellect4/vendor/llama.cpp-165d8a2f.tar.gz \
+I4_LLAMA_SRC=/mnt/nvme/intellect4/vendor/llama.cpp-165d8a2f.tar.gz \
 I4_TARGETS=i4-oracle \
 bash 08-intellect4-pi5/baseline/build.sh /mnt/nvme/intellect4/oracle-build
 # Expected compile time on 4x Cortex-A76: 6 to 10 minutes (estimated)
@@ -101,7 +106,7 @@ python3 08-intellect4-pi5/pi/experiment.py \
     --gguf /mnt/nvme/intellect4/intellect-4-i4-iq1s-q8.gguf \
     --engine 08-intellect4-pi5/build/intellect4-pi5 \
     --oracle /mnt/nvme/intellect4/oracle-build/i4-oracle \
-    --cache-mib 6656 \
+    --cache-mib 5120 \
     --max-seq 2048 \
     --threads 4 \
     --out /mnt/nvme/intellect4/pi5-gate3-result.json
@@ -122,13 +127,7 @@ Return `/mnt/nvme/intellect4/pi5-gate3-result.json` to the repository owner.
 
 ## 5. Expected On-Pi Wall-Clock Runtime
 
-Each token step activates `8` routed experts per layer across `42` layers (`336` expert extents, `336 x 5.87 MiB = 1.97 GiB` worst-case cold reads `estimated`). The first `21` layers are token-ID hash-routed (`tid2eid`), allowing the engine to pre-stage known prompt token experts ahead of execution.
-
-| NVMe Transport on Pi 5 | Cold Step Latency (0% Cache Hit) | Warm / Partial-Hit Step Latency (30-45% Hit) | Full 3-Prompt Suite + Oracle Run | Label |
-|---|---|---|---|---|
-| PCIe Gen 3 x1 (`~800 MB/s` `O_DIRECT`) | `2.6 - 3.4 s/tok` | `1.7 - 2.3 s/tok` | `12 - 20 minutes` | `estimated` |
-| PCIe Gen 2 x1 (`~400 MB/s` `O_DIRECT`) | `5.0 - 6.5 s/tok` | `3.2 - 4.4 s/tok` | `22 - 35 minutes` | `estimated` |
-| USB 3.0 UAS enclosure (`~320 MB/s`) | `6.2 - 8.0 s/tok` | `4.0 - 5.5 s/tok` | `28 - 45 minutes` | `estimated` |
+The frozen configuration specifies `6` routed experts per layer across `43` layers and `3` hash-routed layers (all `measured`). The all-miss read volume is `258 × 5,439,488 = 1,403,387,904 bytes` (`estimated`). At `800 MB/s` (`estimated`), cold expert I/O alone would take `1.75 s/token` (`estimated`). Record actual elapsed time, device traffic and slab hits on the Pi.
 
 ---
 

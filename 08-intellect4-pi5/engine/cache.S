@@ -132,6 +132,8 @@ cache_clear:
     str     xzr, [x0, #CTX_CACHE_EVICTIONS]
     str     xzr, [x0, #CTX_CACHE_BYTES_READ]
     str     xzr, [x0, #CTX_CACHE_PREFETCHES]
+    str     wzr, [x0, #CTX_CACHE_PINNED_CNT]
+    str     xzr, [x0, #CTX_CACHE_WARMED_TOT]
     ret
 
 // ============================================================================
@@ -242,7 +244,8 @@ cache_ensure_experts:
     b       .Lcee_probe
 
 .Lcee_hit:
-    mov     w9, #1
+    ldr     w9, [x8, #CNODE_PINNED]
+    orr     w9, w9, #CNODE_PIN_TRANSIENT
     str     w9, [x8, #CNODE_PINNED]
     add     x9, sp, #880
     str     w6, [x9, w25, uxtw #2]  // record slot to unpin later
@@ -399,7 +402,9 @@ cache_ensure_experts:
     ldr     w6, [x9, w25, uxtw #2]
     uxtw    x8, w6
     add     x8, x7, x8, lsl #5
-    str     wzr, [x8, #CNODE_PINNED]
+    ldr     w10, [x8, #CNODE_PINNED]
+    bic     w10, w10, #CNODE_PIN_TRANSIENT
+    str     w10, [x8, #CNODE_PINNED]
     add     w25, w25, #1
     b       .Lcee_unpin_lp
 
@@ -464,4 +469,335 @@ cache_prefetch_hash_token:
     ldp     x21, x30, [sp, #16]
     ldp     x19, x20, [sp], #32
 .Lcpht_ret:
+    ret
+
+// ============================================================================
+// int64_t cache_unpin_all(void *ctx x0)
+// Clears persistent pin flag (CNODE_PIN_PERSISTENT) on all cache slots and resets
+// CTX_CACHE_PINNED_CNT to 0.
+// ============================================================================
+    .global cache_unpin_all
+cache_unpin_all:
+    ldr     w1, [x0, #CTX_CACHE_SLOTS]
+    ldr     x2, [x0, #CTX_CACHE_NODES_PTR]
+    mov     w3, #0
+.Lcua_lp:
+    cmp     w3, w1
+    b.hs    .Lcua_done
+    uxtw    x4, w3
+    add     x4, x2, x4, lsl #5
+    ldr     w5, [x4, #CNODE_PINNED]
+    bic     w5, w5, #CNODE_PIN_PERSISTENT
+    str     w5, [x4, #CNODE_PINNED]
+    add     w3, w3, #1
+    b       .Lcua_lp
+.Lcua_done:
+    str     wzr, [x0, #CTX_CACHE_PINNED_CNT]
+    mov     x0, #0
+    ret
+
+// ============================================================================
+// int64_t cache_steer_bricks(void *ctx x0, const char *spec x1, uint32_t do_pin w2)
+// Parses "<layer>:<expert>[,<layer>:<expert>...]" and pre-loads non-resident bricks
+// in batched 32-SQE io_uring O_DIRECT reads (or active fallback).
+// - When do_pin == 0 (WARM): returns loaded_count (>= 0), or negative errno.
+// - When do_pin != 0 (PIN): persistently pins bricks up to 50% of CTX_CACHE_SLOTS
+//   and returns total active CTX_CACHE_PINNED_CNT (>= 0), or negative errno.
+// ============================================================================
+    .global cache_steer_bricks
+cache_steer_bricks:
+    // Stack frame: 112 B saved regs/locals + 32*24 B (768 B) io_req_t + 32*4 B (128 B) batch_slots = 1008 B
+    sub     sp, sp, #1008
+    stp     x19, x20, [sp, #0]
+    stp     x21, x22, [sp, #16]
+    stp     x23, x24, [sp, #32]
+    stp     x25, x26, [sp, #48]
+    stp     x27, x28, [sp, #64]
+    str     x30,      [sp, #80]
+
+    mov     x19, x0                 // ctx
+    mov     x20, x1                 // cursor
+    mov     w21, w2                 // do_pin
+    mov     w22, #0                 // batch_n = 0..32
+    mov     x23, #0                 // loaded_count = 0
+    mov     w24, #0                 // parsed_pairs = 0
+    ldr     w25, [x19, #CTX_CACHE_SLOTS]
+    lsr     w25, w25, #1            // max_pin = n_slots / 2 (50% cap)
+
+.Lcsb_skip_sep:
+    ldrb    w0, [x20]
+    cbz     w0, .Lcsb_parse_end
+    cmp     w0, #44                 // ','
+    b.eq    .Lcsb_adv_sep
+    cmp     w0, #32                 // ' '
+    b.eq    .Lcsb_adv_sep
+    cmp     w0, #9                  // '\t'
+    b.eq    .Lcsb_adv_sep
+    b       .Lcsb_parse_pair
+.Lcsb_adv_sep:
+    add     x20, x20, #1
+    b       .Lcsb_skip_sep
+
+.Lcsb_parse_pair:
+    mov     x0, x20
+    bl      parse_u64
+    cmp     x1, x20
+    b.eq    .Lcsb_einval            // missing layer digits
+    ldrb    w2, [x1]
+    cmp     w2, #58                 // ':'
+    b.ne    .Lcsb_einval
+    mov     w26, w0                 // layer
+    ldr     w3, [x19, #CTX_N_LAYERS]
+    cmp     x0, x3
+    b.hs    .Lcsb_einval
+
+    add     x20, x1, #1             // skip ':'
+    mov     x0, x20
+    bl      parse_u64
+    cmp     x1, x20
+    b.eq    .Lcsb_einval            // missing expert digits
+    mov     w27, w0                 // expert
+    ldr     w3, [x19, #CTX_N_ROUTED_EXP]
+    cmp     x0, x3
+    b.hs    .Lcsb_einval
+    mov     x20, x1                 // advance cursor
+
+    // Trailing char must be NUL, ',', ' ', or '\t'
+    ldrb    w2, [x20]
+    cbz     w2, .Lcsb_valid_pair
+    cmp     w2, #44
+    b.eq    .Lcsb_valid_pair
+    cmp     w2, #32
+    b.eq    .Lcsb_valid_pair
+    cmp     w2, #9
+    b.ne    .Lcsb_einval
+
+.Lcsb_valid_pair:
+    add     w24, w24, #1
+    orr     w2, w27, w26, lsl #16
+    uxtw    x28, w2                 // key = (layer << 16) | expert
+
+    ldr     w3, [x19, #CTX_CACHE_BUCKET_MASK]
+    HASH_KEY w2, w3, w4
+    ldr     x5, [x19, #CTX_CACHE_BUCKETS_PTR]
+    ldr     w6, [x5, w4, uxtw #2]
+    ldr     x7, [x19, #CTX_CACHE_NODES_PTR]
+
+.Lcsb_probe:
+    cmp     w6, #0
+    b.lt    .Lcsb_miss
+    uxtw    x8, w6
+    add     x8, x7, x8, lsl #5
+    ldr     x9, [x8, #CNODE_KEY]
+    cmp     x9, x28
+    b.eq    .Lcsb_hit
+    ldr     w6, [x8, #CNODE_HASH_NEXT]
+    b       .Lcsb_probe
+
+.Lcsb_hit:
+    // Resident hit: optionally mark persistent pin (if under 50% cap) and move to MRU head
+    cbz     w21, .Lcsb_hit_mru
+    ldr     w9, [x8, #CNODE_PINNED]
+    tst     w9, #CNODE_PIN_PERSISTENT
+    b.ne    .Lcsb_hit_mru
+    ldr     w10, [x19, #CTX_CACHE_PINNED_CNT]
+    cmp     w10, w25
+    b.hs    .Lcsb_hit_mru
+    orr     w9, w9, #CNODE_PIN_PERSISTENT
+    str     w9, [x8, #CNODE_PINNED]
+    add     w10, w10, #1
+    str     w10, [x19, #CTX_CACHE_PINNED_CNT]
+
+.Lcsb_hit_mru:
+    mov     x0, x19
+    mov     w1, w6
+    bl      lru_move_to_head
+    b       .Lcsb_skip_sep
+
+.Lcsb_miss:
+    // Non-resident brick: if PIN and already at 50% cap, do not evict or pin more
+    cbz     w21, .Lcsb_find_victim
+    ldr     w10, [x19, #CTX_CACHE_PINNED_CNT]
+    cmp     w10, w25
+    b.hs    .Lcsb_skip_sep
+
+.Lcsb_find_victim:
+    ldr     w6, [x19, #CTX_CACHE_LRU_TAIL]
+    ldr     x7, [x19, #CTX_CACHE_NODES_PTR]
+.Lcsb_v_lp:
+    cmp     w6, #0
+    b.lt    .Lcsb_flush_retry
+    uxtw    x8, w6
+    add     x8, x7, x8, lsl #5
+    ldr     w9, [x8, #CNODE_PINNED]
+    cbz     w9, .Lcsb_got_victim
+    ldr     w6, [x8, #CNODE_PREV]
+    b       .Lcsb_v_lp
+
+.Lcsb_flush_retry:
+    // All remaining unpinned slots are transiently pinned in the current IO batch; flush batch first
+    cbz     w22, .Lcsb_skip_sep
+    bl      .Lcsb_flush_sub
+    cmp     x0, #0
+    b.lt    .Lcsb_ret_err
+    b       .Lcsb_find_victim
+
+.Lcsb_got_victim:
+    // Unlink old key if slot was occupied
+    ldr     x9, [x8, #CNODE_KEY]
+    cmp     x9, #0
+    b.lt    .Lcsb_install
+
+    ldr     x10, [x19, #CTX_CACHE_EVICTIONS]
+    add     x10, x10, #1
+    str     x10, [x19, #CTX_CACHE_EVICTIONS]
+
+    ldr     w3, [x19, #CTX_CACHE_BUCKET_MASK]
+    HASH_KEY w9, w3, w10
+    ldr     x5, [x19, #CTX_CACHE_BUCKETS_PTR]
+    add     x11, x5, w10, uxtw #2
+.Lcsb_unlink:
+    ldr     w12, [x11]
+    cmp     w12, #0
+    b.lt    .Lcsb_install
+    cmp     w12, w6
+    b.eq    .Lcsb_unlink_hit
+    uxtw    x13, w12
+    add     x13, x7, x13, lsl #5
+    add     x11, x13, #CNODE_HASH_NEXT
+    b       .Lcsb_unlink
+.Lcsb_unlink_hit:
+    ldr     w13, [x8, #CNODE_HASH_NEXT]
+    str     w13, [x11]
+
+.Lcsb_install:
+    str     x28, [x8, #CNODE_KEY]
+    mov     w9, #CNODE_PIN_TRANSIENT
+    cbz     w21, .Lcsb_store_pin
+    orr     w9, w9, #CNODE_PIN_PERSISTENT
+    ldr     w10, [x19, #CTX_CACHE_PINNED_CNT]
+    add     w10, w10, #1
+    str     w10, [x19, #CTX_CACHE_PINNED_CNT]
+.Lcsb_store_pin:
+    str     w9, [x8, #CNODE_PINNED]
+
+    ldr     w3, [x19, #CTX_CACHE_BUCKET_MASK]
+    mov     w2, w28
+    HASH_KEY w2, w3, w4
+    ldr     x5, [x19, #CTX_CACHE_BUCKETS_PTR]
+    ldr     w10, [x5, w4, uxtw #2]
+    str     w10, [x8, #CNODE_HASH_NEXT]
+    str     w6, [x5, w4, uxtw #2]
+
+    add     x9, sp, #880
+    str     w6, [x9, w22, uxtw #2]
+
+    str     w6, [sp, #96]           // save victim slot across calls
+    mov     x0, x19
+    mov     w1, w6
+    bl      lru_move_to_head
+    ldr     w6, [sp, #96]
+
+    ldr     x0, [x19, #CTX_CACHE_SLAB_PTR]
+    ldr     w1, [x19, #CTX_CACHE_SLOT_STRIDE]
+    umaddl  x14, w6, w1, x0         // slot_ptr
+    str     x14, [sp, #104]
+
+    mov     x0, x19
+    mov     w1, w26
+    mov     w2, w27
+    bl      store_get_expert_desc
+    ldr     x14, [sp, #104]
+    ldr     x10, [x0, #BIND_E_EXT_OFF]
+    ldr     w11, [x0, #BIND_E_EXT_LEN]
+    uxtw    x11, w11
+
+    add     x12, sp, #112
+    mov     x13, #24
+    umaddl  x12, w22, w13, x12
+    str     x10, [x12, #0]
+    str     x14, [x12, #8]
+    str     x11, [x12, #16]
+
+    add     w22, w22, #1
+    add     x23, x23, #1
+
+    ldr     x13, [x19, #CTX_CACHE_BYTES_READ]
+    add     x13, x13, x11
+    str     x13, [x19, #CTX_CACHE_BYTES_READ]
+
+    ldr     x13, [x19, #CTX_CACHE_PREFETCHES]
+    add     x13, x13, #1
+    str     x13, [x19, #CTX_CACHE_PREFETCHES]
+
+    ldr     x13, [x19, #CTX_CACHE_WARMED_TOT]
+    add     x13, x13, #1
+    str     x13, [x19, #CTX_CACHE_WARMED_TOT]
+
+    cmp     w22, #32
+    b.lo    .Lcsb_skip_sep
+    bl      .Lcsb_flush_sub
+    cmp     x0, #0
+    b.lt    .Lcsb_ret_err
+    b       .Lcsb_skip_sep
+
+.Lcsb_parse_end:
+    cbz     w24, .Lcsb_einval
+    cbz     w22, .Lcsb_ok
+    bl      .Lcsb_flush_sub
+    cmp     x0, #0
+    b.lt    .Lcsb_ret_err
+
+.Lcsb_ok:
+    cmp     w21, #0
+    ldr     w9, [x19, #CTX_CACHE_PINNED_CNT]
+    uxtw    x9, w9
+    csel    x0, x9, x23, ne
+    b       .Lcsb_exit
+
+.Lcsb_einval:
+    // Flush any uncommitted partial batch so installed keys have valid disk data and transient pins clear
+    cbz     w22, .Lcsb_ret_einval
+    bl      .Lcsb_flush_sub
+.Lcsb_ret_einval:
+    mov     x0, #-22
+    b       .Lcsb_exit
+
+.Lcsb_ret_err:
+    b       .Lcsb_exit
+
+// Internal local subroutine: flushes w22 queued requests at caller's [sp+112] and clears transient pins
+.Lcsb_flush_sub:
+    str     x30, [sp, #88]
+    mov     x0, x19
+    add     x1, sp, #112
+    mov     w2, w22
+    bl      uring_read_batch
+    ldr     x7, [x19, #CTX_CACHE_NODES_PTR]
+    add     x9, sp, #880
+    mov     w10, #0
+.Lcsb_unpin_b:
+    cmp     w10, w22
+    b.hs    .Lcsb_flush_done
+    ldr     w6, [x9, w10, uxtw #2]
+    uxtw    x8, w6
+    add     x8, x7, x8, lsl #5
+    ldr     w11, [x8, #CNODE_PINNED]
+    bic     w11, w11, #CNODE_PIN_TRANSIENT
+    str     w11, [x8, #CNODE_PINNED]
+    add     w10, w10, #1
+    b       .Lcsb_unpin_b
+.Lcsb_flush_done:
+    mov     w22, #0
+    ldr     x30, [sp, #88]
+    ret
+
+.Lcsb_exit:
+    ldr     x30,      [sp, #80]
+    ldp     x27, x28, [sp, #64]
+    ldp     x25, x26, [sp, #48]
+    ldp     x23, x24, [sp, #32]
+    ldp     x21, x22, [sp, #16]
+    ldp     x19, x20, [sp, #0]
+    add     sp, sp, #1008
     ret

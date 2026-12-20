@@ -23,7 +23,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             binutils-aarch64-linux-gnu clang lld qemu-user \
-            cmake build-essential git ca-certificates python3 python3-numpy
+            cmake build-essential git ca-certificates python3 python3-numpy python3-matplotlib
 
       - name: Assemble and audit Cortex-A76 ELF with GNU binutils
         run: make -C 08-intellect4-pi5 clean all check
@@ -57,7 +57,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            binutils cmake build-essential git ca-certificates python3 python3-numpy
+            binutils cmake build-essential git ca-certificates python3 python3-numpy python3-matplotlib python3-venv
 
       - name: Build pinned llama.cpp reference oracle natively (armv8.2-a+dotprod)
         run: |
@@ -68,6 +68,17 @@ jobs:
         run: |
           I4_ORACLE_BIN=/tmp/i4-oracle-work/i4-oracle \
             make -C 08-intellect4-pi5 clean all check test
+
+      - name: Stage frozen tokenizer and ARM64 wheels, then test with offline installation
+        working-directory: 08-intellect4-pi5
+        run: |
+          python3 -m venv /tmp/i4-renderer
+          source /tmp/i4-renderer/bin/activate
+          agent/stage_offline.sh /tmp/i4-assets --py-ver "$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])')"
+          agent/stage_offline.sh --verify-only /tmp/i4-assets
+          python3 -m pip install --no-index --find-links=/tmp/i4-assets/wheels -r agent/requirements.txt
+          python3 -m pip check
+          I4_TOKENIZER_DIR=/tmp/i4-assets/tokenizer make test-renderer
 
       - name: Smoke-test pi/experiment.py end-to-end
         run: |
