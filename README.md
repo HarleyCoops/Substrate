@@ -1,12 +1,26 @@
 # Substrate
 
+## Latest results · 20 December 2026
+
+**A 16 GB Raspberry Pi 5 ran the first four of INTELLECT-4’s 43 layers.** Substrate’s ARM64 engine matched the native `llama.cpp` reference on **3/3** generated tokens in the short test and **18/24** in the default suite. Full-model inference is still ahead.
+
+| UTC | Milestone | Result |
+| --- | --- | --- |
+| 18:24 | Full-model conversion | Prime queued a new GPU request. The previous worker timed out during startup at 18:21, before conversion began. |
+| 18:04 | [GitHub checks](https://github.com/HarleyCoops/Substrate/pull/23/checks?sha=486cfc0db3ad66aa9c8fc38fcea5f8a2f72902a1) | All 24 checks passed on `486cfc0`. |
+| 17:57 | Pi verification | All 32 native tests and all six cache restore checks passed. Switching back to F16 reproduced the original tokens and routing traces. |
+| 17:56 | [Fixed-prefix replay](#using-the-disagreement-to-test-a-repair) | With 32-bit KV, the programs agreed on 44/44 expert sets, up from 43/44 at 16 bits. They still chose different next tokens. |
+| 17:29 | [First four-layer run](#intellect-4-on-raspberry-pi-5) | The Pi verified 104 shared tensors and 3,072 expert slices on NVMe and generated tokens from the quantized weights. |
+
+[Compare F16 and F32](#intellect-4-on-raspberry-pi-5) · [Reproduce the pilot](08-intellect4-pi5/pi/RUNBOOK.md#replaying-the-four-layer-pilot) · [Read the 43-layer plan](08-intellect4-pi5/PLAN.md)
+
 ## What if everyone could own their own intelligence?
 
 Imagine a small business that keeps its AI beside the office router. Its invoices stay in the building. Its staff can inspect how the system handles a disputed charge. When they find a better way to handle it, they can keep that improvement on hardware they own.
 
 **Substrate starts with a question of scale. How could a Raspberry Pi with 16 GB of memory run a model with 284 billion parameters?**
 
-We’ve demonstrated local inference and tool use on a Raspberry Pi 5 with [Inkling 2 Mini](00-engine/inkling2/pi5/README.md). Our ARM64 assembly engine has now [run the first four layers of INTELLECT-4 on the Pi](#intellect-4-on-raspberry-pi-5). The [full 43-layer run](08-intellect4-pi5/PLAN.md) is still ahead. The memory figures below are design estimates.
+We’ve demonstrated local inference and tool use on a Raspberry Pi 5 with [Inkling 2 Mini](00-engine/inkling2/pi5/README.md). The memory figures below are design estimates for the full INTELLECT-4 model.
 
 ## How the weights fit
 
