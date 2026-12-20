@@ -1,5 +1,15 @@
 # Substrate
 
+**How much of a model’s behavior survives at 1.91 bits per weight?**
+
+Substrate is an experiment in running Prime Intellect’s **284-billion-parameter INTELLECT-4** offline on a **16 GB Raspberry Pi 5**. We wrote the [inference engine](08-intellect4-pi5/engine/main.S#L292) in ARM64 assembly. Our first full-model test asks INTELLECT-4 to call a local multiplication tool with `17` and `23`, report `391`, then recall both inputs.
+
+**How the model fits.** Quantization shrank the BF16 model file from 568.84 GB to 67.89 GB, an **8.38× reduction**. The packed weights live on an NVMe SSD. For each token, the [router](08-intellect4-pi5/engine/router.S#L30) selects six of 256 experts in each of 43 layers. The Pi can keep shared weights and a [cache of experts](08-intellect4-pi5/engine/cache.S#L199) in RAM and fetch the rest as needed.
+
+**Why the math can still work.** The 1.91-bit figure describes average storage per weight. Even a dot product with one-bit weights can have thousands of possible results. Imagine 4,096 inputs, all equal to one, with each weight either −1 or +1. Flipping a single weight from −1 to +1 adds two to the sum. That gives **4,097 possible sums**, from −4,096 to +4,096.
+
+In the [ARM64 kernel](08-intellect4-pi5/engine/kernels_iq.S#L16-L117), the CPU accumulates integer products in 32 bits, applies a scale to each block and combines the results in 32-bit floating point. A small shift can still swap the sixth and seventh experts when their scores are close. [Which relationships survive compression](#is-intelligence-fundamentally-structure), and when does a change in routing change the answer?
+
 ## Latest results · 20 December 2026
 
 **Prime Intellect charged $28.95 in GPU time for the two conversion runs.** Each used two 96 GB NVIDIA RTX PRO 6000 GPUs on spot pricing. The second run produced the verified 43-layer INTELLECT-4 store for the Raspberry Pi 5.
