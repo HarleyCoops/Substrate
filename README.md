@@ -1,12 +1,31 @@
 # Substrate
 
+## Latest results · 20 December 2026
+
+**An experimental ARM64 build matched all 24 reference tokens on a 16 GB Raspberry Pi 5.** The test used the first four of INTELLECT-4’s 43 layers. On the default suite with F32 KV, the experimental build matched **192/208 expert sets**. The deployed build remains unchanged at **18/24 tokens** and **176/208 expert sets**.
+
+**Full-model conversion has started.** Prime began exporting all 43 layers to BF16 GGUF. The next steps are to calibrate, quantize and verify the weights, then transfer them to the Pi for full-model inference.
+
+| UTC | Milestone | Result |
+| --- | --- | --- |
+| 18:29 | [Experimental Pi result](#experimental-build-on-the-pi) | Token agreement rose from 18/24 to 24/24. The programs still chose different expert sets in 16 of 208 comparisons. |
+| 18:29 | Weight export | Prime began writing the full BF16 GGUF from the existing checkpoint. |
+| 18:28 | Source audit | The converter verified all 44 checkpoint shards and accounted for 34,223 tensors. |
+| 18:25 | GPU startup | The replacement worker started after the 18:24 retry. The previous worker timed out at 18:21. |
+| 18:04 | [GitHub checks](https://github.com/HarleyCoops/Substrate/pull/23/checks?sha=486cfc0db3ad66aa9c8fc38fcea5f8a2f72902a1) | All 24 checks passed on `486cfc0`. |
+| 17:57 | Pi verification | All 32 native tests and all six cache restore checks passed. Switching back to F16 reproduced the original tokens and routing traces. |
+| 17:56 | [Fixed-prefix replay](#using-the-disagreement-to-test-a-repair) | With 32-bit KV, the programs agreed on 44/44 expert sets, up from 43/44 at 16 bits. They still chose different next tokens. |
+| 17:29 | [First four-layer run](#intellect-4-on-raspberry-pi-5) | The Pi verified 104 shared tensors and 3,072 expert slices on NVMe and generated tokens from the quantized weights. |
+
+[Compare F16 and F32](#intellect-4-on-raspberry-pi-5) · [Reproduce the pilot](08-intellect4-pi5/pi/RUNBOOK.md#replaying-the-four-layer-pilot) · [Read the 43-layer plan](08-intellect4-pi5/PLAN.md)
+
 ## What if everyone could own their own intelligence?
 
 Imagine a small business that keeps its AI beside the office router. Its invoices stay in the building. Its staff can inspect how the system handles a disputed charge. When they find a better way to handle it, they can keep that improvement on hardware they own.
 
 **Substrate starts with a question of scale. How could a Raspberry Pi with 16 GB of memory run a model with 284 billion parameters?**
 
-We’ve demonstrated local inference and tool use on a Raspberry Pi 5 with [Inkling 2 Mini](00-engine/inkling2/pi5/README.md). Running Prime Intellect’s **INTELLECT-4** at this scale is the [next engineering goal](08-intellect4-pi5/PLAN.md). The memory figures below are design estimates.
+We’ve demonstrated local inference and tool use on a Raspberry Pi 5 with [Inkling 2 Mini](00-engine/inkling2/pi5/README.md). The memory figures below are design estimates for the full INTELLECT-4 model.
 
 ## How the weights fit
 
@@ -227,7 +246,53 @@ All v2 components are designed for air-gapped on-Pi verification (one command re
 | **Step 0 — Architecture & Memory Plan** | [`PLAN.md`](08-intellect4-pi5/PLAN.md) | Primary-source verification of `INTELLECT-4` (`43` layers, `284.33B` total / `13.80B` active — measured), converter patches, rejection of incomplete community shard `persadian/DeepSeek-V4-Flash-IQ1_S-XL` (`61.54 GB`, missing layers `35..42` — measured), and `16.00 GiB` tiered RAM budget. |
 | **Gate 1 — On-Pi Demand-Paged Baseline** | [`baseline/RUNBOOK.md`](08-intellect4-pi5/baseline/RUNBOOK.md) · [`baseline/build.sh`](08-intellect4-pi5/baseline/build.sh) · [`baseline/measure.py`](08-intellect4-pi5/baseline/measure.py) · [`baseline/run.sh`](08-intellect4-pi5/baseline/run.sh) | Builds pinned CPU-only `llama.cpp` (`165d8a2f`, `armv8.2-a+dotprod`) offline with whole-file prefetch disabled; records greedy token IDs, prompt/decode `s/tok`, major faults, `/proc/diskstats` NVMe read bytes, peak RSS, swap delta, and PCIe link speed into `baseline.json`. |
 | **Gate 2 — Converter & `SUBI4ST` Packer** | [`store/FORMAT.md`](08-intellect4-pi5/store/FORMAT.md) · [`store/convert_intellect4.py`](08-intellect4-pi5/store/convert_intellect4.py) · [`store/pack.py`](08-intellect4-pi5/store/pack.py) · [`store/verify.py`](08-intellect4-pi5/store/verify.py) · [`tests/test_store.py`](08-intellect4-pi5/tests/test_store.py) | Converts `INTELLECT-4-BF16` (`rope_parameters["compress"]` YaRN + `BF16`/`MXFP8` expert stacking) and stream-repacks (`<= 64 MiB` buffer — estimated) byte-identical quantized weights into `Tier 1` shared tensors and `11,008` `4 KiB`-aligned `Tier 2` expert bricks with SHA-256 verification. |
-| **Gate 3 — Freestanding ARM64 Engine** | `engine/*.S` · [`tests/make_tiny_intellect4.py`](08-intellect4-pi5/tests/make_tiny_intellect4.py) · `pi/experiment.py` · `pi/RUNBOOK.md` | Freestanding static ELF (`0` `libc`, verified via `readelf -d`) implementing `IQ1_S`, `IQ2_XXS`, and `Q8_0` NEON + `sdot` kernels, `20`-step Sinkhorn mHC, SWA/CSA/HCA + Lightning Indexer, `io_uring` `O_DIRECT` slab cache, `SAVE_KV`/`LOAD_KV`, NumPy kernel tests, and `100%` greedy token parity (`PASS token agreement`). |
+| **Gate 3 — Freestanding ARM64 Engine** | `engine/*.S` · [`tests/make_tiny_intellect4.py`](08-intellect4-pi5/tests/make_tiny_intellect4.py) · [`pi/experiment.py`](08-intellect4-pi5/pi/experiment.py) · [`pi/RUNBOOK.md`](08-intellect4-pi5/pi/RUNBOOK.md) | Freestanding static ELF (`0` `libc`, verified via `readelf -d`) implementing `IQ1_S`, `IQ2_XXS`, and `Q8_0` NEON + `sdot` kernels, `20`-step Sinkhorn mHC, SWA/CSA/HCA + Lightning Indexer, `io_uring` `O_DIRECT` slab cache, `SAVE_KV`/`LOAD_KV`, and NumPy kernel tests. Passing requires `100%` greedy token agreement with the reference. |
+
+## INTELLECT-4 on Raspberry Pi 5
+
+**2026-12-20 · 17:29 UTC — Four-layer pilot.** Substrate’s ARM64 engine generated tokens on a 16 GB Raspberry Pi 5 using quantized weights from the first four layers and output head of [Prime Intellect’s BF16 checkpoint](https://huggingface.co/PrimeIntellect/INTELLECT-4-BF16/tree/8864ca58f881f4f9190f45b478aa86d79201d30d). The [store verifier](08-intellect4-pi5/store/verify.py) matched all 104 shared tensors and 3,072 expert slices on the NVMe drive against the GGUF.
+
+The [test harness](08-intellect4-pi5/pi/experiment.py) compared the engine with the pinned `llama.cpp` reference, both running natively on the Pi. On the nine-token prompt (`prompt_swa_9`), the first observed routing difference was at the seventh input token in layer 3. With an F16 key-value (KV) cache, the engine selected expert 208 and the reference selected expert 6. They agreed on the other five experts and the first two generated tokens.
+
+**2026-12-20 · 17:56 UTC — F32 comparison.** The [pilot launcher at `46cbdb0`](https://github.com/HarleyCoops/Substrate/commit/46cbdb0e917e9f934bb8657d632041814088b9ec) confirmed 32-bit KV in both programs. All three F32 cache save and restore checks passed. Each expert set below covers one layer at one token position.
+
+| Native Pi 5 measurement | F16 KV | F32 KV |
+| --- | ---: | ---: |
+| Short suite, matching token IDs | 3 / 3 | 3 / 3 |
+| Default suite, matching token IDs | 18 / 24 | 18 / 24 |
+| Default suite, matching expert sets | 185 / 208 | 176 / 208 |
+| Fixed 11-token replay, matching expert sets | 43 / 44 | 44 / 44 |
+| Replay, engine’s next token | `65802` | `122445` |
+| Replay, reference’s next token | `40046` | `65802` |
+
+**The replay recovered the missing expert set, but the third prediction still differed.** The reverse also occurred. On the 18-token prompt, F32 showed routing differences at 12 positions even though all eight generated IDs matched. The default suite lets each program continue with its own predictions. Once those diverge, later routing differences can reflect different input histories. The replay holds the history fixed.
+
+**2026-12-20 · 17:57 UTC — Rollback verified.** All 32 native tests passed. Switching back to F16 reproduced the original short and default token IDs and routing traces exactly.
+
+### Experimental build on the Pi
+
+**2026-12-20 · 18:29 UTC — Four-layer results reported.** The experimental engine ran separately from the deployed pilot. Both comparisons used the default suite with F32 KV and the native `llama.cpp` reference.
+
+| Build | Matching generated token IDs | Matching expert sets |
+| --- | ---: | ---: |
+| Deployed (`46cbdb0`) | 18 / 24 | 176 / 208 |
+| Experimental | 24 / 24 | 192 / 208 |
+
+The experimental engine and the reference generated the same token sequence for each prompt. That rules out different token histories as the explanation for the 16 remaining routing disagreements. The next comparison can focus on the router inputs and scores at the first differing position.
+
+### Using the disagreement to test a repair
+
+Layers 0–2 look up experts by token ID. Layer 3 is the [first to select experts from learned scores](08-intellect4-pi5/engine/router.S), so it can reveal numerical differences introduced earlier. The differing token gives us a specific decision to investigate. For engine parity, the reference defines the target. For the invoice example, success means catching a duplicate fee while accepting legitimate charges.
+
+On the Pi and under **Cortex-A76 QEMU**, increasing the expert cache from 512 MiB to 2 GiB reduced evictions from 125 to zero. All 129,280 next-token scores stayed byte-identical within each run pair. Raising the Pi’s context limit from 256 to 1,024 also left the scores unchanged. At each KV precision, the assembly engine produced identical score hashes on the Pi and under QEMU. The native Pi and x86-64 reference hashes differed, so the table uses the Pi reference throughout.
+
+The [four-layer pilot launcher](08-intellect4-pi5/pi/RUNBOOK.md#replaying-the-four-layer-pilot) uses F32 KV for both programs and keeps F16 available for comparison. The full 43-layer model needs its own parity test.
+
+Our next Pi experiment applies the approach in [FailureIsAllYouNeed](https://github.com/HarleyCoops/FailureIsAllYouNeed/blob/37d2dee30e268afc908922402d98a79715ccad8a/docs/IDEA.md).
+
+1. Replay `1,2,3,4,5,6,7,8,9,22059,2133` with the pilot weights and fixed KV precision.
+2. Vary the NVMe read method, [expert cache residency](08-intellect4-pi5/agent/RUNBOOK.md) and KV restoration one at a time. Compare the bytes read, layer outputs and routing scores to locate the earliest difference.
+3. Keep a correction only if it fixes the recorded decision and preserves performance on independent, held-out prompts.
 
 ---
 

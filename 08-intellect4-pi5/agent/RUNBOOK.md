@@ -112,6 +112,8 @@ The offline integration test uses the frozen tokenizer and a tiny random model w
 
 Save the common system and tool prefix once. Reuse requires the same store, settings, system prompt and schemas. The snapshot ends before the user entry inside the shared environment. It carries no Python worker variables.
 
+For an F32 session, add `--kv-type f32` to both the snapshot and agent commands. The launcher starts the engine with `--kv-f32` and stores those snapshots under `<kv-dir>/f32/`. Switch back with `--kv-type f16` to reuse the original snapshots. The agent defaults to F16. For `--connect-socket`, rebuild and restart the daemon with the desired precision first. The agent checks `STATS kv_bits` before loading a snapshot.
+
 ```bash
 export HF_HUB_OFFLINE=1
 export TRANSFORMERS_OFFLINE=1

@@ -234,6 +234,32 @@ class TestIntellect4Parity(unittest.TestCase):
             self.assertEqual(jm["generated_token_ids"], j_ref["generated_token_ids"])
             self.assertEqual(mlog.read_bytes(), ref_bytes)
 
+    def test_pilot_precision_and_rollback(self) -> None:
+        """The hardware launcher must give the engine and reference the same precision."""
+        engine = self.engine_bin
+        if self.qemu_prefix:
+            engine = self.tmpdir / "engine-wrapper"
+            cmd = shlex.join([*self.qemu_prefix, str(self.engine_bin)])
+            engine.write_text(f'#!/bin/sh\nexec {cmd} "$@"\n')
+            engine.chmod(0o700)
+        for bits, options in ((32, []), (16, ["--kv-type", "f16"])):
+            report = self.tmpdir / f"pilot-f{bits}.json"
+            subprocess.run([
+                sys.executable, str(ROOT / "pi" / "experiment.py"), "--allow-non-arm64",
+                "--engine", str(engine), "--oracle", str(self.oracle_bin),
+                "--store", str(self.store_path), "--gguf", str(self.gguf_path),
+                "--cache-mib", "4", "--max-seq", "256", "--io-mode", "pread",
+                "--pilot-suite", "short", "--out", str(report), *options,
+            ], cwd=self.tmpdir, check=True, stdout=subprocess.DEVNULL, timeout=120)
+            result = json.loads(report.read_text())
+            self.assertEqual(result["engine"]["kv_bits_reported"], bits)
+            self.assertEqual(result["oracle"]["kv_type"], f"f{bits}")
+            comparison = result["comparison"]
+            self.assertTrue(comparison["same_tokens"])
+            self.assertTrue(comparison["kv_nvme_resume_verified"])
+            self.assertEqual(comparison["matching_expert_sets"], 24)
+            self.assertEqual(comparison["total_expert_sets"], 24)
+
     def test_04_pipe_and_unix_socket_and_kv_state_persistence(self) -> None:
         prefix = [((i * 7 + 3) % 500 + 1) for i in range(10)]  # pos 0..9 (mid-CSA & mid-HCA & wrapped SWA)
         suffix = [((i * 7 + 3) % 500 + 1) for i in range(10, 18)]

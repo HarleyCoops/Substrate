@@ -1097,6 +1097,15 @@ serve_stream_session:
     ldr     x1, [x21, #CTX_CACHE_WARMED_TOT]
     bl      write_u64_fd
     mov     x0, x20
+    adrp    x1, .Ls_st_kv_bits
+    add     x1, x1, :lo12:.Ls_st_kv_bits
+    bl      write_cstr
+    mov     x0, x20
+    ldr     w2, [x21, #CTX_KV_IS_F16]
+    mov     w1, #32
+    lsr     w1, w1, w2             // 32 bits for F32, 16 for F16
+    bl      write_u64_fd
+    mov     x0, x20
     adrp    x1, .Ls_nl
     add x1, x1, :lo12:.Ls_nl
     bl write_cstr
@@ -1821,6 +1830,7 @@ _start:
 .Ls_st_pref:      .asciz " prefetches="
 .Ls_st_pos:       .asciz " pos="
 .Ls_st_iom:       .asciz " io_mode="
+.Ls_st_kv_bits:   .asciz " kv_bits="
 .Ls_st_slots:     .asciz " slots="
 .Ls_st_pin:       .asciz " pinned="
 .Ls_st_warm:      .asciz " warmed="

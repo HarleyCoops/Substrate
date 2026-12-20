@@ -46,6 +46,19 @@ DEFAULT_PROMPTS: list[dict[str, Any]] = [
     },
 ]
 
+# Freeze the comparison inputs from the first four-layer hardware run. The
+# replay uses the shared predictions as inputs so both histories stay equal.
+PILOT_SUITES = {
+    "short": [
+        {"name": "bos", "token_ids": [0], "n_predict": 1},
+        {"name": "four_tokens", "token_ids": [0, 11, 22, 33], "n_predict": 2},
+    ],
+    "default": DEFAULT_PROMPTS,
+    "replay": [
+        {"name": "prompt_swa_9_replay", "token_ids": [1, 2, 3, 4, 5, 6, 7, 8, 9, 22059, 2133], "n_predict": 1},
+    ],
+}
+
 
 def parse_stats_line(line: str) -> dict[str, int]:
     if not line.startswith("OK "):
@@ -122,6 +135,7 @@ def run_assembly_suite(
     io_mode: str,
     work_dir: Path,
     dev_name: str | None,
+    kv_type: str = "f16",
 ) -> dict[str, Any]:
     sock_dir = Path(tempfile.mkdtemp(prefix="i4_pi5_sock_", dir="/tmp"))
     sock_path = sock_dir / "i4.sock"
@@ -140,6 +154,7 @@ def run_assembly_suite(
         str(max_seq),
         "--io-mode",
         io_mode,
+        f"--kv-{kv_type}",
         "--routes",
         str(routes_csv),
         "--ignore-eos",
@@ -257,6 +272,8 @@ def run_assembly_suite(
             f.write("STATS\n")
             f.flush()
             final_stats = parse_stats_line(f.readline().strip())
+            if "kv_bits" in final_stats and f"f{final_stats['kv_bits']}" != kv_type:
+                raise RuntimeError(f"Engine KV precision disagrees with requested {kv_type}")
             proc_snap = read_proc_snapshot(proc.pid)
 
             f.write("QUIT\n")
@@ -282,6 +299,8 @@ def run_assembly_suite(
     return {
         "startup_seconds": round(startup_s, 6),
         "cache_budget_mib": cache_mib,
+        "kv_type": kv_type,
+        "kv_bits_reported": final_stats.get("kv_bits"),
         "io_mode_active": final_stats.get("io_mode", 0),
         "kv_nvme_save_load_verified": kv_resume_match,
         "proc_metrics": proc_snap,
@@ -299,6 +318,7 @@ def run_oracle_suite(
     max_seq: int,
     work_dir: Path,
     dev_name: str | None,
+    kv_type: str = "f16",
 ) -> dict[str, Any]:
     routes_csv = work_dir / "oracle_routes.csv"
     if routes_csv.exists():
@@ -333,6 +353,8 @@ def run_oracle_suite(
             str(threads),
             "-c",
             str(max_seq),
+            "--kv-type",
+            kv_type,
             "--sequential-prefill",
             "--ignore-eos",
         ]
@@ -355,6 +377,8 @@ def run_oracle_suite(
         d1 = read_disk_bytes(dev_name)
 
         jo = json.loads(stdout)
+        if jo.get("kv_type") != kv_type:
+            raise RuntimeError(f"Oracle returned KV type {jo.get('kv_type')!r}, expected {kv_type}")
         peak_rss_max = max(peak_rss_max, snap_peak["peak_rss_bytes"])
         swap_max = max(swap_max, snap_peak["swap_bytes"])
         total_majflt += snap_peak["major_page_faults"]
@@ -379,6 +403,7 @@ def run_oracle_suite(
     disk_after = read_disk_bytes(dev_name)
     return {
         "threads": threads,
+        "kv_type": kv_type,
         "peak_rss_bytes": peak_rss_max,
         "swap_bytes": swap_max,
         "total_major_page_faults": total_majflt,
@@ -407,13 +432,17 @@ def main() -> int:
     parser.add_argument("--cache-mib", type=int, default=6656, help="Fixed LRU expert cache budget in MiB (default 6656)")
     parser.add_argument("--max-seq", type=int, default=512, help="Context sequence capacity (default 512)")
     parser.add_argument("--threads", type=int, default=4, help="Oracle CPU thread count (default 4)")
+    parser.add_argument("--kv-type", choices=("f16", "f32"),
+                        help="KV precision for both programs (default f32 for --pilot-suite, otherwise f16)")
     parser.add_argument(
         "--io-mode",
         choices=["auto", "uring", "mmap", "pread"],
         default="auto",
         help="Assembly engine I/O backend (default auto -> io_uring O_DIRECT with fallback)",
     )
-    parser.add_argument("--prompts-json", type=Path, default=None, help="Optional JSON file overriding prompt suite")
+    suite = parser.add_mutually_exclusive_group()
+    suite.add_argument("--prompts-json", type=Path, default=None, help="Optional JSON file overriding prompt suite")
+    suite.add_argument("--pilot-suite", choices=PILOT_SUITES, help="Four-layer hardware pilot with F32 KV by default")
     parser.add_argument("--out", type=Path, default=None, help="Output JSON report path")
     parser.add_argument(
         "--allow-non-arm64",
@@ -433,7 +462,10 @@ def main() -> int:
     if not args.oracle.exists():
         raise FileNotFoundError(f"Missing i4-oracle binary: {args.oracle}")
 
-    prompts = json.loads(args.prompts_json.read_text(encoding="utf-8")) if args.prompts_json else DEFAULT_PROMPTS
+    args.kv_type = args.kv_type or ("f32" if args.pilot_suite else "f16")
+    prompts = PILOT_SUITES[args.pilot_suite] if args.pilot_suite else DEFAULT_PROMPTS
+    if args.prompts_json:
+        prompts = json.loads(args.prompts_json.read_text(encoding="utf-8"))
     session_dir = Path(tempfile.mkdtemp(prefix="session-i4-", dir=Path.cwd())).resolve()
     out_json = args.out.resolve() if args.out else (session_dir / "result.json")
 
@@ -452,6 +484,7 @@ def main() -> int:
         args.io_mode,
         session_dir,
         dev_name,
+        kv_type=args.kv_type,
     )
     oracle_res = run_oracle_suite(
         args.oracle.resolve(),
@@ -461,6 +494,7 @@ def main() -> int:
         args.max_seq,
         session_dir,
         dev_name,
+        kv_type=args.kv_type,
     )
 
     per_prompt_comparison = []
@@ -479,10 +513,12 @@ def main() -> int:
 
     eng_routes = parse_route_sets(Path(engine_res["routes_csv"]))
     orc_routes = parse_route_sets(Path(oracle_res["routes_csv"]))
+    route_keys = eng_routes.keys() | orc_routes.keys()
     all_routes_agree = (len(eng_routes) > 0) and (eng_routes == orc_routes)
 
     summary = {
         "measurement_status": "measured",
+        "pilot_suite": args.pilot_suite,
         "timestamp_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "host": {
             "hostname": platform.node(),
@@ -504,6 +540,8 @@ def main() -> int:
             "prompts": per_prompt_comparison,
             "same_tokens": all_tokens_agree,
             "same_routes": all_routes_agree,
+            "matching_expert_sets": sum(eng_routes.get(k) == orc_routes.get(k) for k in route_keys),
+            "total_expert_sets": len(route_keys),
             "kv_nvme_resume_verified": engine_res["kv_nvme_save_load_verified"],
         },
     }
