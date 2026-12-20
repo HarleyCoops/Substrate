@@ -233,20 +233,28 @@ All v2 components are designed for air-gapped on-Pi verification (one command re
 
 **2026-12-20 · 17:29 UTC — Four-layer pilot.** Substrate’s ARM64 engine generated tokens on a 16 GB Raspberry Pi 5 using quantized weights from the first four layers and output head of [Prime Intellect’s BF16 checkpoint](https://huggingface.co/PrimeIntellect/INTELLECT-4-BF16/tree/8864ca58f881f4f9190f45b478aa86d79201d30d). The [store verifier](08-intellect4-pi5/store/verify.py) matched all 104 shared tensors and 3,072 expert slices on the NVMe drive against the GGUF.
 
-The [test harness](08-intellect4-pi5/pi/experiment.py) compared the engine with the pinned `llama.cpp` reference, both running natively on the Pi. Each routing comparison checks whether both programs selected the same six experts at one layer and token position.
+The [test harness](08-intellect4-pi5/pi/experiment.py) compared the engine with the pinned `llama.cpp` reference, both running natively on the Pi. On the nine-token prompt (`prompt_swa_9`), the first observed routing difference was at the seventh input token in layer 3. With an F16 key-value (KV) cache, the engine selected expert 208 and the reference selected expert 6. They agreed on the other five experts and the first two generated tokens.
 
-| Measured on the Pi | Matching token IDs | Matching expert sets | Result |
-| --- | ---: | ---: | --- |
-| Short suite | 3 / 3 | All | Passed, including KV cache save and restore |
-| Default suite | 18 / 24 | 185 / 208 | Failed exact agreement |
+**2026-12-20 · 17:56 UTC — F32 comparison.** The [pilot launcher at `46cbdb0`](https://github.com/HarleyCoops/Substrate/commit/46cbdb0e917e9f934bb8657d632041814088b9ec) confirmed 32-bit KV in both programs. All three F32 cache save and restore checks passed. Each expert set below covers one layer at one token position.
 
-On the nine-token prompt (`prompt_swa_9`), the first observed routing difference was in layer 3 at input position 7. The programs still agreed on the first two generated tokens. We replayed the same 11-token prefix to isolate the third prediction. With an F16 key-value (KV) cache, the engine chose token `65802` and the reference chose `40046`. With an F32 KV cache, all 44 expert sets matched, but the next token still differed.
+| Native Pi 5 measurement | F16 KV | F32 KV |
+| --- | ---: | ---: |
+| Short suite, matching token IDs | 3 / 3 | 3 / 3 |
+| Default suite, matching token IDs | 18 / 24 | 18 / 24 |
+| Default suite, matching expert sets | 185 / 208 | 176 / 208 |
+| Fixed 11-token replay, matching expert sets | 43 / 44 | 44 / 44 |
+| Replay, engine’s next token | `65802` | `122445` |
+| Replay, reference’s next token | `40046` | `65802` |
+
+**The replay recovered the missing expert set, but the third prediction still differed.** The reverse also occurred. On the 18-token prompt, F32 showed routing differences at 12 positions even though all eight generated IDs matched. The default suite lets each program continue with its own predictions. Once those diverge, later routing differences can reflect different input histories. The replay holds the history fixed.
+
+**2026-12-20 · 17:57 UTC — Rollback verified.** All 32 native tests passed. Switching back to F16 reproduced the original short and default token IDs and routing traces exactly.
 
 ### Using the disagreement to test a repair
 
 Layers 0–2 look up experts by token ID. Layer 3 is the [first to select experts from learned scores](08-intellect4-pi5/engine/router.S), so it can reveal numerical differences introduced earlier. The differing token gives us a specific decision to investigate. For engine parity, the reference defines the target. For the invoice example, success means catching a duplicate fee while accepting legitimate charges.
 
-On the Pi and under **Cortex-A76 QEMU**, increasing the expert cache from 512 MiB to 2 GiB reduced evictions from 125 to zero. All 129,280 next-token scores stayed byte-identical within each run pair. On the Pi, raising the context limit from 256 to 1,024 also left the scores unchanged. In QEMU, changing KV precision from F16 to F32 at 512 MiB swapped expert 208 for expert 6 in layer 3 and changed the winning token.
+On the Pi and under **Cortex-A76 QEMU**, increasing the expert cache from 512 MiB to 2 GiB reduced evictions from 125 to zero. All 129,280 next-token scores stayed byte-identical within each run pair. Raising the Pi’s context limit from 256 to 1,024 also left the scores unchanged. At each KV precision, the assembly engine produced identical score hashes on the Pi and under QEMU. The native Pi and x86-64 reference hashes differed, so the table uses the Pi reference throughout.
 
 The [four-layer pilot launcher](08-intellect4-pi5/pi/RUNBOOK.md#replaying-the-four-layer-pilot) uses F32 KV for both programs and keeps F16 available for comparison. The full 43-layer model needs its own parity test.
 
