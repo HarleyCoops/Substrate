@@ -10,6 +10,8 @@ Two programs can choose different experts and still produce the same tokens. [Wh
 
 | Time (UTC) | Milestone | Result |
 | --- | --- | --- |
+| 21:41:41 | First store verification | **Passed.** All 33,024 expert slices and 1,199 shared tensors in the packed Pi store matched the quantized GGUF. This verifies that packing preserved the quantized weights. |
+| 21:38:46 | Quantization | The 43-layer GGUF took **22 min 45 s** to quantize and measured **67.89 GB** at **1.91 bits per weight**. Packing began for the Pi. The quantizer flagged missing calibration data for some shared and attention tensors, outside the routed-expert coverage check. |
 | 21:06:09 | [Full coverage](08-intellect4-pi5/calibration/2026-12-20/first-complete/coverage.json) | The diversified corpus reached the final eight experts. The saved calibration matrix passed its [SHA-256 check](08-intellect4-pi5/calibration/2026-12-20/first-complete/SHA256SUMS). |
 | 21:00:12 | [Mathematical animation script](#which-experts-did-the-probes-reach) | A Manim script added one more expert, bringing coverage to **11,000 of 11,008** across 43 layers. |
 | 20:56:33 | [Dakota lexicon](#which-experts-did-the-probes-reach) | The Riggs entries reached expert 230 in layer 41, completing coverage of all 256 experts in that layer. |
@@ -57,9 +59,21 @@ The three targeted probes each added four 512-token chunks to the previous calib
 
 Sample counts varied widely. At the first complete checkpoint, the minimum sample count was one in layers 18 and 20 and 612 in layer 1.
 
-The sequence tells us when each expert first met the coverage criterion. To test whether language, formatting or tokenization explains the difference, replay each probe independently from the same baseline with matched controls.
+This sequence records the first time each expert met the coverage criterion. Changing the order could change which sample gets credit.
 
-[Input hashes](08-intellect4-pi5/calibration/2026-12-20/input.sha256) · [Cree dataset](https://huggingface.co/datasets/HarleyCooper/cree1865-watkins-dictionary-qa/tree/05f6ccf637bad13329d75068d7b7dfdd9b5b4fdf) · [Dakota dataset](https://huggingface.co/datasets/HarleyCooper/riggs1890-lexicon-graph/tree/95e6991236b03d58dd78169c8ad15b1698ad1edb) · [Manim source](https://github.com/HarleyCoops/Math-To-Manim/blob/644ec51bf2dbe39142d5667f24426257ef709cf2/docs/assets/rosenfeld-vizing-disproof/src/rosenfeld_vizing_disproof.py)
+[Input hashes](08-intellect4-pi5/calibration/2026-12-20/input.sha256) · [Cree dataset](https://huggingface.co/datasets/HarleyCooper/cree1865-watkins-dictionary-qa/tree/05f6ccf637bad13329d75068d7b7dfdd9b5b4fdf) · [Dakota dataset](https://huggingface.co/datasets/HarleyCooper/riggs1890-lexicon-graph/tree/95e6991236b03d58dd78169c8ad15b1698ad1edb) · [Manim source](https://github.com/HarleyCoops/Math-To-Manim/blob/79300bb84180aef4d82e760857d12c0d2a2263f4/docs/assets/rosenfeld-vizing-disproof/src/rosenfeld_vizing_disproof.py)
+
+### Is intelligence fundamentally structure?
+
+**Our working hypothesis is that intelligence emerges from how a model represents relationships and transforms them.** Substrate lets us test one small part of that idea. If the mathematics stays the same, can the structure of an animation script change which experts the model selects?
+
+We checked **6,340,608 expert selections** against the saved matrices in three separate runs. Together the samples reached eight of the 17 experts missing from an earlier snapshot. The production probes above began with 14 gaps.
+
+Math-To-Manim alone reached **10,859 of 11,008 experts**, including the three least sampled in production. Their activations clustered around timing instructions and repeated validation messages. By the time the model reads a timing cue, its hidden state also carries information from the preceding mathematics. Either could explain the pattern.
+
+**How to test it.** Hold the proof fixed and vary the timing cues and validation messages independently. Then keep the script structure fixed and swap in another proof. Match token budgets and compare how often each of the three experts fires.
+
+At corresponding tokens, **cosine similarity** would tell us how closely the hidden states align. A **partial derivative** would tell us how sensitive an expert’s score is to a small change in one component of that state. The [learned router](08-intellect4-pi5/engine/router.S) picks six experts. When sixth and seventh place are nearly tied, a small shift can change which expert gets the work.
 
 ## What if everyone could own their own intelligence?
 
