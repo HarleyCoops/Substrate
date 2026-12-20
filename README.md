@@ -2,16 +2,19 @@
 
 ## Latest results · 20 December 2026
 
+**INTELLECT-4 reached 100% expert calibration coverage on Prime Intellect.** At 21:06:09 UTC, the [first complete report](08-intellect4-pi5/calibration/2026-12-20/first-complete/coverage.json) recorded samples for all 256 routed experts in each of 43 layers. That covers **11,008 experts and 33,024 gate, up and down projections**. Quantization quality and full-model inference on the Pi require separate tests.
+
 **On a 16 GB Raspberry Pi 5, an experimental build matched the native `llama.cpp` reference on 24/24 tokens and 207/208 expert sets.** The test used the first four of INTELLECT-4’s 43 layers with a 16-bit key-value cache (F16 KV). The deployed engine remains unchanged.
 
 Two programs can choose different experts and still produce the same tokens. [When would changing a route change the answer?](#expert-routing-as-a-controllable-interface-for-personalized-intelligence)
 
-| Reported by (UTC) | Milestone | Result |
+| Time (UTC) | Milestone | Result |
 | --- | --- | --- |
-| 21:00 | [Mathematical animation script](#which-experts-did-the-probes-reach) | A Manim script added one more expert, bringing coverage to **11,000 of 11,008** across 43 layers. |
-| 20:56 | [Dakota lexicon](#which-experts-did-the-probes-reach) | The Riggs entries reached expert 230 in layer 41, completing coverage of all 256 experts in that layer. |
-| 20:50 | [Cree dictionary](#which-experts-did-the-probes-reach) | The Watkins dictionary questions and answers reached four previously uncovered experts across layers 17, 22, 40 and 41. |
-| 20:45 | Full-model calibration on Prime Intellect | Six passes covered 10,994 experts. **14 remained** for the targeted probes. |
+| 21:06:09 | [Full coverage](08-intellect4-pi5/calibration/2026-12-20/first-complete/coverage.json) | The diversified corpus reached the final eight experts. The saved calibration matrix passed its [SHA-256 check](08-intellect4-pi5/calibration/2026-12-20/first-complete/SHA256SUMS). |
+| 21:00:12 | [Mathematical animation script](#which-experts-did-the-probes-reach) | A Manim script added one more expert, bringing coverage to **11,000 of 11,008** across 43 layers. |
+| 20:56:33 | [Dakota lexicon](#which-experts-did-the-probes-reach) | The Riggs entries reached expert 230 in layer 41, completing coverage of all 256 experts in that layer. |
+| 20:50:41 | [Cree dictionary](#which-experts-did-the-probes-reach) | The Watkins dictionary questions and answers reached four previously uncovered experts across layers 17, 22, 40 and 41. |
+| 20:45:17 | Full-model calibration on Prime Intellect | Six passes covered 10,994 experts. **14 remained** for the targeted probes. |
 | 19:41 | BF16 archive | All 19 uploaded shards passed verification. The reconstructed file matched the 568,840,827,296-byte export. |
 | 19:16 | Full-model export | The converter finished writing the 43-layer BF16 GGUF on Prime Intellect. |
 
@@ -42,7 +45,7 @@ Two programs can choose different experts and still produce the same tokens. [Wh
 
 **Cree and Dakota dictionary samples together reached five of the 14 experts missing from the baseline.** Two were in layer 41. The Cree sample reached expert 74 and the Dakota sample reached expert 230. A mathematical animation script then reached a sixth expert in layer 20.
 
-Each probe added four 512-token chunks to the previous calibration on Prime Intellect. We counted an expert once its gate, up and down projections all had usable samples. The reports use zero-based layer and expert IDs.
+The three targeted probes each added four 512-token chunks to the previous calibration on Prime Intellect. We counted an expert once its gate, up and down projections all had usable samples. The reports use zero-based layer and expert IDs.
 
 | Input, in run order | Newly covered experts (layer / expert) | Total covered | Still missing |
 | --- | --- | ---: | ---: |
@@ -50,6 +53,9 @@ Each probe added four 512-token chunks to the previous calibration on Prime Inte
 | [1865 Watkins Cree dictionary Q&A](08-intellect4-pi5/calibration/2026-12-20/cree.json) | 17 / 30, 22 / 184, 40 / 254, 41 / 74 | 10,998 | 10 |
 | [1890 Riggs Dakota lexicon](08-intellect4-pi5/calibration/2026-12-20/dakota.json) | 41 / 230 | 10,999 | 9 |
 | [Manim edge-coloring script](08-intellect4-pi5/calibration/2026-12-20/manim.json) | 20 / 90 | 11,000 | 8 |
+| [Diversified corpus](08-intellect4-pi5/calibration/2026-12-20/first-complete/coverage.json) | 4 / 6, 4 / 173, 16 / 60, 37 / 130, 39 / 122, 40 / 58, 42 / 121, 42 / 245 | 11,008 | **0** |
+
+Sample counts varied widely. At the first complete checkpoint, the minimum sample count was one in layers 18 and 20 and 612 in layer 1.
 
 The sequence tells us when each expert first met the coverage criterion. To test whether language, formatting or tokenization explains the difference, replay each probe independently from the same baseline with matched controls.
 
