@@ -38,7 +38,9 @@ The expert cache controls which weights stay in RAM. KV precision controls how t
 
 ## Latest results · 20 December 2026
 
-**The Raspberry Pi 5 began running all 43 layers of INTELLECT-4 from its NVMe drive.** By 23:16:09 UTC, the ARM64 engine had logged expert selections across every layer for 20 prompt positions. The run was still processing the prompt at that checkpoint. Tool execution, the answer and recall remained unconfirmed.
+**The Raspberry Pi 5 processed all 103 prompt positions and began generating tokens with all 43 layers of INTELLECT-4.** By 23:24:58 UTC, the [routing trace summary](08-intellect4-pi5/pi/results/2026-12-20-routing-snapshot.json) showed 20 complete single-token steps after the prompt. The exchange log still contained only the settings and the request to multiply 17 by 23. Tool execution, the answer and recall remained unconfirmed.
+
+The prompt alone produced **26,574 selections across 5,185 distinct layer–expert pairs**. Some experts appeared repeatedly. Layer 24 selected expert 152 at 94 of the 103 positions. Layer 20 selected expert 90 twice. That expert first met the calibration criterion during the [Manim probe](#which-experts-did-the-probes-reach).
 
 **Prime Intellect charged $28.95 in GPU time for the two conversion runs.** Each used two 96 GB NVIDIA RTX PRO 6000 GPUs on spot pricing. The second run produced the verified 43-layer INTELLECT-4 store for the Raspberry Pi 5.
 
@@ -57,6 +59,8 @@ Two programs can choose different experts and still produce the same tokens. [Wh
 
 | Time (UTC) | Milestone | Result |
 | --- | --- | --- |
+| 23:24:58 | [Token generation on the Pi](08-intellect4-pi5/pi/results/2026-12-20-routing-snapshot.json) | The engine completed routing for 103 prompt positions and 20 subsequent single-token steps. The two phases accounted for **31,734 selections** across 5,629 distinct layer–expert pairs. |
+| 23:21:26 | Prompt processing | The first 82 positions accounted for 21,156 selections across 4,669 distinct layer–expert pairs. |
 | 23:16:09 | Full-model routing on the Pi | The trace contained 20 complete prompt positions × 43 layers × 6 experts, or **5,160 expert selections** across those positions. |
 | 23:14:12 | First full-model prompt | The Pi received `use multiply for 17 times 23` with only the local multiplication tool available. |
 | 23:14:09 | Native benchmark launched | The unguided benchmark opened a new session for the 43-layer store on the 16 GB Pi. |

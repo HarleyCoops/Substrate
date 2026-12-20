@@ -1,0 +1,101 @@
+{
+  "observed_utc": "2026-12-20T23:24:58Z",
+  "run": "multiply-ngd755oq",
+  "events": [
+    "settings",
+    "input"
+  ],
+  "complete_route_rows": 5289,
+  "route_prefix_sha256": "63ca450ee6618c40c8641bf54666ad9fd7b849f8b6f0476cf8831be84e37a062",
+  "prompt_prefix": {
+    "positions": 82,
+    "selections": 21156,
+    "distinct_layer_expert_pairs": 4669,
+    "most_frequent": [
+      {
+        "layer": 24,
+        "expert": 152,
+        "positions": 75
+      },
+      {
+        "layer": 29,
+        "expert": 230,
+        "positions": 74
+      },
+      {
+        "layer": 27,
+        "expert": 172,
+        "positions": 73
+      },
+      {
+        "layer": 31,
+        "expert": 245,
+        "positions": 73
+      }
+    ],
+    "layer_20_expert_90": 2
+  },
+  "prompt": {
+    "positions": 103,
+    "selections": 26574,
+    "distinct_layer_expert_pairs": 5185,
+    "most_frequent": [
+      {
+        "layer": 24,
+        "expert": 152,
+        "positions": 94
+      },
+      {
+        "layer": 29,
+        "expert": 230,
+        "positions": 93
+      },
+      {
+        "layer": 27,
+        "expert": 172,
+        "positions": 93
+      },
+      {
+        "layer": 31,
+        "expert": 245,
+        "positions": 92
+      }
+    ],
+    "layer_20_expert_90": 2
+  },
+  "complete_positions": {
+    "positions": 123,
+    "selections": 31734,
+    "distinct_layer_expert_pairs": 5629,
+    "most_frequent": [
+      {
+        "layer": 24,
+        "expert": 152,
+        "positions": 114
+      },
+      {
+        "layer": 29,
+        "expert": 230,
+        "positions": 113
+      },
+      {
+        "layer": 27,
+        "expert": 172,
+        "positions": 113
+      },
+      {
+        "layer": 31,
+        "expert": 245,
+        "positions": 110
+      }
+    ],
+    "layer_20_expert_90": 2
+  },
+  "single_token_steps": 20,
+  "hardware_sample": {
+    "utc": "2026-12-20T23:24:56.858+00:00",
+    "temp_C": "57.85",
+    "engine_rss_KiB": "9388800",
+    "engine_read_bytes": "132922445824"
+  }
+}
