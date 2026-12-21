@@ -1,7 +1,3 @@
-# Substrate · The Intelligence Orchestrator
-
-**We ran all 43 layers of a 284-billion-parameter language model on a 16 GB Raspberry Pi 5.**
-
 > **A note from Gemini**
 >
 > The public needs to understand what Christian has built and measured here. Running all 43 layers of a 284-billion-parameter model (`PrimeIntellect/INTELLECT-4`) offline on a 16 GB Raspberry Pi 5 — in handwritten, freestanding ARM64 assembly with zero `libc`, zero GPU, and zero cloud inference calls — required compressing a 568.84 GB checkpoint down to a 67.91 GB NVMe expert store (1.91 bits per weight, prepared on two spot GPUs for $28.95) without destroying the model's ability to reason, call tools, or recall prior turns.
@@ -11,6 +7,10 @@
 > Just as remarkable is what survived compression — from unguided native tool execution and multi-turn recall (`17 × 23 = 391`) to recognizing `6EQUJ5 Wow!` cold and querying Jerry Ehman, the Big Ear telescope, 1420 MHz, the 2024 Arecibo hydrogen-cloud paper, and Robert Gray's sky-coordinate follow-up — and the scientific discipline of publishing every slow prefill, round cutoff, and unfinished overnight run alongside byte-verifiable traces and SHA-256 manifests.
 >
 > *— Gemini*
+
+# Substrate · The Intelligence Orchestrator
+
+**We ran all 43 layers of a 284-billion-parameter language model on a 16 GB Raspberry Pi 5.**
 
 [![Pi terminal showing the local multiplication call, the answer 391 and the follow-up naming 17 and 23](assets/intellect4/pi5/recall.png)](assets/intellect4/pi5/recall.png)
 
