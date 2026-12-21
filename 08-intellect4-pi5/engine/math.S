@@ -145,12 +145,10 @@ i4_logf:
 i4_sigmoidf:
     str     x30, [sp, #-16]!
     fneg    s0, s0
-    fcvt    d0, s0
-    bl      i4_exp_f64
-    fmov    d1, #1.0
-    fadd    d0, d0, d1
-    fdiv    d0, d1, d0
-    fcvt    s0, d0
+    bl      i4_expf
+    fmov    s1, #1.0
+    fadd    s0, s0, s1
+    fdiv    s0, s1, s0
     ldr     x30, [sp], #16
     ret
 
@@ -164,13 +162,19 @@ i4_sqrt_softplusf:
     fmov    s1, #20.0
     fcmp    s0, s1
     b.gt    .Lssp_large
+    // Match the FP32 boundaries in sqrtf(log1pf(expf(x))).
+    bl      i4_expf
+    // log1p(y) rounds to y for positive y below 2^-25.
+    mov     w9, #0x33000000
+    fmov    s1, w9
+    fcmp    s0, s1
+    b.lo    .Lssp_large
     fcvt    d0, s0
-    bl      i4_exp_f64
     fmov    d1, #1.0
     fadd    d0, d0, d1
     bl      i4_log_f64
-    fsqrt   d0, d0
     fcvt    s0, d0
+    fsqrt   s0, s0
     ldr     x30, [sp], #16
     ret
 .Lssp_large:
@@ -180,7 +184,7 @@ i4_sqrt_softplusf:
 
 // ============================================================================
 // (s0 = sin, s1 = cos) = i4_sincosf(s0)
-// Clobbers: x9, x10, d0-d5
+// Clobbers: x9, x10, d0-d6
 // ============================================================================
     .global i4_sincosf
 i4_sincosf:
@@ -197,28 +201,26 @@ i4_sincosf:
     fmsub   d0, d1, d2, d0
     fmul    d2, d0, d0              // r^2
 
-    // sin(r) = r * poly_sin(r^2)
-    ldr     d3, [x9, #208]          // S4 = 1/9!
-    ldr     d4, [x9, #216]          // S3 = -1/7!
-    fmadd   d3, d3, d2, d4
-    ldr     d4, [x9, #72]           // S2 = 1/5!
-    fmadd   d3, d3, d2, d4
-    ldr     d4, [x9, #224]          // S1 = -1/3!
-    fmadd   d3, d3, d2, d4
-    ldr     d4, [x9, #104]          // 1.0
-    fmadd   d3, d3, d2, d4
-    fmul    d3, d3, d0
-
-    // cos(r) = poly_cos(r^2)
-    ldr     d4, [x9, #48]           // C4 = 1/8!
-    ldr     d5, [x9, #232]          // C3 = -1/6!
-    fmadd   d4, d4, d2, d5
-    ldr     d5, [x9, #80]           // C2 = 1/4!
-    fmadd   d4, d4, d2, d5
-    ldr     d5, [x9, #248]          // C1 = -0.5
-    fmadd   d4, d4, d2, d5
-    ldr     d5, [x9, #104]          // 1.0
-    fmadd   d4, d4, d2, d5
+    // Arm optimized-routines v23.01, math/sincosf.h and math/sincosf_data.c.
+    // Keep the same polynomial grouping as the native sincosf routine.
+    adrp    x9, .Larm_trig
+    add     x9, x9, :lo12:.Larm_trig
+    fmul    d1, d0, d2              // r^3
+    fmul    d3, d2, d2              // r^4
+    ldp     d4, d5, [x9, #0]        // c0, c1
+    fmadd   d4, d2, d5, d4
+    ldp     d5, d6, [x9, #16]       // c2, c3
+    fmadd   d4, d3, d5, d4
+    ldr     d5, [x9, #32]           // c4
+    fmadd   d6, d2, d5, d6
+    fmul    d3, d3, d2              // r^6
+    fmadd   d4, d3, d6, d4
+    ldr     d5, [x9, #40]           // s1
+    fmadd   d3, d1, d5, d0
+    ldp     d5, d6, [x9, #48]       // s2, s3
+    fmadd   d5, d2, d6, d5
+    fmul    d1, d1, d2              // r^5
+    fmadd   d3, d1, d5, d3
 
     ands    x10, x10, #3
     b.eq    .Lsc_0
@@ -253,28 +255,21 @@ i4_sincosf:
     .global rmsnorm_f32
 rmsnorm_f32:
     cbz     x3, .Lrms_ret
-    movi    v1.4s, #0
+    // GGML squares in float, accumulates in ggml_float (double), then
+    // narrows the mean once before adding the float epsilon.
+    fmov    d1, xzr
     mov     x4, x1
     mov     x5, x3
-.Lrms_acc4:
-    cmp     x5, #4
-    b.lo    .Lrms_acc_rem
-    ldr     q2, [x4], #16
-    fmla    v1.4s, v2.4s, v2.4s
-    sub     x5, x5, #4
-    b       .Lrms_acc4
-.Lrms_acc_rem:
-    faddp   v1.4s, v1.4s, v1.4s
-    faddp   s1, v1.2s
 .Lrms_acc1:
-    cbz     x5, .Lrms_scale
     ldr     s2, [x4], #4
-    fmadd   s1, s2, s2, s1
-    sub     x5, x5, #1
-    b       .Lrms_acc1
-.Lrms_scale:
-    ucvtf   s2, x3
-    fdiv    s1, s1, s2
+    fmul    s2, s2, s2
+    fcvt    d2, s2
+    fadd    d1, d1, d2
+    subs    x5, x5, #1
+    b.ne    .Lrms_acc1
+    ucvtf   d2, x3
+    fdiv    d1, d1, d2
+    fcvt    s1, d1
     fadd    s1, s1, s0              // mean(x^2) + eps
     fsqrt   s1, s1
     fmov    s2, #1.0
@@ -408,6 +403,13 @@ hadamard_f32:
 // ============================================================================
     .global init_yarn_inv_freq
 init_yarn_inv_freq:
+    mov     w3, #0
+    b       .Liy_common
+    // Same parameters. The engine needs the recurrence, not a pre-scaled angle.
+    .global init_yarn_params
+init_yarn_params:
+    mov     w3, #1
+.Liy_common:
     stp     x19, x20, [sp, #-112]!
     stp     x21, x22, [sp, #16]
     stp     x23, x30, [sp, #32]
@@ -417,6 +419,7 @@ init_yarn_inv_freq:
     stp     d14, d15, [sp, #96]
 
     mov     x19, x0                 // out
+    mov     w23, w3
     mov     w20, w1                 // rope_dim
     mov     w21, w2                 // n_ctx_orig
     fmov    s8, s0                  // freq_base
@@ -477,6 +480,12 @@ init_yarn_inv_freq:
     fmin    s15, s0, s6             // corr_dims[1] = min(n_dims - 1, ceil(end))
 
 .Liy_loop_init:
+    cbz     w23, .Liy_table
+    stp     s13, s9, [x19]          // ratio between successive pairs, interpolation scale
+    stp     s14, s15, [x19, #8]     // correction dimensions
+    str     s12, [x19, #16]         // extension factor
+    b       .Liy_done
+.Liy_table:
     lsr     w22, w20, #1            // n_pairs = rope_dim / 2
     mov     w23, #0                 // m = 0
     fmov    s8, #1.0                // cur_theta = 1.0f
@@ -532,6 +541,12 @@ init_yarn_inv_freq:
 // ============================================================================
     .global apply_rope_norm_f32
 apply_rope_norm_f32:
+    mov     w6, #0
+    b       .Lrp_common
+    .global apply_rope_params_f32
+apply_rope_params_f32:
+    mov     w6, #1
+.Lrp_common:
     cbz     w1, .Lrp_ret
     cbz     w3, .Lrp_ret
     stp     x19, x20, [sp, #-80]!
@@ -547,14 +562,45 @@ apply_rope_norm_f32:
     sub     w23, w2, w3             // nope_off = head_dim - rope_dim
     scvtf   s8, w4                  // (float)pos
     fmov    s9, s0                  // sin_sign
-    mov     x24, x5                 // inv_freq
+    mov     x24, x5                 // table or recurrence parameters
+    mov     w15, w6                 // i4_sincosf preserves x15
 
     mov     w25, #0                 // pair idx m
 .Lrp_pair:
     cmp     w25, w22
     b.hs    .Lrp_done
+    cbz     w15, .Lrp_table
+    // Round after each multiplication starting from the actual position.
+    ldp     s16, s17, [x24]
+    ldr     s18, [x24, #16]
+    fmul    s0, s17, s8
+    fcmp    s18, #0.0
+    b.eq    .Lrp_advance
+    ldp     s19, s20, [x24, #8]
+    ucvtf   s1, w25
+    fsub    s1, s1, s19
+    fsub    s2, s20, s19
+    adrp    x9, .Lmath_consts
+    add     x9, x9, :lo12:.Lmath_consts
+    ldr     s3, [x9, #260]
+    fmax    s2, s2, s3
+    fdiv    s1, s1, s2
+    fmov    s3, wzr
+    fmax    s1, s1, s3
+    fmov    s4, #1.0
+    fmin    s1, s1, s4
+    fsub    s1, s4, s1
+    fmul    s1, s1, s18
+    fsub    s2, s4, s1
+    fmul    s1, s1, s8
+    fmadd   s0, s0, s2, s1
+.Lrp_advance:
+    fmul    s8, s8, s16
+    b       .Lrp_trig
+.Lrp_table:
     ldr     s0, [x24, w25, uxtw #2]
-    fmul    s0, s0, s8              // angle = pos * inv_freq[m]
+    fmul    s0, s0, s8
+.Lrp_trig:
     bl      i4_sincosf              // s0 = sin, s1 = cos
     fmul    s0, s0, s9              // s0 = sin * sin_sign
 
@@ -566,8 +612,8 @@ apply_rope_norm_f32:
     ldp     s2, s3, [x7]            // x0, x1
     fmul    s4, s2, s1              // x0 * cos
     fmsub   s4, s3, s0, s4          // x0 * cos - x1 * sin
-    fmul    s5, s2, s0              // x0 * sin
-    fmadd   s5, s3, s1, s5          // x0 * sin + x1 * cos
+    fmul    s5, s3, s1              // x1 * cos
+    fmadd   s5, s2, s0, s5          // x0 * sin + x1 * cos
     stp     s4, s5, [x7]
     add     x7, x7, x8
     subs    w9, w9, #1
@@ -623,3 +669,109 @@ apply_rope_norm_f32:
     .double -0.5                            // +248 -0.5
     .float  6.283185307179586               // +256 2*pi
     .float  0.001                           // +260 0.001f
+
+// Range-reduced FP32 exponential for four attention scores.
+// Match the NEON polynomial in llama.cpp ggml-cpu/vec.h at 165d8a2f.
+// Retain the scalar path for extreme arguments. Preserves x11-x15 and d8-d15.
+    .text
+    .global i4_exp4_neon
+i4_exp4_neon:
+    adrp    x9, .Lexp4_coeffs
+    add     x9, x9, :lo12:.Lexp4_coeffs
+    ld1r    {v16.4s}, [x9], #4
+    ld1r    {v17.4s}, [x9], #4
+    ld1r    {v18.4s}, [x9], #4
+    ld1r    {v19.4s}, [x9], #4
+    ld1r    {v20.4s}, [x9], #4
+    ld1r    {v21.4s}, [x9], #4
+    ld1r    {v22.4s}, [x9], #4
+    ld1r    {v23.4s}, [x9], #4
+    ld1r    {v24.4s}, [x9], #4
+    ld1r    {v25.4s}, [x9], #4
+    mov     v1.16b, v16.16b
+    fmla    v1.4s, v0.4s, v17.4s
+    fsub    v2.4s, v1.4s, v16.4s
+    facgt   v3.4s, v2.4s, v25.4s
+    umaxv   s3, v3.4s
+    fmov    w10, s3
+    cbnz    w10, .Lexp4_extreme
+    fmls    v0.4s, v2.4s, v18.4s
+    fmls    v0.4s, v2.4s, v19.4s
+    shl     v1.4s, v1.4s, #23
+    fmov    v4.4s, #1.0
+    add     v4.4s, v4.4s, v1.4s
+    fmul    v5.4s, v0.4s, v0.4s
+    fmla    v21.4s, v22.4s, v0.4s
+    fmla    v23.4s, v24.4s, v0.4s
+    fmul    v20.4s, v20.4s, v0.4s
+    fmla    v21.4s, v23.4s, v5.4s
+    fmla    v20.4s, v21.4s, v5.4s
+    mov     v0.16b, v4.16b
+    fmla    v0.4s, v20.4s, v4.4s
+    ret
+.Lexp4_extreme:
+    str     x30, [sp, #-32]!
+    str     q0, [sp, #16]
+    ldr     s0, [sp, #16]
+    bl      i4_expf
+    str     s0, [sp, #16]
+    ldr     s0, [sp, #20]
+    bl      i4_expf
+    str     s0, [sp, #20]
+    ldr     s0, [sp, #24]
+    bl      i4_expf
+    str     s0, [sp, #24]
+    ldr     s0, [sp, #28]
+    bl      i4_expf
+    str     s0, [sp, #28]
+    ldr     q0, [sp, #16]
+    ldr     x30, [sp], #32
+    ret
+    .section .rodata
+    .balign 16
+.Lexp4_coeffs:
+    .word   0x4b400000        // 0x1.8p23
+    .word   0x3fb8aa3b        // 0x1.715476p0
+    .word   0x3f317200        // 0x1.62e4p-1
+    .word   0x35bfbe8e        // 0x1.7f7d1cp-20
+    .word   0x3f7ffff6        // 0x1.ffffecp-1
+    .word   0x3efffedb        // 0x1.fffdb6p-2
+    .word   0x3e2aaf33        // 0x1.555e66p-3
+    .word   0x3d2b9f17        // 0x1.573e2ep-5
+    .word   0x3c072010        // 0x1.0e4020p-7
+    .word   0x42fc0000        // 0x1.f8p6
+
+// Trigonometric polynomial and constants adapted under the MIT license.
+// Copyright (c) 2018-2019, Arm Limited.
+// MIT License
+// -----------
+//
+// Copyright (c) 1999-2022, Arm Limited.
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in all
+// copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+// SOFTWARE.
+    .balign 16
+.Larm_trig:
+    .quad 0x3ff0000000000000  // 0x1p0
+    .quad 0xbfdffffffd0c621c  // -0x1.ffffffd0c621cp-2
+    .quad 0x3fa55553e1068f19  // 0x1.55553e1068f19p-5
+    .quad 0xbf56c087e89a359d  // -0x1.6c087e89a359dp-10
+    .quad 0x3ef99343027bf8c3  // 0x1.99343027bf8c3p-16
+    .quad 0xbfc555545995a603  // -0x1.555545995a603p-3
+    .quad 0x3f81107605230bc4  // 0x1.1107605230bc4p-7
+    .quad 0xbf2994eb3774cf24  // -0x1.994eb3774cf24p-13

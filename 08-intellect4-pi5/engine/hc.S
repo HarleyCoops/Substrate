@@ -75,8 +75,10 @@ sinkhorn_4x4_f32:
     dup     v1.4s, v1.s[0]
     dup     v2.4s, v8.s[0]          // hc_eps
     ldr     q0, [x2]
-    fdiv    v0.4s, v0.4s, v1.4s
-    fadd    v0.4s, v0.4s, v2.4s
+    fmov    v3.4s, #1.0
+    fdiv    v1.4s, v3.4s, v1.4s
+    fmla    v2.4s, v0.4s, v1.4s
+    mov     v0.16b, v2.16b
     str     q0, [x2]
 
     add     w21, w21, #1
@@ -87,47 +89,40 @@ sinkhorn_4x4_f32:
     dup     v4.4s, v8.s[0]          // hc_eps vector
     ldp     q0, q1, [x19, #0]       // src 0, src 1
     ldp     q2, q3, [x19, #32]      // src 2, src 3
-    fadd    v5.4s, v0.4s, v1.4s
-    fadd    v6.4s, v2.4s, v3.4s
-    fadd    v5.4s, v5.4s, v6.4s
-    fadd    v5.4s, v5.4s, v4.4s     // col_sums + hc_eps
-    fdiv    v0.4s, v0.4s, v5.4s
-    fdiv    v1.4s, v1.4s, v5.4s
-    fdiv    v2.4s, v2.4s, v5.4s
-    fdiv    v3.4s, v3.4s, v5.4s
-
+    fmov    v7.4s, #1.0
+    // Start with epsilon and accumulate each column in source order.
+.Lsh_norm_cols:
+    fadd    v5.4s, v4.4s, v0.4s
+    fadd    v5.4s, v5.4s, v1.4s
+    fadd    v5.4s, v5.4s, v2.4s
+    fadd    v5.4s, v5.4s, v3.4s
+    fdiv    v5.4s, v7.4s, v5.4s
+    fmul    v0.4s, v0.4s, v5.4s
+    fmul    v1.4s, v1.4s, v5.4s
+    fmul    v2.4s, v2.4s, v5.4s
+    fmul    v3.4s, v3.4s, v5.4s
     cmp     w20, #1
     b.ls    .Lsh_store_done
-    sub     w21, w20, #1            // remaining iterations (19)
-
-.Lsh_iter:
-    // norm_rows(): each q0..q3 is one src row (dst=0..3)
-    faddp   v5.4s, v0.4s, v1.4s
-    faddp   v6.4s, v2.4s, v3.4s
-    faddp   v5.4s, v5.4s, v6.4s     // v5.s[0..3] = row sums of src 0..3
-    fadd    v5.4s, v5.4s, v4.4s     // + hc_eps
-
-    dup     v6.4s, v5.s[0]
-    fdiv    v0.4s, v0.4s, v6.4s
-    dup     v6.4s, v5.s[1]
-    fdiv    v1.4s, v1.4s, v6.4s
-    dup     v6.4s, v5.s[2]
-    fdiv    v2.4s, v2.4s, v6.4s
-    dup     v6.4s, v5.s[3]
-    fdiv    v3.4s, v3.4s, v6.4s
-
-    // norm_cols()
-    fadd    v5.4s, v0.4s, v1.4s
-    fadd    v6.4s, v2.4s, v3.4s
+    sub     w20, w20, #1
+    // Transpose four rows for ordered sums, then multiply by reciprocals.
+    trn1    v16.4s, v0.4s, v1.4s
+    trn2    v17.4s, v0.4s, v1.4s
+    trn1    v18.4s, v2.4s, v3.4s
+    trn2    v19.4s, v2.4s, v3.4s
+    trn1    v5.2d, v16.2d, v18.2d
+    fadd    v5.4s, v4.4s, v5.4s
+    trn1    v6.2d, v17.2d, v19.2d
     fadd    v5.4s, v5.4s, v6.4s
-    fadd    v5.4s, v5.4s, v4.4s
-    fdiv    v0.4s, v0.4s, v5.4s
-    fdiv    v1.4s, v1.4s, v5.4s
-    fdiv    v2.4s, v2.4s, v5.4s
-    fdiv    v3.4s, v3.4s, v5.4s
-
-    subs    w21, w21, #1
-    b.ne    .Lsh_iter
+    trn2    v6.2d, v16.2d, v18.2d
+    fadd    v5.4s, v5.4s, v6.4s
+    trn2    v6.2d, v17.2d, v19.2d
+    fadd    v5.4s, v5.4s, v6.4s
+    fdiv    v5.4s, v7.4s, v5.4s
+    fmul    v0.4s, v0.4s, v5.s[0]
+    fmul    v1.4s, v1.4s, v5.s[1]
+    fmul    v2.4s, v2.4s, v5.s[2]
+    fmul    v3.4s, v3.4s, v5.s[3]
+    b       .Lsh_norm_cols
 
 .Lsh_store_done:
     stp     q0, q1, [x19, #0]
@@ -213,7 +208,8 @@ hc_pre_4_f32:
     add     x9, sp, #128
     ldr     s0, [x9, w23, uxtw #2]
     ldr     s1, [x25, w23, uxtw #2]
-    fmadd   s0, s0, s10, s1
+    fmul    s0, s0, s10
+    fadd    s0, s0, s1
     bl      i4_sigmoidf
     fadd    s0, s0, s9              // + hc_eps
     add     x9, sp, #224
@@ -233,7 +229,8 @@ hc_pre_4_f32:
     add     x9, sp, #128
     ldr     s0, [x9, w10, uxtw #2]
     ldr     s1, [x25, w10, uxtw #2]
-    fmadd   s0, s0, s10, s1
+    fmul    s0, s0, s10
+    fadd    s0, s0, s1
     bl      i4_sigmoidf
     fmul    s0, s0, s11
     str     s0, [x20, w23, uxtw #2]
@@ -497,7 +494,8 @@ hc_head_4_f32:
     add     x9, sp, #112
     ldr     s0, [x9, w27, uxtw #2]
     ldr     s1, [x23, w27, uxtw #2]
-    fmadd   s0, s0, s10, s1
+    fmul    s0, s0, s10
+    fadd    s0, s0, s1
     bl      i4_sigmoidf
     fadd    s0, s0, s9
     add     x9, sp, #128

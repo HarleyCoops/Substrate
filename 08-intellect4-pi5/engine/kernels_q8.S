@@ -16,7 +16,7 @@ quantize_row_q8_0:
     adrp    x9, .Lq8_consts
     add     x9, x9, :lo12:.Lq8_consts
     ldr     s16, [x9, #0]           // 127.0f
-    ldr     s17, [x9, #4]           // 1.0f / 127.0f
+    fmov    s17, #1.0
 .Lqq80_blk:
     ldp     q0, q1, [x1]
     ldp     q2, q3, [x1, #32]
@@ -40,13 +40,13 @@ quantize_row_q8_0:
     fmax    v18.4s, v18.4s, v19.4s
     fmaxv   s18, v18.4s             // amax
 
-    fmul    s19, s18, s17           // d = amax / 127.0f
+    fdiv    s19, s18, s16           // d = amax / 127.0f
     fcvt    h20, s19
     str     h20, [x0], #2
 
     fcmp    s18, #0.0
     b.eq    .Lqq80_zero
-    fdiv    s19, s16, s18           // id = 127.0f / amax
+    fdiv    s19, s17, s19           // id = 1.0f / d
     dup     v19.4s, v19.s[0]
 
     fmul    v0.4s, v0.4s, v19.4s
@@ -58,14 +58,14 @@ quantize_row_q8_0:
     fmul    v6.4s, v6.4s, v19.4s
     fmul    v7.4s, v7.4s, v19.4s
 
-    fcvtas  v0.4s, v0.4s
-    fcvtas  v1.4s, v1.4s
-    fcvtas  v2.4s, v2.4s
-    fcvtas  v3.4s, v3.4s
-    fcvtas  v4.4s, v4.4s
-    fcvtas  v5.4s, v5.4s
-    fcvtas  v6.4s, v6.4s
-    fcvtas  v7.4s, v7.4s
+    fcvtns  v0.4s, v0.4s
+    fcvtns  v1.4s, v1.4s
+    fcvtns  v2.4s, v2.4s
+    fcvtns  v3.4s, v3.4s
+    fcvtns  v4.4s, v4.4s
+    fcvtns  v5.4s, v5.4s
+    fcvtns  v6.4s, v6.4s
+    fcvtns  v7.4s, v7.4s
 
     sqxtn   v0.4h, v0.4s
     sqxtn2  v0.8h, v1.4s
@@ -282,17 +282,14 @@ dequant_row_any:
 gemv_q8_0_q8_0:
     cbz     x4, .Lgq80_ret
     lsr     x5, x3, #5              // nb = n_in / 32
-.Lgq80_row:
-    movi    v0.4s, #0               // float accumulator s0
-    mov     x6, x2                  // reset activation ptr
-    mov     x7, x5                  // block counter
-.Lgq80_blk:
+    // The pinned ARM64 GGML kernel keeps two groups of four partial sums.
+    // Separate FMUL and FADD preserve its rounding before the next quantizer.
+    .macro q8_block
     ldr     h1, [x1]
     ldr     h2, [x6]
     fcvt    s1, h1
     fcvt    s2, h2
-    fmul    s1, s1, s2              // d_w * d_x
-
+    fmul    s1, s1, s2
     ldur    q3, [x1, #2]
     ldur    q4, [x1, #18]
     ldur    q5, [x6, #2]
@@ -300,15 +297,39 @@ gemv_q8_0_q8_0:
     movi    v7.4s, #0
     sdot    v7.4s, v3.16b, v5.16b
     sdot    v7.4s, v4.16b, v6.16b
+    add     x1, x1, #34
+    add     x6, x6, #34
+    .endm
+.Lgq80_row:
+    movi    v0.4s, #0
+    movi    v16.4s, #0
+    mov     x6, x2
+    lsr     x7, x5, #1
+    cbz     x7, .Lgq80_reduce
+.Lgq80_blk:
+    q8_block
+    scvtf   v7.4s, v7.4s
+    fmul    v7.4s, v7.4s, v1.s[0]
+    fadd    v0.4s, v0.4s, v7.4s
+    q8_block
+    scvtf   v7.4s, v7.4s
+    fmul    v7.4s, v7.4s, v1.s[0]
+    fadd    v16.4s, v16.4s, v7.4s
+    subs    x7, x7, #1
+    b.ne    .Lgq80_blk
+.Lgq80_reduce:
+    faddp   v0.4s, v0.4s, v0.4s
+    faddp   v16.4s, v16.4s, v16.4s
+    faddp   s0, v0.2s
+    faddp   s16, v16.2s
+    fadd    s0, s0, s16
+    tbz     x5, #0, .Lgq80_store
+    q8_block
     addv    s7, v7.4s
     scvtf   s7, s7
     fmadd   s0, s7, s1, s0
-
-    add     x1, x1, #34
-    add     x6, x6, #34
-    subs    x7, x7, #1
-    b.ne    .Lgq80_blk
-
+.Lgq80_store:
+    .purgem q8_block
     str     s0, [x0], #4
     subs    x4, x4, #1
     b.ne    .Lgq80_row
@@ -374,14 +395,27 @@ gemv_f32:
     movi    v0.4s, #0
     mov     x5, x2
     mov     x6, x3
-.Lgf32_4:
-    cmp     x6, #4
-    b.lo    .Lgf32_rem
-    ldr     q1, [x1], #16
-    ldr     q2, [x5], #16
-    fmla    v0.4s, v1.4s, v2.4s
-    sub     x6, x6, #4
-    b       .Lgf32_4
+    // Four independent accumulators, reduced in the pinned CPU order.
+    movi    v3.4s, #0
+    movi    v4.4s, #0
+    movi    v5.4s, #0
+.Lgf32_16:
+    cmp     x6, #16
+    b.lo    .Lgf32_reduce
+    ldp     q1, q2, [x1], #32
+    ldp     q6, q7, [x5], #32
+    fmla    v0.4s, v1.4s, v6.4s
+    fmla    v3.4s, v2.4s, v7.4s
+    ldp     q1, q2, [x1], #32
+    ldp     q6, q7, [x5], #32
+    fmla    v4.4s, v1.4s, v6.4s
+    fmla    v5.4s, v2.4s, v7.4s
+    sub     x6, x6, #16
+    b       .Lgf32_16
+.Lgf32_reduce:
+    fadd    v0.4s, v0.4s, v4.4s
+    fadd    v3.4s, v3.4s, v5.4s
+    fadd    v0.4s, v0.4s, v3.4s
 .Lgf32_rem:
     faddp   v0.4s, v0.4s, v0.4s
     faddp   s0, v0.2s
@@ -420,23 +454,26 @@ swiglu_clamp_f32:
     fmov    s8, s0                  // +limit
     fneg    s9, s0                  // -limit
 
+    // ggml_compute_forward_swiglu_clamp_f32 uses scalar expf, with
+    // the division rounded before multiplication by the up projection.
 .Lswg_lp:
-    ldr     s0, [x20], #4           // gate
-    fmin    s0, s0, s8              // g = min(gate, limit)
-    fmov    s1, s0
-    sub     sp, sp, #16
-    str     s1, [sp]                // save clamped g across i4_sigmoidf
-    bl      i4_sigmoidf             // s0 = sigmoid(g)
+    ldr     s0, [x20], #4
+    fmin    s0, s0, s8
+    str     s0, [sp, #-16]!
+    fneg    s0, s0
+    bl      i4_expf
     ldr     s1, [sp], #16
-    fmul    s0, s0, s1              // silu(g)
-    ldr     s2, [x21], #4           // up
+    fmov    s2, #1.0
+    fadd    s0, s0, s2
+    fdiv    s0, s1, s0
+    ldr     s2, [x21], #4
     fmin    s2, s2, s8
-    fmax    s2, s2, s9              // u = clamp(up, -limit, +limit)
+    fmax    s2, s2, s9
     fmul    s0, s0, s2
     str     s0, [x19], #4
     subs    x22, x22, #1
     b.ne    .Lswg_lp
-
+.Lswg_done:
     ldp     d8, d9,   [sp, #48]
     ldr     x30, [sp, #32]
     ldp     x21, x22, [sp, #16]

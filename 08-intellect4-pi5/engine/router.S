@@ -133,7 +133,7 @@ router_select_and_weigh:
 
 .Lrsw_norm_weights:
     // Gather unbiased probs[sel[j]], clamp sum >= 6.103515625e-5f (2^-14), scale by routed_scale
-    fmov    s1, wzr                 // w_sum = 0.0f
+    fmov    d1, xzr                 // w_sum = 0.0f
     mov     x10, #0
 .Lrsw_gather:
     cmp     x10, x28
@@ -141,7 +141,8 @@ router_select_and_weigh:
     ldr     w11, [x19, x10, lsl #2]
     ldr     s0, [x21, w11, uxtw #2]
     str     s0, [x20, x10, lsl #2]
-    fadd    s1, s1, s0
+    fcvt    d0, s0
+    fadd    d1, d1, d0
     add     x10, x10, #1
     b       .Lrsw_gather
 
@@ -149,14 +150,15 @@ router_select_and_weigh:
     adrp    x9, .Lrouter_consts
     add     x9, x9, :lo12:.Lrouter_consts
     ldr     s2, [x9, #4]            // 6.103515625e-5f (0x38800000)
+    fcvt    s1, d1
     fmax    s1, s1, s2
-    fdiv    s1, s8, s1              // routed_scale / max(w_sum, 2^-14)
     mov     x10, #0
 .Lrsw_mul:
     cmp     x10, x28
     b.hs    .Lrsw_done
     ldr     s0, [x20, x10, lsl #2]
-    fmul    s0, s0, s1
+    fdiv    s0, s0, s1              // normalize before applying the scale
+    fmul    s0, s0, s8
     str     s0, [x20, x10, lsl #2]
     add     x10, x10, #1
     b       .Lrsw_mul
@@ -458,7 +460,8 @@ ffn_moe_layer_forward:
     b.lo    .Lmoe_acc1
     ldr     q1, [x9]
     ldr     q2, [x10], #16
-    fmla    v1.4s, v2.4s, v0.4s
+    fmul    v2.4s, v2.4s, v0.4s
+    fadd    v1.4s, v1.4s, v2.4s
     str     q1, [x9], #16
     sub     w11, w11, #4
     b       .Lmoe_acc4
@@ -466,7 +469,8 @@ ffn_moe_layer_forward:
     cbz     w11, .Lmoe_next_exp
     ldr     s1, [x9]
     ldr     s2, [x10], #4
-    fmadd   s1, s2, s8, s1
+    fmul    s2, s2, s8
+    fadd    s1, s1, s2
     str     s1, [x9], #4
     sub     w11, w11, #1
     b       .Lmoe_acc1
