@@ -4,7 +4,7 @@
 
 [![INTELLECT-4 identifies the Wow! signal on a Raspberry Pi 5, with six selected experts shown for each of layers 39–42](assets/intellect4/pi5/wow-live.png)](assets/intellect4/pi5/wow-live.png)
 
-*Raspberry Pi 5 · 21 December 2026, 15:46:23 UTC.* Our entire prompt was `6EQUJ5 Wow!`. The model named the telescope, date and observer in its [first search request](08-intellect4-pi5/pi/results/2026-12-20-wow/exchange.jsonl#L3), before any results came back. We captured the answer as it streamed on the [third run](#six-characters-and-one-word).
+*Raspberry Pi 5 · 21 December 2026, 15:46:23 UTC.* Our entire prompt was `6EQUJ5 Wow!`. The model named the telescope, date and observer in its [first search request](08-intellect4-pi5/pi/results/2026-12-20-wow/exchange.jsonl#L3), before any results came back. This screenshot shows the [third run](#the-answer-came-on-the-third-run). At **16:37 UTC**, the Pi finished writing its [complete answer](08-intellect4-pi5/pi/results/2026-12-21-wow/visible.txt).
 
 [Substrate](08-intellect4-pi5/) runs [Prime Intellect’s INTELLECT-4](https://huggingface.co/PrimeIntellect/INTELLECT-4) in handwritten ARM64 assembly. We used GPUs to prepare the weights. The Pi ran inference locally, without a GPU or a cloud inference API. It executed multiplication locally and used a separate relay for web searches.
 
@@ -70,6 +70,9 @@ For [both follow-ups](08-intellect4-pi5/pi/results/2026-12-21-wow/overnight.json
 | 15:46:23 | We captured the [opening paragraph and live routing data](assets/intellect4/pi5/wow-live.png) at position 4,262. The Pi was still writing. |
 | 15:56:28 | The trace had reached 4,360 complete positions (1,124,880 expert selections). The answer now discussed the hydrogen line. |
 | By 16:03:41 | The answer described the six measurements, their spacing and the rise and fall in signal intensity. |
+| **16:37:00** | **Run 3 finished after 7 h 33 min 27 s.** The engine reported `stop`. The streamed text matched the final reply byte for byte. |
+
+[Read the unedited reply](08-intellect4-pi5/pi/results/2026-12-21-wow/visible.txt) · [Completion checks](08-intellect4-pi5/pi/results/2026-12-21-wow/checks.json) · [Phase timings](08-intellect4-pi5/pi/results/2026-12-21-wow/phases.jsonl)
 
 The opening paragraph in the screenshot reads:
 
@@ -79,7 +82,7 @@ Later in the same stream, the model described what the six characters measured:
 
 > **Duration:** \~**72 seconds** — six data points spaced \~12 seconds apart (hence 6 × 12 = 72), showing a rise-and-fall intensity profile matching the telescope's beam pattern as Earth rotated.
 
-These are excerpts from a [web-assisted run](INTELLECT4-NOTES.md#overnight-follow-up). The screenshot records a moment during generation, not a completion time.
+**Where the answer went wrong.** The model described the rise and fall, then said the signal peaked at `6`. [Jerry Ehman’s original decoding](https://bigear.org/6equj5.htm) gives the sequence `6 → 14 → 26 → 30 → 19 → 5`. The peak was **`U`**, the fourth sample. We preserved the error in the transcript. The [run checks](INTELLECT4-NOTES.md#overnight-follow-up) establish that the Pi completed the exchange and recorded it faithfully. They do not grade the astronomy.
 
 **Reading the trace.** The last row in the screenshot shows layer 42 selecting experts `140`, `227`, `153`, `63`, `194` and `144`. Open the [43 rows from the 4,262nd processed position](08-intellect4-pi5/pi/results/2026-12-21-wow/position-4262.csv) to check all 258 selections. The first column is the layer and the last six are expert IDs. The trace tells us which weights the engine selected at that step. It cannot tell us which expert, if any, supplied the name “Jerry Ehman.”
 

@@ -89,6 +89,10 @@ Both follow-ups replayed the visible conversation with the two earlier results a
 | 11:58:14 | The Pi saved the first 1,915 positions of the 1,916-token input in 2.55 s. It held the last token back to start generation. |
 | 12:02:32–12:03:02 | After 35 generated tokens, the model asked about Robert Gray and celestial coordinates. The search relay returned results in 30 seconds. |
 | 13:06:06 | The Pi had processed the 438-position tool response and completed 195 subsequent single-token steps. The visible output file was still empty. |
+| 15:46:23 | The [live capture](assets/intellect4/pi5/wow-live.png) shows the opening paragraph at position 4,262. |
+| 16:37:00 | The model finished with `stop` after 7 h 33 min 27 s from the start of run 3. |
+
+The [phase log](08-intellect4-pi5/pi/results/2026-12-21-wow/phases.jsonl) records 35 generated tokens before the search and 2,397 after it. The two model phases processed 1,950 and 2,834 positions. We counted 205,712 routing rows across those 4,784 positions, 43 per position. The [completion checks](08-intellect4-pi5/pi/results/2026-12-21-wow/checks.json) confirm the stream matched the final message. The [2,307-byte reply](08-intellect4-pi5/pi/results/2026-12-21-wow/visible.txt) retains the model’s error about the peak intensity. It chose `6` where [Ehman’s decoding](https://bigear.org/6equj5.htm) gives `U`.
 
 The [updated repository harness](https://github.com/HarleyCoops/Substrate/blob/bc9d53991dd705cedc614161a42d511cd75530ef/08-intellect4-pi5/agent/prime_pi5.py#L598-L619) now gives the model one final opportunity to answer after a denied tool request. These runs used separate launchers and do not test that change.
 

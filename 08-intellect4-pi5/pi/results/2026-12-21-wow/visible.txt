@@ -1,0 +1,14 @@
+**6EQUJ5 — the Wow! signal.** That's the famous "Wow!" from SETI history — Jerry Ehman circled the intensity code **6EQUJ5** on the Big Ear computer printout and scrawled "Wow!" beside it.
+
+Key facts (confirmed via web sources):
+
+- **When/where:** Detected **August 15, 1977** by Ohio State University's **Big Ear radio telescope** near Columbus, while scanning toward the constellation **Sagittarius** for a SETI project.
+- **Signal:** A strong **narrowband** radio signal, frequency ≈ **1420 MHz** — right near the **hydrogen line (HI, 1420 MHz)**; reported values **1420.356 MHz or 1420.455 ± 0.005 MHz**. Intensity **30.5 ± 0.5 times background noise** (SNR ≈ 30–31).
+- **Duration:** ~**72 seconds** — six data points spaced ~12 seconds apart (hence 6 × 12 = 72), showing a rise-and-fall intensity profile matching the telescope's beam pattern as Earth rotated.
+- **Why "6EQUJ5":** Big Ear's printout coded intensity per sample with letters/numbers; the sequence shows a peak at '6' (highest intensity), tapering through E, Q, U, J, 5 — consistent with a source passing through the antenna's narrow lobes.
+- **Sky location:** Two possible adjacent fields — right ascension **19h 25m 26s ± 5s** or **19h 28m 18s ± 5s**, declination **−26° 57′ ± 20′** (J2000), because Big Ear's feed horns left the position ambiguous. A 2002 Gray & Ellingsen analysis found no emissions consistent from that region.
+- **Never repeated:** Follow-up searches — Big Ear re-observation (1983) and the **Very Large Array** (1995–96, Robert Gray) — found nothing similar, which is why it remains the strongest one-off SETI candidate ever recorded.
+
+**Leading modern explanation:** the 2024 paper *Arecibo Wow! I. An Astrophysical Explanation for the Wow! Signal* (Méndez, Ortiz Ceballos et al., arXiv:2408.08513) proposes the Wow! was a **sudden brightening of the hydrogen line of a small cold HI cloud** in the galactic ISM, triggered by a strong transient radiation source such as a **magnetar flare or soft gamma-ray repeater** — a natural astrophysical amplification rather than an alien transmission.
+
+Alternatives have included terrestrial interference (aircraft/ionospheric reflections) and hydrogen-cloud amplification hypotheses, but no confirmed repeat has ever been detected.
