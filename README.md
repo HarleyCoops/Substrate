@@ -15,7 +15,13 @@ The multiplication took **1.45 milliseconds**. Getting the Pi to ask for it took
 
 Substrate is a handwritten ARM64 inference engine for [Prime Intellect’s INTELLECT-4](https://huggingface.co/PrimeIntellect/INTELLECT-4). The Pi ran the model and the tool locally, without a GPU or a cloud inference API. We used GPUs on Prime Intellect to prepare the weights.
 
-[How it fits](#how-it-fits) · [Calibration](#from-a-cree-dictionary-to-11008-experts) · [Runbook](08-intellect4-pi5/agent/RUNBOOK.md) · [Full research notes](INTELLECT4-NOTES.md)
+[Elevator pitch](#elevator-pitch) · [How it fits](#how-it-fits) · [Calibration](#from-a-cree-dictionary-to-11008-experts) · [Runbook](08-intellect4-pi5/agent/RUNBOOK.md) · [Full research notes](INTELLECT4-NOTES.md)
+
+## Elevator pitch
+
+Substrate combines a from-scratch, freestanding, zero-`libc` ARMv8.2-A assembly inference engine (about 10,000 lines of `.S` that compile to a 159 KiB static ELF), a custom NVMe-oriented weight container (`SUBI4ST`), a converter/packer/verifier pipeline, and an offline Python agent harness. We built it to run **Prime Intellect's INTELLECT-4** on a **16 GB Raspberry Pi 5 + 1 TB NVMe SSD**. The model uses the `DeepSeek-V4-Flash` architecture with 284.33B total parameters and 13.80B active per token. Each of its 43 layers selects six of 256 routed experts (top-6).
+
+We watch which experts activate as real users do their work. The Pi’s tight memory budget makes it an ideal place to see what “lights up” in the model’s wiring. Those activation patterns are our training signal for deciding which experts to keep in RAM and which to fetch next from NVMe. They may also show us where to edit the model directly without retraining it.
 
 ## The first 22 minutes and 53 seconds
 
