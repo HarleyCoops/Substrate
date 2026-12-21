@@ -4,7 +4,7 @@
 
 [![INTELLECT-4 identifies the Wow! signal on a Raspberry Pi 5, with six selected experts shown for each of layers 39–42](assets/intellect4/pi5/wow-live.png)](assets/intellect4/pi5/wow-live.png)
 
-*We typed `6EQUJ5 Wow!` The Pi named the telescope, date and observer in its [first search request](08-intellect4-pi5/pi/results/2026-12-20-wow/exchange.jsonl#L3), before the web relay returned anything. The screenshot shows the answer streaming hours later in a [follow-up run](#six-characters-and-one-word).*
+*Raspberry Pi 5 · 21 December 2026, 15:46:23 UTC.* Our entire prompt was `6EQUJ5 Wow!`. The model named the telescope, date and observer in its [first search request](08-intellect4-pi5/pi/results/2026-12-20-wow/exchange.jsonl#L3), before any results came back. We captured the answer as it streamed on the [third run](#six-characters-and-one-word).
 
 [Substrate](08-intellect4-pi5/) runs [Prime Intellect’s INTELLECT-4](https://huggingface.co/PrimeIntellect/INTELLECT-4) in handwritten ARM64 assembly. We used GPUs to prepare the weights. The Pi ran inference locally, without a GPU or a cloud inference API. It executed multiplication locally and used a separate relay for web searches.
 
@@ -45,33 +45,43 @@ We gave the model one Python function and explicitly asked it to use it. With gu
 
 > 6EQUJ5 Wow!
 
-That was the entire user message. On 20 December at **23:37:29 UTC**, the Pi opened a fresh session. This time we gave the model eight tools and left the choice to it. At **01:19:56 UTC on 21 December**, it asked to search the web.
+That was the entire user message. We sent it at **23:37:29 UTC on 20 December 2026**. Unlike the multiplication test, we gave the model eight tools and left the choice to it. At **01:19:56 UTC on 21 December**, it asked to search the web:
 
 > Wow! signal 6EQUJ5 Big Ear telescope August 15 1977 Jerry Ehman
 
-**The model named the telescope, date and observer before receiving a search result.** A separate relay returned three results 42 seconds later. Inference continued on the Pi.
+**The model named the telescope, date and observer before receiving a search result.** The relay returned three results at 01:20:38 UTC, 42 seconds later. The Pi received titles, URLs and snippets. The [public log](08-intellect4-pi5/pi/results/2026-12-20-wow/exchange.jsonl#L3-L6) lists only the URLs for each result.
 
 At **02:13:53 UTC**, the model searched again, this time for the frequency, hydrogen line, duration and sky position. The relay responded in 12 seconds. After reading those results, the model requested a third search about a possible hydrogen-cloud explanation.
 
-**The run ended without a visible answer at 03:26:18 UTC.** The harness allowed [two rounds of tool calls](https://github.com/HarleyCoops/Substrate/blob/a2eaa8a539444447871126ed3dedfe2d46469e57/08-intellect4-pi5/agent/prime_pi5.py#L554-L590). It stopped before dispatching the third request. In 3 hours, 48 minutes and 49 seconds, the Pi showed it could recognize the reference and choose a relevant tool.
+**Run 1 ended at 03:26:18 UTC without a visible answer.** The harness allowed [two rounds of tool calls](https://github.com/HarleyCoops/Substrate/blob/a2eaa8a539444447871126ed3dedfe2d46469e57/08-intellect4-pi5/agent/prime_pi5.py#L554-L590), so it stopped before sending the third request to the relay.
 
-[Requests in log order](08-intellect4-pi5/pi/results/2026-12-20-wow/exchange.jsonl) · [Timings](08-intellect4-pi5/pi/results/2026-12-20-wow/phases.jsonl) · [Final checks](08-intellect4-pi5/pi/results/2026-12-20-wow/checks.json) · [What the signal means](INTELLECT4-NOTES.md#six-characters-and-one-word)
+[Run 1 transcript](08-intellect4-pi5/pi/results/2026-12-20-wow/exchange.jsonl) · [Timings](08-intellect4-pi5/pi/results/2026-12-20-wow/phases.jsonl) · [Run 1 checks](08-intellect4-pi5/pi/results/2026-12-20-wow/checks.json) · [What the signal means](INTELLECT4-NOTES.md#six-characters-and-one-word)
 
 ### The answer came on the third run
 
-We replayed the conversation with the two earlier search results and a recovered result for the third request. Each follow-up started with a fresh engine. [Overnight measurements](INTELLECT4-NOTES.md#overnight-follow-up)
+For [both follow-ups](08-intellect4-pi5/pi/results/2026-12-21-wow/overnight.json), we started a fresh engine and replayed the same 1,916 input tokens. They included the first two search replies and a reply we obtained separately for the third request. Neither run restored the earlier attention state.
 
 | 21 December 2026 (UTC) | What happened on the Pi |
 |---|---|
-| 09:02:29 | The first continuation reached its 1,536-token limit without producing visible text. |
-| 09:03:33 | We started a new run with sampling and visible output streaming enabled. |
-| 12:02:32 | The model requested a search about Robert Gray and sky coordinates. The relay returned results 30 seconds later. |
-| 15:44 | We saw the answer appearing in `visible.txt`. |
-| 15:46:23 | We captured the [opening paragraph and live routing data](assets/intellect4/pi5/wow-live.png) while the model continued writing. |
+| 03:28:45–09:02:29 | Run 2 reached its 1,536-token generation limit without producing visible text. |
+| 09:03:33 | We started run 3 with sampling and visible output streaming enabled. |
+| 12:02:32–12:03:02 | The model asked about Robert Gray and sky coordinates. The relay returned the results 30 seconds later. |
+| By 15:44 | We could read the opening words in `visible.txt`. This is an observation time, not an exact first-token timestamp. |
+| 15:46:23 | We captured the [opening paragraph and live routing data](assets/intellect4/pi5/wow-live.png) at position 4,262. The Pi was still writing. |
+| 15:56:28 | The trace had reached 4,360 complete positions (1,124,880 expert selections). The answer now discussed the hydrogen line. |
+| By 16:03:41 | The answer described the six measurements, their spacing and the rise and fall in signal intensity. |
+
+The opening paragraph in the screenshot reads:
 
 > **6EQUJ5 — the Wow! signal.** That's the famous "Wow!" from SETI history — Jerry Ehman circled the intensity code **6EQUJ5** on the Big Ear computer printout and scrawled "Wow!" beside it.
 
-**Read the screenshot from the bottom up.** The last row shows layer 42 selecting experts `140`, `227`, `153`, `63`, `194` and `144`. Open the [43 rows from the 4,262nd processed position](08-intellect4-pi5/pi/results/2026-12-21-wow/position-4262.csv) to check all 258 selections. The first column is the layer and the last six are expert IDs. The trace tells us which weights the engine selected at that step. It cannot tell us which expert, if any, supplied the name “Jerry Ehman.”
+Later in the same stream, the model described what the six characters measured:
+
+> **Duration:** \~**72 seconds** — six data points spaced \~12 seconds apart (hence 6 × 12 = 72), showing a rise-and-fall intensity profile matching the telescope's beam pattern as Earth rotated.
+
+These are excerpts from a [web-assisted run](INTELLECT4-NOTES.md#overnight-follow-up). The screenshot records a moment during generation, not a completion time.
+
+**Reading the trace.** The last row in the screenshot shows layer 42 selecting experts `140`, `227`, `153`, `63`, `194` and `144`. Open the [43 rows from the 4,262nd processed position](08-intellect4-pi5/pi/results/2026-12-21-wow/position-4262.csv) to check all 258 selections. The first column is the layer and the last six are expert IDs. The trace tells us which weights the engine selected at that step. It cannot tell us which expert, if any, supplied the name “Jerry Ehman.”
 
 <details>
 <summary>Which experts did the six user tokens reach?</summary>
