@@ -364,6 +364,8 @@ class PrimePi5AgentRunner:
         self.disk_dev = _resolve_backing_disk_name(store_path)
         self.max_new_tokens = int(max_new_tokens)
         self.max_tool_rounds = int(max_tool_rounds)
+        if self.max_tool_rounds < 0:
+            raise ValueError("max_tool_rounds must be nonnegative")
         self.quiet = bool(quiet)
         self.enable_tools = bool(enable_tools)
 
@@ -480,7 +482,9 @@ class PrimePi5AgentRunner:
 
         turns_out: list[ParsedAssistantTurn] = []
 
-        for round_idx in range(self.max_tool_rounds + 1):
+        # Reserve one recovery turn for an unanswered call at the limit.
+        # Keep schemas fixed across turns: the renderer requires KV prefix continuity.
+        for round_idx in range(self.max_tool_rounds + 2):
             disk_before = _read_diskstats_bytes(self.disk_dev)
             printed_header = {"thought": False, "content": False}
 
@@ -556,10 +560,19 @@ class PrimePi5AgentRunner:
                 "model_after_tool" if round_idx > 0 else "model_turn"
             )
 
+            blocked = bool(parsed.tool_calls) and not has_tool_calls
+            if blocked:
+                phase_name = "tool_round_limit" if round_idx == self.max_tool_rounds else "tool_round_limit_failed"
+
             self._append_phase(
                 {
                     "time": int(time.time()),
                     "phase": phase_name,
+                    "round_index": round_idx,
+                    "max_tool_rounds": self.max_tool_rounds,
+                    "stop_reason": parsed.stop_reason,
+                    "has_visible_answer": bool(parsed.content.strip()),
+                    "blocked_calls": [tc.name for tc in parsed.tool_calls] if blocked else [],
                     "mode": mode,
                     "seconds": round(wall_s, 6),
                     "prefill_seconds": round(metrics.prefill_seconds, 6),
@@ -581,6 +594,29 @@ class PrimePi5AgentRunner:
                     "top_layer_experts": tail.top_layer_experts,
                 }
             )
+
+            if blocked:
+                # Every call needs a matching result, even when no tool was run.
+                for tc in parsed.tool_calls:
+                    messages.append({
+                        "role": "tool",
+                        "tool_call_id": tc.id,
+                        "name": tc.name,
+                        "content": json.dumps({
+                            "ok": False,
+                            "error": "Tool limit reached. No more calls. Give your final answer now "
+                                     "using available information and state any uncertainty.",
+                        }),
+                    })
+                if self.enable_tools and round_idx == self.max_tool_rounds:
+                    print("[agent] Tool limit reached. Requesting a final answer without dispatch.", file=sys.stderr)
+                    continue
+                self.write_summary()
+                raise RuntimeError("Tool request refused: no tool rounds left and no final answer")
+
+            if round_idx >= self.max_tool_rounds and not parsed.content.strip():
+                self.write_summary()
+                raise RuntimeError("No visible answer at the tool round limit")
 
             if not has_tool_calls:
                 # Idle window at end of assistant turn: refresh habitual pins and active basin.
@@ -706,7 +742,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--cache-mib", type=int, default=6400)
     p.add_argument("--max-seq", type=int, default=4096)
     p.add_argument("--max-new-tokens", type=int, default=256)
-    p.add_argument("--max-tool-rounds", type=int, default=6)
+    p.add_argument("--max-tool-rounds", type=int, default=6,
+                   help="Tool dispatch rounds per prompt (default 6). One final recovery turn can run without dispatch.")
     p.add_argument("--io-mode", choices=("auto", "uring", "pread", "mmap"), default="auto")
     p.add_argument("--qemu", type=str, default=os.environ.get("QEMU", ""))
     p.add_argument("--connect-socket", type=Path, default=None, help="Attach to an already running engine socket")
