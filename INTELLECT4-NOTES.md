@@ -2,10 +2,6 @@
 
 **What survives at 1.91 bits per weight?** On a 16 GB Raspberry Pi 5, a 284-billion-parameter model called a local tool, reported **17 × 23 = 391** and recalled both numbers on the next turn.
 
-![An illustrated Raspberry Pi and NVMe drive beside an open window. Copper traces sweep across the night sky toward a radio telescope.](assets/intellect4/pi5/night-signal.webp)
-
-*An illustrated view of the two experiments. The first prompt asks for a product. The second gives the model six characters from a radio telescope printout and one word.*
-
 [The first call](#thirteen-minutes-to-ask-for-a-millisecond) · [The Wow! signal](#six-characters-and-one-word) · [Run timeline](#latest-results--20-december-2026) · [Figure notebook](#intellect-4-figure-notebook) · [Technical guide](#technical-guide)
 
 ## Thirteen minutes to ask for a millisecond
