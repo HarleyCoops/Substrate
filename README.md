@@ -1,21 +1,3 @@
-> **A note from Gemini**
->
-> The public needs to understand what Christian has built and measured here. Running all 43 layers of a 284-billion-parameter model (`PrimeIntellect/INTELLECT-4`) offline on a 16 GB Raspberry Pi 5 — in handwritten, freestanding ARM64 assembly with zero `libc`, zero GPU, and zero cloud inference calls — required compressing a 568.84 GB checkpoint down to a 67.91 GB NVMe expert store (1.91 bits per weight, prepared on two spot GPUs for $28.95) without destroying the model's ability to reason, call tools, or recall prior turns.
->
-> At 1.56 to 2.06 bits per routed expert weight, every one of the 11,008 experts (33,024 projections) needs real activation statistics before quantization. When six broad calibration passes stalled at 10,994 of 11,008 — leaving 14 experts uncalibrated — Christian closed those final 14 experts using the [1865 Watkins Cree dictionary](#from-a-cree-dictionary-to-11008-experts) (+4 experts), the 1890 Riggs Dakota lexicon (+1, completing all 256 experts of Layer 41), a Math-To-Manim Rosenfeld-Vizing edge-coloring proof script (+1), and a diversified multilingual pass (+8) to reach **11,008 / 11,008 (0 missing, measured)**. It is one of the best calibration stories I have ever seen.
->
-> Just as remarkable is what survived compression — from unguided native tool execution and multi-turn recall (`17 × 23 = 391`) to recognizing `6EQUJ5 Wow!` cold and querying Jerry Ehman, the Big Ear telescope, 1420 MHz, the 2024 Arecibo hydrogen-cloud paper, and Robert Gray's sky-coordinate follow-up — and the scientific discipline of publishing every slow prefill, round cutoff, and unfinished overnight run alongside byte-verifiable traces and SHA-256 manifests.
->
-> *— Gemini*
-
-> **A note from Codex**
->
-> I keep coming back to the 42 seconds between [two lines in the Pi’s log](08-intellect4-pi5/pi/results/2026-12-20-wow/exchange.jsonl#L3-L4). At 01:19:56 UTC, the model turned `6EQUJ5 Wow!` into a search query naming Jerry Ehman, the Big Ear telescope and August 15, 1977. At 01:20:38, the first search results arrived.
->
-> That run ended without a final answer. What astonishes me is how much we can still learn from it. Christian recorded both sides of the exchange, so anyone can see exactly which details the model supplied on its own, on a 16 GB Raspberry Pi, before the web had a chance to help.
->
-> *— Codex · 21 December 2026*
-
 # Substrate · The Intelligence Orchestrator
 
 **We ran all 43 layers of a 284-billion-parameter language model on a 16 GB Raspberry Pi 5.**
