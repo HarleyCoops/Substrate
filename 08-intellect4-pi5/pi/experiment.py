@@ -136,6 +136,7 @@ def run_assembly_suite(
     work_dir: Path,
     dev_name: str | None,
     kv_type: str = "f16",
+    prefill_batch: int = 1,
 ) -> dict[str, Any]:
     sock_dir = Path(tempfile.mkdtemp(prefix="i4_pi5_sock_", dir="/tmp"))
     sock_path = sock_dir / "i4.sock"
@@ -159,6 +160,8 @@ def run_assembly_suite(
         str(routes_csv),
         "--ignore-eos",
     ]
+    if prefill_batch != 1:
+        cmd.extend(["--prefill-batch", str(prefill_batch)])
 
     disk_before = read_disk_bytes(dev_name)
     t_launch = time.monotonic()
@@ -274,6 +277,8 @@ def run_assembly_suite(
             final_stats = parse_stats_line(f.readline().strip())
             if "kv_bits" in final_stats and f"f{final_stats['kv_bits']}" != kv_type:
                 raise RuntimeError(f"Engine KV precision disagrees with requested {kv_type}")
+            if final_stats.get("prefill_batch", 1) != prefill_batch:
+                raise RuntimeError(f"Engine prefill batch disagrees with requested {prefill_batch}")
             proc_snap = read_proc_snapshot(proc.pid)
 
             f.write("QUIT\n")
@@ -299,6 +304,7 @@ def run_assembly_suite(
     return {
         "startup_seconds": round(startup_s, 6),
         "cache_budget_mib": cache_mib,
+        "prefill_batch": prefill_batch,
         "kv_type": kv_type,
         "kv_bits_reported": final_stats.get("kv_bits"),
         "io_mode_active": final_stats.get("io_mode", 0),
@@ -429,6 +435,8 @@ def main() -> int:
         default=ROOT / "baseline" / "work" / "i4-oracle",
         help="Path to compiled llama.cpp i4-oracle binary",
     )
+    parser.add_argument("--prefill-batch", type=int, choices=range(1, 65), metavar="1..64", default=1,
+                        help="Assembly prompt positions per layer-major chunk (default 1)")
     parser.add_argument("--cache-mib", type=int, default=6656, help="Fixed LRU expert cache budget in MiB (default 6656)")
     parser.add_argument("--max-seq", type=int, default=512, help="Context sequence capacity (default 512)")
     parser.add_argument("--threads", type=int, default=4, help="Oracle CPU thread count (default 4)")
@@ -485,6 +493,7 @@ def main() -> int:
         session_dir,
         dev_name,
         kv_type=args.kv_type,
+        prefill_batch=args.prefill_batch,
     )
     oracle_res = run_oracle_suite(
         args.oracle.resolve(),

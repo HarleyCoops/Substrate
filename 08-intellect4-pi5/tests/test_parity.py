@@ -234,6 +234,76 @@ class TestIntellect4Parity(unittest.TestCase):
             self.assertEqual(jm["generated_token_ids"], j_ref["generated_token_ids"])
             self.assertEqual(mlog.read_bytes(), ref_bytes)
 
+    def test_layer_major_prefill(self) -> None:
+        """Check bytes, including CSV order and all compressor state, under eviction."""
+        for precision, length, batch in (("f16", 19, 8), ("f32", 129, 64)):
+            with self.subTest(precision=precision, batch=batch):
+                # Both fixtures wrap the sliding window and cross CSA boundaries.
+                # F32 also fills an HCA block and ends with a scalar tail.
+                ids = ",".join(str((i * 7 + 3) % 500 + 1) for i in range(length))
+                common = [
+                    "--tokens", ids, "-n", "4", "--ignore-eos", f"--kv-{precision}",
+                    "--cache-mib", "1", "--max-seq", "256", "--io-mode", "pread",
+                ]
+                outputs = []
+                for size in (1, batch):
+                    stem = self.tmpdir / f"prefill-{precision}-{size}"
+                    files = [stem.with_suffix(ext) for ext in (".f32", ".csv", ".kv")]
+                    result = self.run_engine([
+                        *common, "--dump-logits", str(files[0]), "--routes", str(files[1]),
+                        "--save-kv", str(files[2]), *(["--prefill-batch", str(size)] if size > 1 else []),
+                    ])
+                    self.assertEqual(result["prefill_batch"], size)
+                    self.assertEqual(result["final_pos"], length + 3)
+                    self.assertEqual(len(files[1].read_text().splitlines()), 4 * (length + 3))
+                    outputs.append((result, [file.read_bytes() for file in files]))
+                (serial, expected), (chunked, actual) = outputs
+                self.assertEqual(chunked["generated_token_ids"], serial["generated_token_ids"])
+                for name, ref, got in zip(("logits", "routes", "KV"), expected, actual):
+                    self.assertTrue(got == ref, f"{name} differ for {precision} batch {batch}")
+                self.assertGreater(serial["cache_prefetches"], 0)
+                self.assertEqual(chunked["cache_prefetches"], 0)
+                self.assertLess(chunked["cache_bytes_read"], serial["cache_bytes_read"])
+
+    def test_prefill_resume_without_observer(self) -> None:
+        """A chunk may start at a nonzero KV position and end before its capacity."""
+        prefix, suffix = "1,4,7,10,13", "16,19,22,25,28,31,34,37,40,43"
+        snap = self.tmpdir / "batch-prefix.kv"
+        args = ["--kv-f32", "--cache-mib", "1", "--io-mode", "mmap", "--ignore-eos"]
+        self.run_engine([*args, "--tokens", prefix, "-n", "0", "--save-kv", str(snap)])
+        ref = self.tmpdir / "batch-full.kv"
+        out = self.tmpdir / "batch-resumed.kv"
+        serial = self.run_engine([
+            *args, "--tokens", prefix + "," + suffix, "-n", "3", "--save-kv", str(ref),
+        ])
+        resumed = self.run_engine([
+            *args, "--tokens", suffix, "-n", "3", "--prefill-batch", "6",
+            "--load-kv", str(snap), "--save-kv", str(out),
+        ])
+        self.assertEqual(resumed["generated_token_ids"], serial["generated_token_ids"])
+        self.assertTrue(ref.read_bytes() == out.read_bytes())
+
+    def test_prefill_input_limits(self) -> None:
+        cmd = [*self.qemu_prefix, str(self.engine_bin), "--store", str(self.store_path)]
+        for value in ("0", "-1", "65", "8x", "18446744073709551617"):
+            with self.subTest(value=value):
+                res = subprocess.run(
+                    [*cmd, "--tokens", "1", "--prefill-batch", value], capture_output=True, text=True,
+                )
+                self.assertNotEqual(res.returncode, 0)
+                self.assertIn("usage:", res.stderr)
+
+        # A bad ID inside a chunk must not advance any layer of the session.
+        proc = subprocess.run(
+            [*cmd, "--prefill-batch", "4", "--pipe"], capture_output=True, text=True,
+            input="GEN 1 1,2,512,4\nSTATS\nGEN 1 1,2,3,4\nSTATS\nQUIT\n", check=True,
+        )
+        error, first, ok, second, _ = proc.stdout.splitlines()
+        self.assertTrue(error.startswith("ERR "))
+        self.assertIn("pos=0 ", first)
+        self.assertTrue(ok.startswith("OK "))
+        self.assertIn("pos=4 ", second)
+
     def test_pilot_precision_and_rollback(self) -> None:
         """The hardware launcher must give the engine and reference the same precision."""
         engine = self.engine_bin
@@ -242,8 +312,12 @@ class TestIntellect4Parity(unittest.TestCase):
             cmd = shlex.join([*self.qemu_prefix, str(self.engine_bin)])
             engine.write_text(f'#!/bin/sh\nexec {cmd} "$@"\n')
             engine.chmod(0o700)
-        for bits, options in ((32, []), (16, ["--kv-type", "f16"])):
-            report = self.tmpdir / f"pilot-f{bits}.json"
+        for bits, batch, options in (
+            (32, 1, []),
+            (32, 16, ["--prefill-batch", "16"]),
+            (16, 1, ["--kv-type", "f16"]),
+        ):
+            report = self.tmpdir / f"pilot-f{bits}-batch{batch}.json"
             subprocess.run([
                 sys.executable, str(ROOT / "pi" / "experiment.py"), "--allow-non-arm64",
                 "--engine", str(engine), "--oracle", str(self.oracle_bin),
@@ -252,6 +326,7 @@ class TestIntellect4Parity(unittest.TestCase):
                 "--pilot-suite", "short", "--out", str(report), *options,
             ], cwd=self.tmpdir, check=True, stdout=subprocess.DEVNULL, timeout=120)
             result = json.loads(report.read_text())
+            self.assertEqual(result["engine"]["prefill_batch"], batch)
             self.assertEqual(result["engine"]["kv_bits_reported"], bits)
             self.assertEqual(result["oracle"]["kv_type"], f"f{bits}")
             comparison = result["comparison"]

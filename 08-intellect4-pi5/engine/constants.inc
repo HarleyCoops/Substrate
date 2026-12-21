@@ -379,3 +379,10 @@
 .equ CTX_STOP_ON_EOS,       668     // uint32 (1 = stop on EOS, 0 = ignore EOS)
 .equ CTX_CACHE_PINNED_CNT,  672     // uint32 persistently pinned cache slots (capped at 50% of slots)
 .equ CTX_CACHE_WARMED_TOT,  680     // uint64 total non-resident bricks loaded via WARM/PIN
+
+// Prompt chunks. CTX_WORK_PTR points at the first stream slot. The current
+// CTX_STREAMS_PTR walks these slots while the other activation scratch is shared.
+.equ CTX_PREFILL_BATCH,     688     // uint32 configured upper bound (1 = serial)
+.equ CTX_CHUNK_LEN,         692     // uint32 positions in this forward call
+.equ CTX_PREFILL_STRIDE,    696     // uint64 bytes between aligned stream slots
+.equ MAX_PREFILL_BATCH,      64

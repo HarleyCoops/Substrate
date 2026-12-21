@@ -694,6 +694,7 @@ def spawn_engine_daemon(
     io_mode: str = "auto",
     qemu_cmd: str = "",
     kv_type: str = "f16",
+    prefill_batch: int = 1,
 ) -> subprocess.Popen[bytes]:
     cmd: list[str] = []
     if qemu_cmd.strip():
@@ -716,6 +717,8 @@ def spawn_engine_daemon(
             f"--kv-{kv_type}",
         ]
     )
+    if prefill_batch != 1:
+        cmd.extend(["--prefill-batch", str(prefill_batch)])
     return subprocess.Popen(
         cmd,
         stdout=subprocess.DEVNULL,
@@ -740,6 +743,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--profile-dir", type=Path, default=None)
     p.add_argument("--workspace", type=Path, default=GATE_ROOT)
     p.add_argument("--cache-mib", type=int, default=6400)
+    p.add_argument("--prefill-batch", type=int, choices=range(1, 65), metavar="1..64",
+                   help="Positions per layer-major prompt chunk (default 1 on a new engine)")
     p.add_argument("--max-seq", type=int, default=4096)
     p.add_argument("--max-new-tokens", type=int, default=256)
     p.add_argument("--max-tool-rounds", type=int, default=6,
@@ -789,6 +794,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             sock_path=sock_path,
             routes_csv_path=routes_csv,
             cache_mib=args.cache_mib,
+            prefill_batch=args.prefill_batch or 1,
             max_seq=args.max_seq,
             io_mode=args.io_mode,
             qemu_cmd=args.qemu,
@@ -799,7 +805,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     workspace = OfflineToolWorkspace(args.workspace)
     try:
         client = EngineSessionClient.connect_unix(sock_path, timeout_s=20.0)
-        bits = client.stats().get("kv_bits")
+        stats = client.stats()
+        if args.prefill_batch is not None and stats.get("prefill_batch", 1) != args.prefill_batch:
+            raise RuntimeError(f"Engine prefill batch disagrees with requested {args.prefill_batch}")
+        bits = stats.get("kv_bits")
         if bits is None and args.connect_socket is not None:
             raise RuntimeError("Cannot verify attached engine KV precision. Rebuild the engine with kv_bits in STATS.")
         if bits is not None and f"f{bits}" != args.kv_type:
