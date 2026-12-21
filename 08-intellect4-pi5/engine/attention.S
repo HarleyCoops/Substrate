@@ -89,8 +89,11 @@ kv_load_vec:
 // ============================================================================
     .global attn_sink_mha_f32
 attn_sink_mha_f32:
+    mov     w8, w6                  // Public kernel has one contiguous key range.
+.Lamha_segments:
     cbz     w4, .Lamha_ret
-    stp     x19, x20, [sp, #-112]!
+    stp     x19, x20, [sp, #-128]!
+    str     w8, [sp, #112]          // raw slots before padded compressed region
     stp     x21, x22, [sp, #16]
     stp     x23, x24, [sp, #32]
     stp     x25, x26, [sp, #48]
@@ -132,14 +135,26 @@ attn_sink_mha_f32:
     mov     x13, x10                // q_h
     mov     w14, w24
     movi    v0.4s, #0
-.Lamha_dot4:
-    cmp     w14, #4
-    b.lo    .Lamha_dot_rem
-    ldr     q1, [x13], #16
-    ldr     q2, [x12], #16
-    fmla    v0.4s, v1.4s, v2.4s
-    sub     w14, w14, #4
-    b       .Lamha_dot4
+    movi    v3.4s, #0
+    movi    v4.4s, #0
+    movi    v5.4s, #0
+.Lamha_dot16:
+    cmp     w14, #16
+    b.lo    .Lamha_reduce
+    ldp     q1, q2, [x13], #32
+    ldp     q6, q7, [x12], #32
+    fmla    v0.4s, v1.4s, v6.4s
+    fmla    v3.4s, v2.4s, v7.4s
+    ldp     q1, q2, [x13], #32
+    ldp     q6, q7, [x12], #32
+    fmla    v4.4s, v1.4s, v6.4s
+    fmla    v5.4s, v2.4s, v7.4s
+    sub     w14, w14, #16
+    b       .Lamha_dot16
+.Lamha_reduce:
+    fadd    v0.4s, v0.4s, v4.4s
+    fadd    v3.4s, v3.4s, v5.4s
+    fadd    v0.4s, v0.4s, v3.4s
 .Lamha_dot_rem:
     faddp   v0.4s, v0.4s, v0.4s
     faddp   s0, v0.2s
@@ -157,73 +172,261 @@ attn_sink_mha_f32:
     add     w11, w11, #1
     b       .Lamha_dot_t
 
-.Lamha_softmax:
-    // denom = expf(sinks[h] - max_val)
+ .Lamha_softmax:
+    // The oracle pads masked scores. Use a zero contribution for absent keys.
+    // Reduce each group of four in FP32, accumulate those totals in FP64.
+    sub     sp, sp, #32
+    fmov    d10, xzr
+    mov     w11, #0
+.Lamha_exp4:
+    cmp     w11, w25
+    b.hs    .Lamha_denom
+    // The raw cache is padded to a multiple of 16 in the oracle.
+    // End the 4-way exp reduction at this boundary without padding reads.
+    ldr     w12, [sp, #144]          // local exp scratch adds 32 bytes
+    cmp     w11, w12
+    csel    w12, w12, w25, lo
+    sub     w12, w12, w11
+    add     x13, x26, w11, uxtw #2
+    cmp     w12, #4
+    b.lo    .Lamha_tail
+    ldr     q0, [x13]
+    dup     v1.4s, v9.s[0]
+    fsub    v0.4s, v0.4s, v1.4s
+    bl      i4_exp4_neon
+    str     q0, [x13]
+    add     w11, w11, #4
+    b       .Lamha_partial_sum
+.Lamha_tail:
+    // Replicate the final valid input for the vector exponential, then
+    // drop the padding before summation. Do not access beyond scores[].
+    ld1r    {v0.4s}, [x13]
+    cmp     w12, #2
+    b.lo    .Lamha_tail_exp
+    ldr     d0, [x13]
+    dup     v1.4s, v0.s[0]
+    mov     v0.d[1], v1.d[0]
+    b.eq    .Lamha_tail_exp
+    ldr     w14, [x13, #8]
+    mov     v0.s[2], w14
+.Lamha_tail_exp:
+    dup     v1.4s, v9.s[0]
+    fsub    v0.4s, v0.4s, v1.4s
+    bl      i4_exp4_neon
+    mov     v0.s[3], wzr
+    cmp     w12, #3
+    b.ne    .Lamha_tail2
+    str     q0, [sp]
+    ldr     w14, [sp, #8]
+    str     w14, [x13, #8]
+    str     d0, [x13]
+    b       .Lamha_tail_end
+.Lamha_tail2:
+    mov     v0.s[2], wzr
+    cmp     w12, #2
+    b.ne    .Lamha_tail1
+    str     d0, [x13]
+    b       .Lamha_tail_end
+.Lamha_tail1:
+    mov     v0.s[1], wzr
+    str     s0, [x13]
+.Lamha_tail_end:
+    add     w11, w11, w12
+.Lamha_partial_sum:
+    faddp   v0.4s, v0.4s, v0.4s
+    faddp   s0, v0.2s
+    fcvt    d0, s0
+    fadd    d10, d10, d0
+    b       .Lamha_exp4
+.Lamha_denom:
+    add     sp, sp, #32
     ldr     s0, [x22, w27, uxtw #2]
     fsub    s0, s0, s9
     bl      i4_expf
-    fmov    s10, s0                 // denom
-
-    sub     sp, sp, #16
+    fcvt    d0, s0
+    fadd    d10, d10, d0
+    fmov    d11, #1.0
+    fdiv    d11, d11, d10
+    fcvt    s11, d11
     mov     w11, #0
-.Lamha_exp_lp:
+.Lamha_normalize:
     cmp     w11, w25
-    b.hs    .Lamha_exp_done
-    str     w11, [sp, #0]
+    b.hs    .Lamha_weighted
     ldr     s0, [x26, w11, uxtw #2]
-    fsub    s0, s0, s9
-    bl      i4_expf
-    ldr     w11, [sp, #0]
+    fmul    s0, s0, s11
     str     s0, [x26, w11, uxtw #2]
-    fadd    s10, s10, s0
     add     w11, w11, #1
-    b       .Lamha_exp_lp
-.Lamha_exp_done:
-    add     sp, sp, #16
-
-    // Zero out_h[0..head_dim-1]
+    b       .Lamha_normalize
+.Lamha_weighted:
+    // For each group of four output coordinates, accumulate over keys
+    // in 16 lanes as in the transposed ggml_vec_dot_f32 reduction.
     umull   x9, w27, w24
-    add     x0, x19, x9, lsl #2     // out_h
-    uxtw    x1, w24
-    lsl     x1, x1, #2
-    bl      mem_zero
-
-    // Accumulate out_h += (scores[t] / denom) * keys[t]
-    fmov    s11, #1.0
-    fdiv    s11, s11, s10           // inv_denom
-    umull   x9, w27, w24
-    add     x10, x19, x9, lsl #2    // out_h
+    add     x10, x19, x9, lsl #2
+    lsl     x15, x24, #2
     mov     w11, #0
-.Lamha_v_t:
-    cmp     w11, w25
+.Lamha_features:
+    cmp     w11, w24
     b.hs    .Lamha_next_head
-    ldr     s0, [x26, w11, uxtw #2]
-    fmul    s0, s0, s11             // p_t
-    dup     v0.4s, v0.s[0]
-    umull   x12, w11, w24
-    add     x12, x21, x12, lsl #2   // k_t
-    mov     x13, x10                // out_h
-    mov     w14, w24
-.Lamha_v4:
-    cmp     w14, #4
-    b.lo    .Lamha_v1
-    ldr     q1, [x13]
-    ldr     q2, [x12], #16
-    fmla    v1.4s, v2.4s, v0.4s
-    str     q1, [x13], #16
-    sub     w14, w14, #4
-    b       .Lamha_v4
-.Lamha_v1:
-    cbz     w14, .Lamha_v_next
-    ldr     s1, [x13]
-    ldr     s2, [x12], #4
-    fmadd   s1, s2, s0, s1
-    str     s1, [x13], #4
+    add     x12, x21, w11, uxtw #2
+    mov     x13, x26
+    mov     w14, w25
+    sub     w16, w24, w11
+    movi    v16.4s, #0
+    movi    v17.4s, #0
+    movi    v18.4s, #0
+    movi    v19.4s, #0
+    movi    v20.4s, #0
+    movi    v21.4s, #0
+    movi    v22.4s, #0
+    movi    v23.4s, #0
+    movi    v24.4s, #0
+    movi    v25.4s, #0
+    movi    v26.4s, #0
+    movi    v27.4s, #0
+    movi    v28.4s, #0
+    movi    v29.4s, #0
+    movi    v30.4s, #0
+    movi    v31.4s, #0
+    cmp     w16, #4
+    b.lo    .Lamha_scalar
+    ldr     w14, [sp, #112]
+    sub     w16, w25, w14
+.Lamha_group:
+    cbz     w14, .Lamha_tree
+    ldr     q1, [x12]
+    ldr     s0, [x13], #4
+    add     x12, x12, x15
+    fmla    v16.4s, v1.4s, v0.s[0]
     sub     w14, w14, #1
-    b       .Lamha_v1
-.Lamha_v_next:
+    cbz     w14, .Lamha_tree
+    ldr     q1, [x12]
+    ldr     s0, [x13], #4
+    add     x12, x12, x15
+    fmla    v17.4s, v1.4s, v0.s[0]
+    sub     w14, w14, #1
+    cbz     w14, .Lamha_tree
+    ldr     q1, [x12]
+    ldr     s0, [x13], #4
+    add     x12, x12, x15
+    fmla    v18.4s, v1.4s, v0.s[0]
+    sub     w14, w14, #1
+    cbz     w14, .Lamha_tree
+    ldr     q1, [x12]
+    ldr     s0, [x13], #4
+    add     x12, x12, x15
+    fmla    v19.4s, v1.4s, v0.s[0]
+    sub     w14, w14, #1
+    cbz     w14, .Lamha_tree
+    ldr     q1, [x12]
+    ldr     s0, [x13], #4
+    add     x12, x12, x15
+    fmla    v20.4s, v1.4s, v0.s[0]
+    sub     w14, w14, #1
+    cbz     w14, .Lamha_tree
+    ldr     q1, [x12]
+    ldr     s0, [x13], #4
+    add     x12, x12, x15
+    fmla    v21.4s, v1.4s, v0.s[0]
+    sub     w14, w14, #1
+    cbz     w14, .Lamha_tree
+    ldr     q1, [x12]
+    ldr     s0, [x13], #4
+    add     x12, x12, x15
+    fmla    v22.4s, v1.4s, v0.s[0]
+    sub     w14, w14, #1
+    cbz     w14, .Lamha_tree
+    ldr     q1, [x12]
+    ldr     s0, [x13], #4
+    add     x12, x12, x15
+    fmla    v23.4s, v1.4s, v0.s[0]
+    sub     w14, w14, #1
+    cbz     w14, .Lamha_tree
+    ldr     q1, [x12]
+    ldr     s0, [x13], #4
+    add     x12, x12, x15
+    fmla    v24.4s, v1.4s, v0.s[0]
+    sub     w14, w14, #1
+    cbz     w14, .Lamha_tree
+    ldr     q1, [x12]
+    ldr     s0, [x13], #4
+    add     x12, x12, x15
+    fmla    v25.4s, v1.4s, v0.s[0]
+    sub     w14, w14, #1
+    cbz     w14, .Lamha_tree
+    ldr     q1, [x12]
+    ldr     s0, [x13], #4
+    add     x12, x12, x15
+    fmla    v26.4s, v1.4s, v0.s[0]
+    sub     w14, w14, #1
+    cbz     w14, .Lamha_tree
+    ldr     q1, [x12]
+    ldr     s0, [x13], #4
+    add     x12, x12, x15
+    fmla    v27.4s, v1.4s, v0.s[0]
+    sub     w14, w14, #1
+    cbz     w14, .Lamha_tree
+    ldr     q1, [x12]
+    ldr     s0, [x13], #4
+    add     x12, x12, x15
+    fmla    v28.4s, v1.4s, v0.s[0]
+    sub     w14, w14, #1
+    cbz     w14, .Lamha_tree
+    ldr     q1, [x12]
+    ldr     s0, [x13], #4
+    add     x12, x12, x15
+    fmla    v29.4s, v1.4s, v0.s[0]
+    sub     w14, w14, #1
+    cbz     w14, .Lamha_tree
+    ldr     q1, [x12]
+    ldr     s0, [x13], #4
+    add     x12, x12, x15
+    fmla    v30.4s, v1.4s, v0.s[0]
+    sub     w14, w14, #1
+    cbz     w14, .Lamha_tree
+    ldr     q1, [x12]
+    ldr     s0, [x13], #4
+    add     x12, x12, x15
+    fmla    v31.4s, v1.4s, v0.s[0]
+    sub     w14, w14, #1
+    b       .Lamha_group
+.Lamha_tree:
+    // Start compressed values at lane zero, carrying all previous sums.
+    // This is equivalent to inserting the oracle's masked zero products.
+    cbz     w16, .Lamha_reduce_v
+    mov     w14, w16
+    mov     w16, #0
+    b       .Lamha_group
+.Lamha_reduce_v:
+    fadd    v16.4s, v16.4s, v24.4s
+    fadd    v17.4s, v17.4s, v25.4s
+    fadd    v18.4s, v18.4s, v26.4s
+    fadd    v19.4s, v19.4s, v27.4s
+    fadd    v20.4s, v20.4s, v28.4s
+    fadd    v21.4s, v21.4s, v29.4s
+    fadd    v22.4s, v22.4s, v30.4s
+    fadd    v23.4s, v23.4s, v31.4s
+    fadd    v16.4s, v16.4s, v20.4s
+    fadd    v17.4s, v17.4s, v21.4s
+    fadd    v18.4s, v18.4s, v22.4s
+    fadd    v19.4s, v19.4s, v23.4s
+    fadd    v16.4s, v16.4s, v17.4s
+    fadd    v18.4s, v18.4s, v19.4s
+    fadd    v16.4s, v16.4s, v18.4s
+    str     q16, [x10], #16
+    add     w11, w11, #4
+    b       .Lamha_features
+.Lamha_scalar:
+    cbz     w14, .Lamha_scalar_store
+    ldr     s1, [x12]
+    ldr     s0, [x13], #4
+    add     x12, x12, x15
+    fmadd   s16, s1, s0, s16
+    sub     w14, w14, #1
+    b       .Lamha_scalar
+.Lamha_scalar_store:
+    str     s16, [x10], #4
     add     w11, w11, #1
-    b       .Lamha_v_t
+    b       .Lamha_features
 
 .Lamha_next_head:
     add     w27, w27, #1
@@ -236,7 +439,7 @@ attn_sink_mha_f32:
     ldp     x25, x26, [sp, #48]
     ldp     x23, x24, [sp, #32]
     ldp     x21, x22, [sp, #16]
-    ldp     x19, x20, [sp], #112
+    ldp     x19, x20, [sp], #128
 .Lamha_ret:
     ret
 
@@ -256,12 +459,21 @@ attn_sink_mha_f32:
 // ============================================================================
     .global compress_overlap4_block_f32
 compress_overlap4_block_f32:
+    // The public kernel takes a table of inverse frequencies.
+    adrp    x9, apply_rope_norm_f32
+    add     x9, x9, :lo12:apply_rope_norm_f32
+    b       .Lcompress_overlap4_block_f32_body
+.Lcompress_overlap4_block_f32_params:
+    // The engine passes the recurrence parameters in the same register.
+    adrp    x9, apply_rope_params_f32
+    add     x9, x9, :lo12:apply_rope_params_f32
+.Lcompress_overlap4_block_f32_body:
     stp     x19, x20, [sp, #-144]!
     stp     x21, x22, [sp, #16]
     stp     x23, x24, [sp, #32]
     stp     x25, x26, [sp, #48]
     stp     x27, x28, [sp, #64]
-    str     x30,      [sp, #80]
+    stp     x30, x9, [sp, #80]
     stp     d8, d9,   [sp, #96]
     // [sp, #112..143] = float slot_vals[8] or local scratch
 
@@ -335,37 +547,51 @@ compress_overlap4_block_f32:
     b       .Lco4_cur_lp
 
 .Lco4_sm:
-    // Channel softmax across w10 active slots (4 or 8)
-    // Save w10, w12, sum_exp, weighted_sum in [sp+112+64 ..]
+    // Match the CPU softmax over one or two groups of four active slots.
+    // The first block has no previous rows and uses only the first group.
     str     w10, [sp, #(64 + 112)]
-    str     wzr, [sp, #(64 + 116)]  // sum_exp = 0.0f
-    str     wzr, [sp, #(64 + 120)]  // wsum_kv = 0.0f
-    str     wzr, [sp, #(64 + 124)]  // idx = 0
-.Lco4_sm_lp:
-    ldr     w12, [sp, #(64 + 124)]
+    ldr     q0, [sp, #32]
+    dup     v1.4s, v9.s[0]
+    fsub    v0.4s, v0.4s, v1.4s
+    bl      i4_exp4_neon
+    str     q0, [sp, #32]
+    faddp   v0.4s, v0.4s, v0.4s
+    faddp   s0, v0.2s
+    fcvt    d0, s0
     ldr     w10, [sp, #(64 + 112)]
-    cmp     w12, w10
-    b.hs    .Lco4_sm_fin
+    cmp     w10, #4
+    b.eq    .Lco4_norm
+    str     d0, [sp, #(64 + 120)]
+    ldr     q0, [sp, #48]
+    dup     v1.4s, v9.s[0]
+    fsub    v0.4s, v0.4s, v1.4s
+    bl      i4_exp4_neon
+    str     q0, [sp, #48]
+    faddp   v0.4s, v0.4s, v0.4s
+    faddp   s0, v0.2s
+    fcvt    d0, s0
+    ldr     d1, [sp, #(64 + 120)]
+    fadd    d0, d0, d1
+.Lco4_norm:
+    fmov    d1, #1.0
+    fdiv    d1, d1, d0
+    fcvt    s1, d1
+    // ggml_mul rounds the weighted samples before ggml_sum_rows sums in FP64.
+    fmov    d3, xzr
+    ldr     w10, [sp, #(64 + 112)]
+    mov     w12, #0
     add     x15, sp, #32
+.Lco4_reduce:
     ldr     s0, [x15, w12, uxtw #2]
-    fsub    s0, s0, s9
-    bl      i4_expf                 // s0 = exp(sc - max)
-    ldr     w12, [sp, #(64 + 124)]
-    ldr     s1, [sp, w12, uxtw #2]  // kv
-    ldr     s2, [sp, #(64 + 116)]   // sum_exp
-    ldr     s3, [sp, #(64 + 120)]   // wsum_kv
-    fadd    s2, s2, s0
-    fmadd   s3, s0, s1, s3
-    str     s2, [sp, #(64 + 116)]
-    str     s3, [sp, #(64 + 120)]
+    ldr     s2, [sp, w12, uxtw #2]
+    fmul    s0, s0, s1
+    fmul    s0, s0, s2
+    fcvt    d0, s0
+    fadd    d3, d3, d0
     add     w12, w12, #1
-    str     w12, [sp, #(64 + 124)]
-    b       .Lco4_sm_lp
-
-.Lco4_sm_fin:
-    ldr     s2, [sp, #(64 + 116)]
-    ldr     s3, [sp, #(64 + 120)]
-    fdiv    s3, s3, s2
+    cmp     w12, w10
+    b.lo    .Lco4_reduce
+    fcvt    s3, d3
     str     s3, [x19, w28, uxtw #2]
     add     sp, sp, #64
 
@@ -389,7 +615,8 @@ compress_overlap4_block_f32:
     lsl     w4, w22, #2             // comp_pos = block_idx * 4
     mov     x5, x25                 // inv_freq_comp
     fmov    s0, #1.0
-    bl      apply_rope_norm_f32
+    ldr     x9, [sp, #88]
+    blr     x9
 
     // Optional Hadamard rotation (LID compressed keys)
     ldr     w9, [sp, #144]
@@ -423,12 +650,21 @@ compress_overlap4_block_f32:
 // ============================================================================
     .global compress_hca128_block_f32
 compress_hca128_block_f32:
+    // The public kernel takes a table of inverse frequencies.
+    adrp    x9, apply_rope_norm_f32
+    add     x9, x9, :lo12:apply_rope_norm_f32
+    b       .Lcompress_hca128_block_f32_body
+.Lcompress_hca128_block_f32_params:
+    // The engine passes the recurrence parameters in the same register.
+    adrp    x9, apply_rope_params_f32
+    add     x9, x9, :lo12:apply_rope_params_f32
+.Lcompress_hca128_block_f32_body:
     stp     x19, x20, [sp, #-128]!
     stp     x21, x22, [sp, #16]
     stp     x23, x24, [sp, #32]
     stp     x25, x26, [sp, #48]
     stp     x27, x28, [sp, #64]
-    str     x30,      [sp, #80]
+    stp     x30, x9, [sp, #80]
     stp     d8, d9,   [sp, #96]
     stp     d10, d11, [sp, #112]
 
@@ -503,7 +739,8 @@ compress_hca128_block_f32:
     lsl     w4, w22, #7             // comp_pos = block_idx * 128
     mov     x5, x25
     fmov    s0, #1.0
-    bl      apply_rope_norm_f32
+    ldr     x9, [sp, #88]
+    blr     x9
 
     ldp     d10, d11, [sp, #112]
     ldp     d8, d9,   [sp, #96]
@@ -775,7 +1012,7 @@ attention_layer_forward:
     mov     w4, w21                 // pos
     mov     x5, x23                 // layer inv_freq
     fmov    s0, #1.0
-    bl      apply_rope_norm_f32
+    bl      apply_rope_params_f32
 
     // 4. kv = rmsnorm(wkv @ attn_norm, kv_a_norm) -> partial RoPE at pos -> store in raw SWA ring
     mov     x0, x19
@@ -810,7 +1047,7 @@ attention_layer_forward:
     mov     w4, w21
     mov     x5, x23
     fmov    s0, #1.0
-    bl      apply_rope_norm_f32
+    bl      apply_rope_params_f32
 
     // Store raw kv into circular SWA slot: layer * sliding_window + (pos % sliding_window)
     ldr     w9, [x19, #CTX_SLIDING_WIN]
@@ -1011,7 +1248,7 @@ attention_layer_forward:
     ldr     x6, [x19, #CTX_ROPE_COMP_PTR]
     ldr     w7, [x19, #CTX_ROPE_DIM]
     ldr     s0, [x19, #CTX_RMS_EPS]
-    bl      compress_overlap4_block_f32
+    bl      .Lcompress_overlap4_block_f32_params
     add     sp, sp, #16
 
     // Store compressed CSA block at slot: layer * (max_seq / 4) + (pos / 4)
@@ -1054,7 +1291,7 @@ attention_layer_forward:
     ldr     x6, [x19, #CTX_ROPE_COMP_PTR]
     ldr     w7, [x19, #CTX_ROPE_DIM]
     ldr     s0, [x19, #CTX_RMS_EPS]
-    bl      compress_overlap4_block_f32
+    bl      .Lcompress_overlap4_block_f32_params
     add     sp, sp, #16
 
     ldr     w9, [x19, #CTX_MAX_SEQ]
@@ -1166,7 +1403,7 @@ attention_layer_forward:
     ldr     x6, [x19, #CTX_ROPE_COMP_PTR]
     ldr     w7, [x19, #CTX_ROPE_DIM]
     ldr     s0, [x19, #CTX_RMS_EPS]
-    bl      compress_hca128_block_f32
+    bl      .Lcompress_hca128_block_f32_params
 
     ldr     w9, [x19, #CTX_MAX_SEQ]
     lsr     w9, w9, #7              // max_hca_blocks (>= 1)
@@ -1246,6 +1483,10 @@ attention_layer_forward:
     // max_keys_here = sliding_win + min(n_visible, idx_topk)
     ldr     w10, [x19, #CTX_SLIDING_WIN]
     ldr     w11, [x19, #CTX_IDX_TOP_K]
+    // The arena is sized by max_seq, which can be smaller than idx_topk.
+    // Reserve only the slots lid_select_topk_f32 can return this step.
+    cmp     w9, w11
+    csel    w11, w9, w11, lo       // min(n_visible, idx_topk)
     add     w10, w10, w11
     ldr     w12, [x19, #CTX_HEAD_DIM]
     umull   x10, w10, w12
@@ -1253,7 +1494,7 @@ attention_layer_forward:
     // Inside lid_scratch (x23):
     // lid_q      [idx_heads * idx_dim]
     // lid_w      [idx_heads]
-    // top_idxs   [idx_topk] (int32)
+    // top_idxs   [min(n_visible, idx_topk)] (int32)
     // lid_scores [n_visible + idx_dim]
 
     // lid_q = indexer.attn_q_b @ qr -> YaRN RoPE at pos -> per-head Hadamard(idx_dim)
@@ -1280,7 +1521,7 @@ attention_layer_forward:
     mov     w4, w21                 // pos
     ldr     x5, [x19, #CTX_ROPE_COMP_PTR]
     fmov    s0, #1.0
-    bl      apply_rope_norm_f32
+    bl      apply_rope_params_f32
 
     str     wzr, [sp, #12]          // h = 0
 .Lalf_lidq_had:
@@ -1344,6 +1585,9 @@ attention_layer_forward:
     add     x13, x12, w9, uxtw #2   // top_idxs ptr
     str     x13, [sp, #24]
     ldr     w10, [x19, #CTX_IDX_TOP_K]
+    ldr     w11, [sp, #8]          // n_visible
+    cmp     w11, w10
+    csel    w10, w11, w10, lo      // same bound for the index array
     add     x14, x13, w10, uxtw #2  // scores_and_kvec scratch
 
     // Layer base inside kv_lid: kv_blob + kv_lid_off + layer * max_csa * idx_dim * elem_bytes
@@ -1473,7 +1717,11 @@ attention_layer_forward:
     mov     x2, x28                 // keys_buf
     ldr     w4, [x19, #CTX_N_HEADS]
     mov     w6, w26                 // n_keys
-    bl      attn_sink_mha_f32
+    ldr     w8, [x19, #CTX_SLIDING_WIN]
+    add     w9, w21, #1
+    cmp     w9, w8
+    csel    w8, w9, w8, lo          // min(pos+1, sliding_win)
+    bl      .Lamha_segments
 
     // Inverse de-RoPE (ggml_rope_ext_back: sin_sign = -1.0f)
     ldr     x5, [x19, #CTX_ROPE_MAIN_PTR]
@@ -1486,7 +1734,7 @@ attention_layer_forward:
     ldr     w3, [x19, #CTX_ROPE_DIM]
     mov     w4, w21                 // pos
     fmov    s0, #-1.0
-    bl      apply_rope_norm_f32
+    bl      apply_rope_params_f32
 
     // Grouped wo_a: o_groups chunks of [o_group_dim -> o_lora_rank]
     mov     x0, x19

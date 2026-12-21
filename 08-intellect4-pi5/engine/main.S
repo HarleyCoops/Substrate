@@ -240,7 +240,7 @@ engine_alloc_workspace:
     add     x9, x9, x23
     str     x9, [x19, #CTX_MOE_SCRATCH_PTR]
 
-    // Precompute main (uncompressed) and compressed (YaRN) RoPE inverse frequencies
+    // Prepare main and compressed RoPE recurrence parameters
     ldr     x20, [x19, #CTX_RESIDENT_BASE]
     ldr     x0,  [x19, #CTX_ROPE_MAIN_PTR]
     ldr     w1,  [x19, #CTX_ROPE_DIM]
@@ -250,7 +250,7 @@ engine_alloc_workspace:
     fmov    s2,  wzr
     fmov    s3,  wzr
     fmov    s4,  wzr
-    bl      init_yarn_inv_freq
+    bl      init_yarn_params
 
     ldr     x20, [x19, #CTX_RESIDENT_BASE]
     ldr     x0,  [x19, #CTX_ROPE_COMP_PTR]
@@ -261,7 +261,7 @@ engine_alloc_workspace:
     ldr     s2,  [x20, #ST_HDR_YARN_BETA_FAST]
     ldr     s3,  [x20, #ST_HDR_YARN_BETA_SLOW]
     ldr     s4,  [x20, #ST_HDR_YARN_EXT_FAC]
-    bl      init_yarn_inv_freq
+    bl      init_yarn_params
 
     mov     x0, #0
     b       .Leaw_ret
