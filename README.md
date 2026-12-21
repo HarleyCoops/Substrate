@@ -35,9 +35,24 @@ We gave the model one Python function and explicitly asked it to use it. With gu
 
 > 6EQUJ5 Wow!
 
-At 23:37:29 UTC we opened a fresh session with eight tools available. The entire user message is above. Can the model identify the radio telescope printout and explain what those six characters measure?
+That was the entire user message. On 20 December at **23:37:29 UTC**, the Pi opened a fresh session. This time we gave the model eight tools and left the choice to it. At **01:19:56 UTC on 21 December**, it asked to search the web.
 
-**Awaiting a reply.** The prompt, instructions and tool definitions occupied 586 input positions, compared with 103 in the first run. [What we’ll check in the answer](INTELLECT4-NOTES.md#six-characters-and-one-word)
+> Wow! signal 6EQUJ5 Big Ear telescope August 15 1977 Jerry Ehman
+
+**The telescope, date and observer were already in the model’s query.** The [event record](08-intellect4-pi5/pi/results/2026-12-20-wow/search.json) places the three search results 42 seconds later. Inference ran on the Pi. A separate relay handled the web search. The query shows recognition before retrieval. We’re still waiting for the model’s explanation. [What we’ll check](INTELLECT4-NOTES.md#six-characters-and-one-word)
+
+<details>
+<summary>Which experts did the six user tokens reach?</summary>
+
+The rendered input occupied 586 positions. The tool definitions and instructions came first. The user’s text occupied positions 577–582, followed by three closing tokens. We isolated those six positions in the trace.
+
+[![Each column shows six selections per layer for one user token. In order, 5, 13, 16, 11, 14 and 19 experts appeared for the first time in this session.](08-intellect4-pi5/pi/results/2026-12-20-wow/six-tokens.png)](08-intellect4-pi5/pi/results/2026-12-20-wow/six-tokens.png)
+
+Those six tokens produced **1,548 selections across 974 distinct layer–expert pairs**. In gold are the 78 pairs that first appeared while the Pi processed the user’s text. Nineteen first appeared on the exclamation mark. By then the model had already read the whole phrase. To isolate the effect of punctuation, we would need another run with only the punctuation changed.
+
+[Six-token trace](08-intellect4-pi5/pi/results/2026-12-20-wow/user-routes.csv) · [Expert IDs seen before the user text](08-intellect4-pi5/pi/results/2026-12-20-wow/prior-pairs.json) · [Rebuild the figure](08-intellect4-pi5/pi/results/2026-12-20-wow/plot.py)
+
+</details>
 
 ## How it fits
 
