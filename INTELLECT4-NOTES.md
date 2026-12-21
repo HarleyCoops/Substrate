@@ -67,7 +67,7 @@ The Pi received the prompt at **23:37:29 UTC on 20 December 2026**. The system i
 | 02:13:53 | Searched for frequency, duration and sky position | Three results returned at 02:14:05 |
 | 03:26:18 | Requested a search about a proposed astrophysical explanation | Two-round limit reached. No third dispatch and no visible answer. |
 
-The first query already contained `Big Ear telescope August 15 1977 Jerry Ehman`. That is evidence of recognition. The [final checks](08-intellect4-pi5/pi/results/2026-12-20-wow/checks.json) recorded two dispatches, no visible reply and no normal stop. Every model turn ended in `tool_call`. The last phase is labeled `model_after_tool` because the [harness](08-intellect4-pi5/agent/prime_pi5.py#L554) checks the round limit before dispatch.
+The first query already contained `Big Ear telescope August 15 1977 Jerry Ehman`. That is evidence of recognition. The [final checks](08-intellect4-pi5/pi/results/2026-12-20-wow/checks.json) recorded two dispatches, no visible reply and no normal stop. Every model turn ended in `tool_call`. The last phase is labeled `model_after_tool` because the [harness](https://github.com/HarleyCoops/Substrate/blob/a2eaa8a539444447871126ed3dedfe2d46469e57/08-intellect4-pi5/agent/prime_pi5.py#L554-L590) checks the round limit before dispatch.
 
 The engine processed **2,454 positions** and recorded **633,132 selections** across 10,483 distinct layer–expert pairs. The two web lookups took 54 seconds combined. Processing the two returned inputs took another 81 minutes and 10 seconds. The [phase records](08-intellect4-pi5/pi/results/2026-12-20-wow/phases.jsonl) separate input processing from generation. The [exchange](08-intellect4-pi5/pi/results/2026-12-20-wow/exchange.jsonl) retains the model requests and result URLs, omitting local paths, relay IDs, titles and snippets. Model turns were written together at the end. The earlier request events carry the dispatch times.
 
@@ -77,6 +77,20 @@ The engine processed **2,454 positions** and recorded **633,132 selections** acr
 [Jerry Ehman’s explanation of the Big Ear printout](https://bigear.org/6equj5.htm) gives us a way to check the reply. Each character encodes signal intensity in one radio channel over a successive 12-second interval. The six samples rise to a peak at `U` and fall again. Ehman wrote “Wow!” beside them. Identifying the telescope, interpreting the sequence and explaining what remains unknown are three different tests.
 
 </details>
+
+### Overnight follow-up
+
+Both follow-ups replayed the visible conversation with the two earlier results and a recovered result for the third search. Neither restored the original engine state. [Recorded events and timings](08-intellect4-pi5/pi/results/2026-12-21-wow/overnight.json)
+
+| 21 December (UTC) | Observation |
+| --- | --- |
+| 03:28:45–09:02:29 | The continuation processed 1,916 input tokens and generated 1,536 tokens. It stopped at `max_tokens` with empty visible text. The log does not establish why. |
+| 09:03:33 | A separate run began with sampling, visible streaming and no explicit tool-round cap. |
+| 11:58:14 | The Pi saved the first 1,915 positions of the 1,916-token input in 2.55 s. It held the last token back to start generation. |
+| 12:02:32–12:03:02 | After 35 generated tokens, the model asked about Robert Gray and celestial coordinates. The search relay returned results in 30 seconds. |
+| 13:06:06 | The Pi had processed the 438-position tool response and completed 195 subsequent single-token steps. The visible output file was still empty. |
+
+The [updated repository harness](https://github.com/HarleyCoops/Substrate/blob/bc9d53991dd705cedc614161a42d511cd75530ef/08-intellect4-pi5/agent/prime_pi5.py#L598-L619) now gives the model one final opportunity to answer after a denied tool request. These runs used separate launchers and do not test that change.
 
 ## How the model runs on the Pi
 

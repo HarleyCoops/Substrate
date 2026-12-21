@@ -43,9 +43,11 @@ That was the entire user message. On 20 December at **23:37:29 UTC**, the Pi ope
 
 At **02:13:53 UTC**, the model searched again, this time for the frequency, hydrogen line, duration and sky position. The relay responded in 12 seconds. After reading those results, the model requested a third search about a possible hydrogen-cloud explanation.
 
-**The run ended without a visible answer at 03:26:18 UTC.** The harness allowed [two rounds of tool calls](08-intellect4-pi5/agent/prime_pi5.py#L554). It stopped before dispatching the third request. In 3 hours, 48 minutes and 49 seconds, the Pi showed it could recognize the reference and choose a relevant tool. We still don’t know how it would explain the six characters.
+**The run ended without a visible answer at 03:26:18 UTC.** The harness allowed [two rounds of tool calls](https://github.com/HarleyCoops/Substrate/blob/a2eaa8a539444447871126ed3dedfe2d46469e57/08-intellect4-pi5/agent/prime_pi5.py#L554-L590). It stopped before dispatching the third request. In 3 hours, 48 minutes and 49 seconds, the Pi showed it could recognize the reference and choose a relevant tool. We still don’t know how it would explain the six characters.
 
 [Requests in log order](08-intellect4-pi5/pi/results/2026-12-20-wow/exchange.jsonl) · [Timings](08-intellect4-pi5/pi/results/2026-12-20-wow/phases.jsonl) · [Final checks](08-intellect4-pi5/pi/results/2026-12-20-wow/checks.json) · [What the signal means](INTELLECT4-NOTES.md#six-characters-and-one-word)
+
+**Overnight follow-up · 21 December UTC.** We gave the model the conversation and all three search results. At 09:02:29 the first continuation reached its 1,536-token limit without a visible answer. A separate sampling run asked for another search, this time about Robert Gray and sky coordinates. At 13:06:06, the Pi had processed the results and resumed generation. No answer had appeared at that checkpoint. [Overnight measurements](INTELLECT4-NOTES.md#overnight-follow-up)
 
 <details>
 <summary>Which experts did the six user tokens reach?</summary>
