@@ -253,6 +253,56 @@ router_log_csv:
 .Lrlc_ret:
     ret
 
+// Layer-major prefill stages top-k IDs beside each token's four streams.
+// Emit the original token-major CSV once the chunk is complete. A scalar
+// forward logs immediately, including a one-position tail and all decode.
+    .global router_flush_chunk
+router_flush_chunk:
+    ldr     w9, [x0, #CTX_CHUNK_LEN]
+    cmp     w9, #1
+    b.ls    .Lrfc_done
+    ldr     x9, [x0, #CTX_ROUTES_FD]
+    tbnz    x9, #63, .Lrfc_done
+    stp     x19, x20, [sp, #-64]!
+    stp     x21, x22, [sp, #16]
+    stp     x23, x24, [sp, #32]
+    stp     x25, x30, [sp, #48]
+    mov     x19, x0
+    mov     w20, w1                 // full prompt length
+    mov     w21, w2                 // first offset within this prompt
+    mov     w22, #0
+    ldr     x23, [x19, #CTX_WORK_PTR]
+    ldr     w9, [x19, #CTX_N_EMBD]
+    add     x23, x23, x9, lsl #4    // IDs after 4 * n_embd floats
+.Lrfc_token:
+    mov     x24, x23
+    mov     w25, #0
+.Lrfc_layer:
+    mov     x0, x19
+    mov     w1, w25
+    mov     w2, w20
+    add     w3, w21, w22
+    mov     x4, x24
+    ldr     w5, [x19, #CTX_N_EXP_USED]
+    add     x24, x24, x5, lsl #2
+    bl      router_log_csv
+    add     w25, w25, #1
+    ldr     w9, [x19, #CTX_N_LAYERS]
+    cmp     w25, w9
+    b.lo    .Lrfc_layer
+    ldr     x9, [x19, #CTX_PREFILL_STRIDE]
+    add     x23, x23, x9
+    add     w22, w22, #1
+    ldr     w9, [x19, #CTX_CHUNK_LEN]
+    cmp     w22, w9
+    b.lo    .Lrfc_token
+    ldp     x25, x30, [sp, #48]
+    ldp     x23, x24, [sp, #32]
+    ldp     x21, x22, [sp, #16]
+    ldp     x19, x20, [sp], #64
+.Lrfc_done:
+    ret
+
 // ============================================================================
 // int64_t ffn_moe_layer_forward(void *ctx x0, uint32_t layer w1, uint32_t token_id w2,
 //                               uint32_t batch_n w3, uint32_t tok_off w4)
@@ -347,6 +397,21 @@ ffn_moe_layer_forward:
     add     sp, sp, #48
 
     // 3. Log selected routes if observer active
+    ldr     x9, [x19, #CTX_ROUTES_FD]
+    tbnz    x9, #63, .Lmoe_routes_done
+    ldr     w9, [x19, #CTX_CHUNK_LEN]
+    cmp     w9, #1
+    b.ls    .Lmoe_log_now
+    ldr     x0, [x19, #CTX_STREAMS_PTR]
+    ldr     w9, [x19, #CTX_N_EMBD]
+    add     x0, x0, x9, lsl #4
+    ldr     w2, [x19, #CTX_N_EXP_USED]
+    lsl     x2, x2, #2
+    madd    x0, x20, x2, x0
+    add     x1, sp, #112
+    bl      mem_copy
+    b       .Lmoe_routes_done
+.Lmoe_log_now:
     mov     x0, x19
     mov     w1, w20
     mov     w2, w22
@@ -354,6 +419,7 @@ ffn_moe_layer_forward:
     add     x4, sp, #112
     ldr     w5, [x19, #CTX_N_EXP_USED]
     bl      router_log_csv
+.Lmoe_routes_done:
 
     // 4. Ensure all top-k routed experts are loaded into LRU cache slab
     mov     x0, x19

@@ -422,6 +422,7 @@ class TestGate4PrimeAgent(unittest.TestCase):
                 str(kv_dir),
                 "--session-dir",
                 str(sess_steered),
+                "--prefill-batch", "16",
                 "--save-system-kv",
             ]
         )
@@ -442,6 +443,9 @@ class TestGate4PrimeAgent(unittest.TestCase):
 
         sum_steered = json.loads((sess_steered / "summary.json").read_text(encoding="utf-8"))
         sum_unsteered = json.loads((sess_unsteered / "summary.json").read_text(encoding="utf-8"))
+
+        self.assertEqual(sum_steered["final_engine_stats"]["prefill_batch"], 16)
+        self.assertEqual(sum_unsteered["final_engine_stats"]["prefill_batch"], 1)
 
         # Verify SAVE_KV and LOAD_KV both executed in the steered session
         kv_actions = [ev["action"] for ev in sum_steered["kv_events"]]

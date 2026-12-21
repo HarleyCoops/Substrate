@@ -135,11 +135,27 @@ engine_alloc_workspace:
     uxtw    x22, w12
 
     // Sum sub-buffer sizes:
-    // streams (16*n_embd) + cur (16*n_embd) + sub_out (16*n_embd) + norm (16*n_embd)
+    // One 4-stream slot per position + shared cur, sub_out and norm (16*n_embd each)
     // + hc_post (64) + hc_comb (64) + q8_0_scratch + q8_K_scratch + logits (4*vocab)
     // + rope_main (256) + rope_comp (256) + attn_scratch + moe_scratch
-    uxtw    x13, w4
-    lsl     x13, x13, #6            // 64 * n_embd (4 x 16*n_embd)
+    lsl     x10, x4, #4             // 4 * n_embd * sizeof(float)
+    add     x10, x10, #63
+    bic     x10, x10, #63
+    add     x13, x10, x10, lsl #1   // cur, sub_out and norm
+    ldr     w11, [x19, #CTX_PREFILL_BATCH]
+    cmp     w11, #1
+    b.eq    .Leaw_stride
+    // Reserve space after each position's streams to transpose observed
+    // expert IDs back into the public token-major route order.
+    ldr     w12, [x19, #CTX_N_LAYERS]
+    ldr     w14, [x19, #CTX_N_EXP_USED]
+    umull   x12, w12, w14
+    add     x10, x10, x12, lsl #2
+    add     x10, x10, #63
+    bic     x10, x10, #63
+.Leaw_stride:
+    str     x10, [x19, #CTX_PREFILL_STRIDE]
+    madd    x13, x10, x11, x13
     add     x13, x13, #1024         // hc_post + hc_comb + rope_main + rope_comp + padding
     add     x14, x22, #256
     lsl     x14, x14, #2            // > q8_0 + q8_K scratch combined
@@ -189,7 +205,9 @@ engine_alloc_workspace:
     bic     x10, x10, #63
 
     str     x9, [x19, #CTX_STREAMS_PTR]
-    add x9, x9, x10
+    ldr     x11, [x19, #CTX_PREFILL_STRIDE]
+    ldr     w12, [x19, #CTX_PREFILL_BATCH]
+    madd    x9, x11, x12, x9
     str     x9, [x19, #CTX_CUR_PTR]
     add x9, x9, x10
     str     x9, [x19, #CTX_SUB_OUT_PTR]
@@ -290,26 +308,50 @@ engine_reset_kv:
 // ============================================================================
     .global engine_forward_token
 engine_forward_token:
+    // Keep the scalar entry point for autoregressive decode.
+    stp     x1, x30, [sp, #-16]!
+    mov     x1, sp
+    mov     w5, #1
+    bl      engine_forward_chunk
+    ldp     x1, x30, [sp], #16
+    ret
+
+// x1 = first token ID pointer, w2 = full prompt length, w3 = prompt offset,
+// w4 = compute last logits, w5 = number of positions (1..CTX_PREFILL_BATCH).
+// Each layer sees positions in causal order. Only the four residual streams
+// must survive between layers. Attention and FFN scratch can still be reused.
+engine_forward_chunk:
     stp     x19, x20, [sp, #-96]!
     stp     x21, x22, [sp, #16]
     stp     x23, x24, [sp, #32]
     stp     x25, x26, [sp, #48]
-    stp     x27, x30, [sp, #64]
+    stp     x27, x28, [sp, #64]
+    str     x30,      [sp, #80]
 
     mov     x19, x0                 // ctx
-    mov     w20, w1                 // token_id
+    mov     x20, x1                 // first token ID in chunk
     mov     w21, w2                 // batch_n
     mov     w22, w3                 // tok_off
     mov     w23, w4                 // compute_logits
 
+    str     w5, [x19, #CTX_CHUNK_LEN]
     ldr     w24, [x19, #CTX_CUR_POS]
     ldr     w9,  [x19, #CTX_MAX_SEQ]
-    cmp     w24, w9
-    b.hs    .Left_err_seq
+    add     x10, x24, w5, uxtw
+    cmp     x10, x9
+    b.hi    .Left_err_seq
 
+    // Validate and embed the complete chunk before touching any KV state.
+    mov     w28, #0
+.Left_embed:
     ldr     w9, [x19, #CTX_VOCAB_SIZE]
-    cmp     w20, w9
+    ldr     w10, [x20, x28, lsl #2]
+    cmp     w10, w9
     b.hs    .Left_err_tok
+    ldr     x9, [x19, #CTX_WORK_PTR]
+    ldr     x10, [x19, #CTX_PREFILL_STRIDE]
+    madd    x9, x28, x10, x9
+    str     x9, [x19, #CTX_STREAMS_PTR]
 
     // 1. Token embedding lookup -> stream[0], then broadcast to streams[1..3]
     mov     x0, x19
@@ -319,7 +361,7 @@ engine_forward_token:
     ldr     w9, [x19, #CTX_VOCAB_SIZE]
     uxtw    x9, w9
     udiv    x10, x2, x9
-    uxtw    x11, w20
+    ldr     w11, [x20, x28, lsl #2]
     madd    x1, x11, x10, x0
     mov     w2, w12
     ldr     x0, [x19, #CTX_STREAMS_PTR]
@@ -348,12 +390,23 @@ engine_forward_token:
     mov     x2, x26
     bl      mem_copy
 
-    // 2. Loop il = 0 .. n_layers - 1
+    add     w28, w28, #1
+    ldr     w9, [x19, #CTX_CHUNK_LEN]
+    cmp     w28, w9
+    b.lo    .Left_embed
+
+    // 2. Keep this layer's experts hot in the LRU across adjacent positions.
     mov     w25, #0                 // il = 0
 .Left_layer_lp:
     ldr     w9, [x19, #CTX_N_LAYERS]
     cmp     w25, w9
     b.hs    .Left_after_layers
+    mov     w28, #0
+.Left_position:
+    ldr     x9, [x19, #CTX_WORK_PTR]
+    ldr     x10, [x19, #CTX_PREFILL_STRIDE]
+    madd    x9, x28, x10, x9
+    str     x9, [x19, #CTX_STREAMS_PTR]
 
     // ---- Attention sub-layer: hc_pre -> attention_layer_forward -> hc_post ----
     mov     x0, x19
@@ -402,7 +455,7 @@ engine_forward_token:
 
     mov     x0, x19
     mov     w1, w25
-    mov     w2, w24                 // pos
+    add     w2, w24, w28            // absolute KV position, including restored prefix
     bl      attention_layer_forward
     cmp     x0, #0
     b.lt    .Left_ret
@@ -461,9 +514,9 @@ engine_forward_token:
 
     mov     x0, x19
     mov     w1, w25
-    mov     w2, w20                 // token_id
+    ldr     w2, [x20, x28, lsl #2]  // token_id
     mov     w3, w21                 // batch_n
-    mov     w4, w22                 // tok_off
+    add     w4, w22, w28            // tok_off
     bl      ffn_moe_layer_forward
     cmp     x0, #0
     b.lt    .Left_ret
@@ -475,11 +528,21 @@ engine_forward_token:
     ldr     w4, [x19, #CTX_N_EMBD]
     bl      hc_post_4_f32
 
+    add     w28, w28, #1
+    ldr     w9, [x19, #CTX_CHUNK_LEN]
+    cmp     w28, w9
+    b.lo    .Left_position
     add     w25, w25, #1
     b       .Left_layer_lp
 
 .Left_after_layers:
-    add     w24, w24, #1
+    // CTX_STREAMS_PTR still names the final position for the output head.
+    mov     x0, x19
+    mov     w1, w21
+    mov     w2, w22
+    bl      router_flush_chunk
+    ldr     w9, [x19, #CTX_CHUNK_LEN]
+    add     w24, w24, w9
     str     w24, [x19, #CTX_CUR_POS]
 
     cbz     w23, .Left_ok
@@ -550,7 +613,10 @@ engine_forward_token:
 .Left_err_tok:
     mov     x0, #-22                // -EINVAL
 .Left_ret:
-    ldp     x27, x30, [sp, #64]
+    ldr     x9, [x19, #CTX_WORK_PTR]
+    str     x9, [x19, #CTX_STREAMS_PTR]
+    ldr     x30,      [sp, #80]
+    ldp     x27, x28, [sp, #64]
     ldp     x25, x26, [sp, #48]
     ldp     x23, x24, [sp, #32]
     ldp     x21, x22, [sp, #16]
@@ -594,28 +660,32 @@ engine_generate:
     cmp     w27, w21
     b.hs    .Legen_prefill_done
 
-    add     w9, w27, #1
+    ldr     w28, [x19, #CTX_PREFILL_BATCH]
+    sub     w9, w21, w27
+    cmp     w28, w9
+    csel    w28, w28, w9, lo        // chunk = min(configured, remaining)
+    add     w9, w27, w28
     cmp     w9, w21
-    b.hs    .Legen_last_prompt
-    ldr     w10, [x20, w9, uxtw #2]
-    str     w10, [x19, #CTX_NEXT_TOKEN_HINT]
-    mov     w4, #0                  // compute_logits = 0
-    b       .Legen_do_pf
-.Legen_last_prompt:
+    cset    w4, eq                  // output head only for the final prompt chunk
     mov     w10, #-1
-    str     w10, [x19, #CTX_NEXT_TOKEN_HINT]
-    mov     w4, #1                  // compute_logits = 1 on final prompt token
-
+    b.eq    .Legen_do_pf
+    // Serial prefill retains its hash lookahead. With layer-major chunks
+    // adjacent tokens already follow each other at the same layer.
+    cmp     w28, #1
+    b.ne    .Legen_do_pf
+    ldr     w10, [x20, w9, uxtw #2]
 .Legen_do_pf:
+    str     w10, [x19, #CTX_NEXT_TOKEN_HINT]
     mov     x0, x19
-    ldr     w1, [x20, w27, uxtw #2]
-    mov     w2, w21                 // batch_n = n_prompt
-    mov     w3, w27                 // tok_off = i
-    bl      engine_forward_token
+    add     x1, x20, x27, lsl #2
+    mov     w2, w21
+    mov     w3, w27
+    mov     w5, w28
+    bl      engine_forward_chunk
     cmp     x0, #0
     b.lt    .Legen_ret
 
-    add     w27, w27, #1
+    add     w27, w27, w28
     b       .Legen_prefill
 
 .Legen_prefill_done:
@@ -1097,6 +1167,13 @@ serve_stream_session:
     ldr     x1, [x21, #CTX_CACHE_WARMED_TOT]
     bl      write_u64_fd
     mov     x0, x20
+    adrp    x1, .Ls_st_batch
+    add     x1, x1, :lo12:.Ls_st_batch
+    bl      write_cstr
+    mov     x0, x20
+    ldr     w1, [x21, #CTX_PREFILL_BATCH]
+    bl      write_u64_fd
+    mov     x0, x20
     adrp    x1, .Ls_st_kv_bits
     add     x1, x1, :lo12:.Ls_st_kv_bits
     bl      write_cstr
@@ -1262,6 +1339,12 @@ _start:
     add x1, x1, :lo12:.Ls_arg_cache
     bl str_eq
     cbnz    x0, .Lcli_cache
+    // --prefill-batch <N>
+    mov     x0, x22
+    adrp    x1, .Ls_arg_batch
+    add     x1, x1, :lo12:.Ls_arg_batch
+    bl      str_eq
+    cbnz    x0, .Lcli_batch
     // --max-seq <S>
     mov     x0, x22
     adrp x1, .Ls_arg_maxseq
@@ -1370,6 +1453,22 @@ _start:
     str x0, [x9]
     add     x21, x21, #1
     b .Lcli_lp
+.Lcli_batch:
+    NEED_NEXT_ARG
+    mov     x0, x22
+    bl      parse_u64
+    ldrb    w9, [x1]
+    cbnz    w9, .Lusage_exit
+    sub     x9, x1, x22
+    cmp     x9, #2                  // at most two digits, reject numeric overflow
+    b.hi    .Lusage_exit
+    cbz     x0, .Lusage_exit
+    cmp     x0, #MAX_PREFILL_BATCH
+    b.hi    .Lusage_exit
+    adrp    x9, g_opt_batch
+    str     w0, [x9, :lo12:g_opt_batch]
+    add     x21, x21, #1
+    b       .Lcli_lp
 .Lcli_maxseq:
     NEED_NEXT_ARG
     mov     x0, x22
@@ -1492,6 +1591,12 @@ _start:
     add x9, x9, :lo12:g_opt_stop_eos
     ldr     w0, [x9]
     str     w0, [x19, #CTX_STOP_ON_EOS]
+
+    adrp    x9, g_opt_batch
+    ldr     w0, [x9, :lo12:g_opt_batch]
+    cmp     w0, #0
+    csinc   w0, w0, wzr, ne         // default 1
+    str     w0, [x19, #CTX_PREFILL_BATCH]
 
     // 1. Open and validate SUBI4ST v1 store
     mov     x0, x19
@@ -1694,6 +1799,13 @@ _start:
     ldr w1, [x19, #CTX_IO_MODE]
     bl write_u64_fd
     mov     x0, #1
+    adrp    x1, .Ls_js_batch
+    add     x1, x1, :lo12:.Ls_js_batch
+    bl      write_cstr
+    mov     x0, #1
+    ldr     w1, [x19, #CTX_PREFILL_BATCH]
+    bl      write_u64_fd
+    mov     x0, #1
     adrp x1, .Ls_js_p12
     add x1, x1, :lo12:.Ls_js_p12
     bl write_cstr
@@ -1790,6 +1902,7 @@ _start:
 .Ls_arg_n:        .asciz "-n"
 .Ls_arg_npred:    .asciz "--n-predict"
 .Ls_arg_cache:    .asciz "--cache-mib"
+.Ls_arg_batch:    .asciz "--prefill-batch"
 .Ls_arg_maxseq:   .asciz "--max-seq"
 .Ls_arg_iomode:   .asciz "--io-mode"
 .Ls_arg_dumplog:  .asciz "--dump-logits"
@@ -1830,6 +1943,7 @@ _start:
 .Ls_st_pref:      .asciz " prefetches="
 .Ls_st_pos:       .asciz " pos="
 .Ls_st_iom:       .asciz " io_mode="
+.Ls_st_batch:     .asciz " prefill_batch="
 .Ls_st_kv_bits:   .asciz " kv_bits="
 .Ls_st_slots:     .asciz " slots="
 .Ls_st_pin:       .asciz " pinned="
@@ -1846,10 +1960,11 @@ _start:
 .Ls_js_p9:        .asciz ",\n  \"cache_prefetches\": "
 .Ls_js_p10:       .asciz ",\n  \"cache_slots\": "
 .Ls_js_p11:       .asciz ",\n  \"io_mode\": "
+.Ls_js_batch:     .asciz ",\n  \"prefill_batch\": "
 .Ls_js_p12:       .asciz ",\n  \"final_pos\": "
 .Ls_js_end:       .asciz "\n}\n"
 
-.Ls_usage:        .asciz "usage: intellect4-pi5 --store <model.store> (--tokens id0,id1,... [-n N] | --pipe | --socket <unix.sock>) [--cache-mib M] [--max-seq S] [--io-mode auto|uring|mmap|pread] [--kv-f16|--kv-f32] [--dump-logits out.f32] [--routes out.csv] [--save-kv kv.bin] [--load-kv kv.bin] [--ignore-eos]\n"
+.Ls_usage:        .asciz "usage: intellect4-pi5 --store <model.store> (--tokens id0,id1,... [-n N] | --pipe | --socket <unix.sock>) [--cache-mib M] [--prefill-batch 1..64] [--max-seq S] [--io-mode auto|uring|mmap|pread] [--kv-f16|--kv-f32] [--dump-logits out.f32] [--routes out.csv] [--save-kv kv.bin] [--load-kv kv.bin] [--ignore-eos]\n"
 .Ls_err_store:    .asciz "intellect4-pi5: invalid or corrupt SUBI4ST store\n"
 .Ls_err_io:       .asciz "intellect4-pi5: I/O or inference execution error\n"
 .Ls_err_mem:      .asciz "intellect4-pi5: workspace or cache mmap allocation failed\n"
@@ -1867,12 +1982,14 @@ g_opt_save_kv:      .skip 8
 g_opt_load_kv:      .skip 8
 g_opt_socket:       .skip 8
 g_opt_cache_mib:    .skip 8
+g_opt_batch:        .skip 4
 g_opt_max_seq:      .skip 4
 g_opt_n_predict:    .skip 4
 g_opt_io_mode:      .skip 4
 g_opt_kv_f16:       .skip 4
 g_opt_stop_eos:     .skip 4
 g_opt_pipe:         .skip 4
+    .balign 8
 g_timings_ns:       .skip 16
 g_prompt_ids:       .skip 32768
 g_gen_ids:          .skip 32768

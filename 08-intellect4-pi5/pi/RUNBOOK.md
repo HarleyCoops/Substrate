@@ -123,6 +123,44 @@ PASS observed route agreement
 
 Return `/mnt/nvme/intellect4/pi5-gate3-result.json` to the repository owner.
 
+### Compare prompt batching on the CPU
+
+The engine, `pi/experiment.py` and `agent/prime_pi5.py` accept `--prefill-batch 1` through `64`. The default is 1. Start with 16 or 32 on a separate test session. The agent checks an explicit setting against the daemon's `STATS` when attaching to an existing socket. Changing the setting requires a new engine process.
+
+At 32, the engine advances up to 32 known prompt positions through one layer before moving to the next layer. Nearby positions can reuse the same expert blocks in the existing LRU. Each layer still processes positions in order, with the same attention, routing and expert accumulation for each position. Decode remains one token at a time. This targets prompt processing and tool-result ingestion.
+
+Each position needs four F32 residual streams and room for one route row per layer. The engine reuses the remaining scratch buffers. Multi-position chunks skip the engine's serial hash lookahead. Route CSV rows arrive after each chunk in the original token order. A larger batch can delay live route updates. Pinned slots, the prompt's expert overlap and the available cache all affect reuse.
+
+For an engine-only comparison, run from `08-intellect4-pi5` with `STORE` set to the local store path and `TOKENS` to a fixed comma-separated prompt of 64 to 256 valid token IDs. This example measures prefill with one greedy sample and no further decode steps. It uses a fresh directory so each route file starts empty.
+
+```bash
+set -eu
+out=$(mktemp -d)
+for batch in 1 16 32 64; do
+    build/intellect4-pi5 --store "${STORE:?}" --tokens "${TOKENS:?}" -n 1 \
+        --kv-f32 --cache-mib 2048 --max-seq 256 --io-mode pread \
+        --prefill-batch "$batch" --dump-logits "$out/$batch.f32" \
+        --routes "$out/$batch.csv" --save-kv "$out/$batch.kv" > "$out/$batch.json"
+    for ext in f32 csv kv; do
+        cmp "$out/1.$ext" "$out/$batch.$ext"
+    done
+    cat "$out/$batch.json"
+done
+```
+
+Confirm identical generated IDs and successful byte comparisons before comparing `prompt_ns` and `cache_bytes_read`. Repeat with the order reversed to check page-cache effects. The byte counter includes hash prefetches and measures requests to the expert store. Use the device counters from `pi/experiment.py` for physical NVMe reads. Omit the flag or set it to 1 for serial prefill. No store or KV snapshot conversion is required.
+
+#### Synthetic regression measurements
+
+The four-layer fixture in `tests/test_parity.py` uses seed `20260417`, a 1 MiB expert cache, a 256-position context, `pread` and four greedy samples. The following counters include prompt and decode under Cortex-A76 QEMU. They describe logical expert traffic on this fixture. Full-model wall time on Pi hardware remains unmeasured for this change.
+
+| KV | Prompt tokens | Batch | Serial bytes | Batched bytes |
+|---|---:|---:|---:|---:|
+| F16 | 19 | 8 | 11,309,056 | 8,515,584 |
+| F32 | 129 | 64 | 65,015,808 | 7,884,800 |
+
+The two schedules produced identical token IDs, prompt logits, route CSVs and KV snapshots. The separate [x86-64 oracle discrepancy](../REPORT.md#additional-parity-checks) on `prompt_swa_9` reproduced at batch 1 and 16 with both KV precisions. The engine chose 81 and the oracle chose 466 for the second generated token.
+
 ### Replaying the four-layer pilot
 
 The [pilot](../../README.md#intellect-4-on-raspberry-pi-5) uses a 2 GiB expert cache, 256 context positions and `pread`. The `--pilot-suite` option selects F32 KV for both the engine and oracle. Ordinary runs keep the original F16 default. Neither setting changes the weight files. F32 takes twice the storage per KV element. Check memory and swap before extending the context.
