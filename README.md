@@ -125,6 +125,8 @@ Now suppose the model misses a duplicate charge. Faster loading won’t correct 
 
 Our goal is for people and companies to keep their own task histories, private sessions and verified improvements on hardware they control. **The Pi can already run the model and show which experts it used.** The next step is to put those observations to work.
 
+**Future work.** [Can overnight GPU traces make the next Pi tool call faster?](08-intellect4-pi5/agent/GPU-TRACE-EXPERIMENT.md) We propose running the same quantized model on one GPU, learning which experts tend to be needed next, then testing the loading policy on unfamiliar Pi tasks. The model weights stay fixed. A higher cache hit rate only helps if the same correct answer arrives sooner.
+
 ## Inside the repository
 
 | Start here | What you’ll find |
