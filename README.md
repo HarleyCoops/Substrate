@@ -39,7 +39,13 @@ That was the entire user message. On 20 December at **23:37:29 UTC**, the Pi ope
 
 > Wow! signal 6EQUJ5 Big Ear telescope August 15 1977 Jerry Ehman
 
-**The telescope, date and observer were already in the model’s query.** The [event record](08-intellect4-pi5/pi/results/2026-12-20-wow/search.json) places the three search results 42 seconds later. Inference ran on the Pi. A separate relay handled the web search. The query shows recognition before retrieval. We’re still waiting for the model’s explanation. [What we’ll check](INTELLECT4-NOTES.md#six-characters-and-one-word)
+**The model named the telescope, date and observer before receiving a search result.** A separate relay returned three results 42 seconds later. Inference continued on the Pi.
+
+At **02:13:53 UTC**, the model searched again, this time for the frequency, hydrogen line, duration and sky position. The relay responded in 12 seconds. After reading those results, the model requested a third search about a possible hydrogen-cloud explanation.
+
+**The run ended without a visible answer at 03:26:18 UTC.** The harness allowed [two rounds of tool calls](08-intellect4-pi5/agent/prime_pi5.py#L554). It stopped before dispatching the third request. In 3 hours, 48 minutes and 49 seconds, the Pi showed it could recognize the reference and choose a relevant tool. We still don’t know how it would explain the six characters.
+
+[Requests in log order](08-intellect4-pi5/pi/results/2026-12-20-wow/exchange.jsonl) · [Timings](08-intellect4-pi5/pi/results/2026-12-20-wow/phases.jsonl) · [Final checks](08-intellect4-pi5/pi/results/2026-12-20-wow/checks.json) · [What the signal means](INTELLECT4-NOTES.md#six-characters-and-one-word)
 
 <details>
 <summary>Which experts did the six user tokens reach?</summary>

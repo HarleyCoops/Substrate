@@ -59,7 +59,17 @@ The next experiment starts a fresh conversation. The entire user prompt fits on 
 
 The first test told the model which operation to perform. This one gives it no verb, no explanation and no question mark. Can it identify the reference and explain what the six characters measure?
 
-At **23:37:29 UTC** the Pi received the prompt with eight tools available, including a web search interface. The system instructions, tool definitions and prompt together occupied 586 input positions. This entry records the start of the run. A tool request and a completed answer are separate events.
+The Pi received the prompt at **23:37:29 UTC on 20 December 2026**. The system instructions, eight tool definitions and prompt together occupied 586 positions. The [six user tokens](README.md#six-characters-and-one-word) occupied positions 577–582. A separate relay supplied public web results to the local engine.
+
+| 21 December (UTC) | Model action | Outcome |
+| --- | --- | --- |
+| 01:19:56 | Searched for the signal, telescope, date and observer | Three results returned at 01:20:38 |
+| 02:13:53 | Searched for frequency, duration and sky position | Three results returned at 02:14:05 |
+| 03:26:18 | Requested a search about a proposed astrophysical explanation | Two-round limit reached. No third dispatch and no visible answer. |
+
+The first query already contained `Big Ear telescope August 15 1977 Jerry Ehman`. That is evidence of recognition. The [final checks](08-intellect4-pi5/pi/results/2026-12-20-wow/checks.json) recorded two dispatches, no visible reply and no normal stop. Every model turn ended in `tool_call`. The last phase is labeled `model_after_tool` because the [harness](08-intellect4-pi5/agent/prime_pi5.py#L554) checks the round limit before dispatch.
+
+The engine processed **2,454 positions** and recorded **633,132 selections** across 10,483 distinct layer–expert pairs. The two web lookups took 54 seconds combined. Processing the two returned inputs took another 81 minutes and 10 seconds. The [phase records](08-intellect4-pi5/pi/results/2026-12-20-wow/phases.jsonl) separate input processing from generation. The [exchange](08-intellect4-pi5/pi/results/2026-12-20-wow/exchange.jsonl) retains the model requests and result URLs, omitting local paths, relay IDs, titles and snippets. Model turns were written together at the end. The earlier request events carry the dispatch times.
 
 <details>
 <summary>What would count as a good explanation?</summary>
@@ -101,6 +111,10 @@ If $k$ of the 4,096 weights are positive, the sum is $k-(4096-k)=2k-4096$. There
 The expert cache controls which weights stay in RAM. KV precision controls how the engine rounds attention state. The replay shows both a route change and a different winner. It does not isolate the effect of that one expert swap.
 
 </details>
+
+## 21 December 2026 · Wow! signal result
+
+At 03:26:18 UTC the Pi reached the tool-round limit without a visible answer. [Read the search sequence and final checks](#six-characters-and-one-word).
 
 ## Latest results · 20 December 2026
 
