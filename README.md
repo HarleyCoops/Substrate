@@ -2,16 +2,9 @@
 
 **We ran all 43 layers of a 284-billion-parameter language model on a 16 GB Raspberry Pi 5.**
 
-[![Pi terminal showing the local multiplication call, the answer 391 and the follow-up naming 17 and 23](assets/intellect4/pi5/recall.png)](assets/intellect4/pi5/recall.png)
+[![INTELLECT-4 identifies the Wow! signal on a Raspberry Pi 5, with six selected experts shown for each of layers 39–42](assets/intellect4/pi5/wow-live.png)](assets/intellect4/pi5/wow-live.png)
 
-*The actual Pi terminal, 20 December 2026. [Open the full-size capture](assets/intellect4/pi5/recall.png) · [Read the transcript](08-intellect4-pi5/pi/results/2026-12-20-multiply/exchange.jsonl) · [Check the three assertions](08-intellect4-pi5/pi/results/2026-12-20-multiply/checks.json)*
-
-> **User**　use multiply for 17 times 23  
-> **INTELLECT-4**　17 × 23 = **391**  
-> **User**　What were the two original inputs?  
-> **INTELLECT-4**　The two original inputs were **17** and **23**.
-
-The multiplication took **1.45 milliseconds**. Getting the Pi to ask for it took **13 minutes and 10 seconds**.
+*The entire user prompt was `6EQUJ5 Wow!` After searching the web through a relay, the model streamed its answer on the Pi. This [Substrate Live screenshot](assets/intellect4/pi5/wow-live.png) shows the opening paragraph and a snapshot of expert routing at 15:46:23 UTC on 21 December 2026. [Follow the experiment](#six-characters-and-one-word).*
 
 Substrate is a handwritten ARM64 inference engine for [Prime Intellect’s INTELLECT-4](https://huggingface.co/PrimeIntellect/INTELLECT-4). The Pi ran the model and the tool locally, without a GPU or a cloud inference API. We used GPUs on Prime Intellect to prepare the weights.
 
@@ -24,6 +17,17 @@ Substrate combines a from-scratch, freestanding, zero-`libc` ARMv8.2-A assembly 
 We watch which experts activate as real users do their work. The Pi’s tight memory budget makes it an ideal place to see what “lights up” in the model’s wiring. Those activation patterns are our training signal for deciding which experts to keep in RAM and which to fetch next from NVMe. They may also show us where to edit the model directly without retraining it.
 
 ## The first 22 minutes and 53 seconds
+
+[![Pi terminal showing the local multiplication call, the answer 391 and the follow-up naming 17 and 23](assets/intellect4/pi5/recall.png)](assets/intellect4/pi5/recall.png)
+
+*The actual Pi terminal, 20 December 2026. [Open the full-size capture](assets/intellect4/pi5/recall.png) · [Read the transcript](08-intellect4-pi5/pi/results/2026-12-20-multiply/exchange.jsonl) · [Check the three assertions](08-intellect4-pi5/pi/results/2026-12-20-multiply/checks.json)*
+
+> **User**　use multiply for 17 times 23<br>
+> **INTELLECT-4**　17 × 23 = **391**<br>
+> **User**　What were the two original inputs?<br>
+> **INTELLECT-4**　The two original inputs were **17** and **23**.
+
+The multiplication took **1.45 milliseconds**. Getting the Pi to ask for it took **13 minutes and 10 seconds**.
 
 We gave the model one Python function and explicitly asked it to use it. With guided completions disabled, the model generated the function name and arguments. Python did the arithmetic. The model read the result, composed its answer and recalled both numbers on the next turn without another tool call.
 
@@ -49,11 +53,13 @@ That was the entire user message. On 20 December at **23:37:29 UTC**, the Pi ope
 
 At **02:13:53 UTC**, the model searched again, this time for the frequency, hydrogen line, duration and sky position. The relay responded in 12 seconds. After reading those results, the model requested a third search about a possible hydrogen-cloud explanation.
 
-**The run ended without a visible answer at 03:26:18 UTC.** The harness allowed [two rounds of tool calls](https://github.com/HarleyCoops/Substrate/blob/a2eaa8a539444447871126ed3dedfe2d46469e57/08-intellect4-pi5/agent/prime_pi5.py#L554-L590). It stopped before dispatching the third request. In 3 hours, 48 minutes and 49 seconds, the Pi showed it could recognize the reference and choose a relevant tool. We still don’t know how it would explain the six characters.
+**The run ended without a visible answer at 03:26:18 UTC.** The harness allowed [two rounds of tool calls](https://github.com/HarleyCoops/Substrate/blob/a2eaa8a539444447871126ed3dedfe2d46469e57/08-intellect4-pi5/agent/prime_pi5.py#L554-L590). It stopped before dispatching the third request. In 3 hours, 48 minutes and 49 seconds, the Pi showed it could recognize the reference and choose a relevant tool.
 
 [Requests in log order](08-intellect4-pi5/pi/results/2026-12-20-wow/exchange.jsonl) · [Timings](08-intellect4-pi5/pi/results/2026-12-20-wow/phases.jsonl) · [Final checks](08-intellect4-pi5/pi/results/2026-12-20-wow/checks.json) · [What the signal means](INTELLECT4-NOTES.md#six-characters-and-one-word)
 
 **Overnight follow-up · 21 December UTC.** We gave the model the conversation and all three search results. At 09:02:29 the first continuation reached its 1,536-token limit without a visible answer. A separate sampling run asked for another search, this time about Robert Gray and sky coordinates. At 13:06:06, the Pi had processed the results and resumed generation. No answer had appeared at that checkpoint. [Overnight measurements](INTELLECT4-NOTES.md#overnight-follow-up)
+
+**21 December · 15:44 UTC.** By this check, the sampling run was streaming a visible answer. Its first paragraph explained that `6EQUJ5` was the intensity code Jerry Ehman circled on the Big Ear printout. Two minutes later, we [captured the live terminal](assets/intellect4/pi5/wow-live.png) at 4,262 processed positions. The response was still in progress.
 
 <details>
 <summary>Which experts did the six user tokens reach?</summary>
