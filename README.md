@@ -1,4 +1,13 @@
 <p align="center">
+  <a id="star-history" href="https://www.star-history.com/#HarleyCoops/Substrate&amp;Date">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=HarleyCoops/Substrate&amp;type=date&amp;legend=top-left&amp;theme=dark">
+      <img src="https://api.star-history.com/svg?repos=HarleyCoops/Substrate&amp;type=date&amp;legend=top-left" width="800" alt="GitHub stars for HarleyCoops/Substrate over time">
+    </picture>
+  </a>
+</p>
+
+<p align="center">
   <a href="assets/intellect4/pi5/Wow_signal.jpg">
     <img src="assets/intellect4/pi5/Wow_signal.jpg" width="100%" alt="Big Ear printout with 6EQUJ5 circled vertically in red and Jerry Ehman’s handwritten Wow! to the left.">
   </a>
@@ -220,17 +229,6 @@ Batch 64 reduced prefill time by **26.6%** and physical NVMe reads by **58.2%** 
 | [Recorded run](08-intellect4-pi5/pi/results/2026-12-20-multiply/) · [Figure script](08-intellect4-pi5/pi/results/2026-12-20-multiply/plot.py) | Inspect the exchange and rebuild the first-call chart |
 | [Run timeline](INTELLECT4-NOTES.md#latest-results--20-december-2026) · [Technical guide](INTELLECT4-NOTES.md#technical-guide) | Conversion, verification, transfer and earlier four-layer tests |
 | [Figure notebook](INTELLECT4-NOTES.md#intellect-4-figure-notebook) · [PDF](assets/intellect4/Substrate-INTELLECT-4-inference.pdf) | Illustrated walkthrough of model architecture and inference |
-
-## Star history
-
-<p align="center">
-  <a href="https://www.star-history.com/#HarleyCoops/Substrate&amp;Date">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=HarleyCoops/Substrate&amp;type=date&amp;legend=top-left&amp;theme=dark">
-      <img src="https://api.star-history.com/svg?repos=HarleyCoops/Substrate&amp;type=date&amp;legend=top-left" width="800" alt="GitHub stars for HarleyCoops/Substrate over time">
-    </picture>
-  </a>
-</p>
 
 ## Credits
 
