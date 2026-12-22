@@ -1,10 +1,18 @@
+<p align="center">
+  <a href="assets/intellect4/pi5/Wow_signal.jpg">
+    <img src="assets/intellect4/pi5/Wow_signal.jpg" width="100%" alt="Big Ear printout with 6EQUJ5 circled vertically in red and Jerry Ehman’s handwritten Wow! to the left.">
+  </a>
+</p>
+
+*The Wow! signal, 15 August 1977. [Scan of a color copy of the printout](https://commons.wikimedia.org/wiki/File:Wow_signal.jpg) · Big Ear Radio Observatory and North American AstroPhysical Observatory (NAAPO) · Public domain.*
+
 # Substrate · The Intelligence Orchestrator
 
 **We ran all 43 layers of a 284-billion-parameter language model on a 16 GB Raspberry Pi 5.**
 
-[![INTELLECT-4 identifies the Wow! signal on a Raspberry Pi 5, with six selected experts shown for each of layers 39–42](assets/intellect4/pi5/wow-live.png)](assets/intellect4/pi5/wow-live.png)
+Read the circled column from top to bottom: `6`, `E`, `Q`, `U`, `J`, `5`. We typed those six characters and Jerry Ehman’s handwritten note into the Pi: `6EQUJ5 Wow!`. As the model read the text, we [recorded which experts it selected](#from-the-printout-to-the-experts). One detail stands out: the model read `EQU` as a single token.
 
-*Raspberry Pi 5 · 21 December 2026, 15:46:23 UTC.* Our entire prompt was `6EQUJ5 Wow!`. The model named the telescope, date and observer in its [first search request](08-intellect4-pi5/pi/results/2026-12-20-wow/exchange.jsonl#L3), before any results came back. This screenshot shows the [third run](#the-answer-came-on-the-third-run). At **16:37 UTC**, the Pi finished writing its [complete answer](08-intellect4-pi5/pi/results/2026-12-21-wow/visible.txt).
+The model named the telescope, date and observer in its [first search request](08-intellect4-pi5/pi/results/2026-12-20-wow/exchange.jsonl#L3), before any results came back. The [Pi terminal capture](#the-answer-came-on-the-third-run) shows the answer streaming on the third run. At **16:37 UTC on 21 December 2026**, the Pi finished writing its [complete answer](08-intellect4-pi5/pi/results/2026-12-21-wow/visible.txt).
 
 [Substrate](08-intellect4-pi5/) runs [Prime Intellect’s INTELLECT-4](https://huggingface.co/PrimeIntellect/INTELLECT-4) in handwritten ARM64 assembly. We used GPUs to prepare the weights. The Pi ran inference locally, without a GPU or a cloud inference API. It executed multiplication locally and used a separate relay for web searches.
 
@@ -59,6 +67,10 @@ At **02:13:53 UTC**, the model searched again, this time for the frequency, hydr
 
 ### The answer came on the third run
 
+[![Raspberry Pi 5 terminal showing INTELLECT-4’s opening answer to 6EQUJ5 Wow! and the experts selected in layers 39–42](assets/intellect4/pi5/wow-live.png)](assets/intellect4/pi5/wow-live.png)
+
+*Raspberry Pi 5 · 21 December 2026, 15:46:23 UTC.* The Pi was still writing at position 4,262. [Full-size capture](assets/intellect4/pi5/wow-live.png) · [All 43 routing rows](08-intellect4-pi5/pi/results/2026-12-21-wow/position-4262.csv)
+
 For [both follow-ups](08-intellect4-pi5/pi/results/2026-12-21-wow/overnight.json), we started a fresh engine and replayed the same 1,916 input tokens. They included the first two search replies and a reply we obtained separately for the third request. Neither run restored the earlier attention state.
 
 | 21 December 2026 (UTC) | What happened on the Pi |
@@ -86,18 +98,28 @@ Later in the same stream, the model described what the six characters measured:
 
 **Reading the trace.** The last row in the screenshot shows layer 42 selecting experts `140`, `227`, `153`, `63`, `194` and `144`. Open the [43 rows from the 4,262nd processed position](08-intellect4-pi5/pi/results/2026-12-21-wow/position-4262.csv) to check all 258 selections. The first column is the layer and the last six are expert IDs. The trace tells us which weights the engine selected at that step. It cannot tell us which expert, if any, supplied the name “Jerry Ehman.”
 
-<details>
-<summary>Which experts did the six user tokens reach?</summary>
+### From the printout to the experts
 
-In the original run, the rendered input occupied 586 positions. The tool definitions and instructions came first. The user’s text occupied positions 577–582, followed by three closing tokens. We isolated those six positions in the trace.
+On the [Big Ear printout](assets/intellect4/pi5/Wow_signal.jpg), each character records a separate 12-second interval. On the Pi, the tokenizer grouped the six characters into **four tokens**: `6` · `EQU` · `J` · `5`. The space and `Wow` formed the next token, and `!` was the last. We can follow `J` on its own, but we cannot separate the routing for `E`, `Q` and `U` in this run.
+
+In the [first run](08-intellect4-pi5/pi/results/2026-12-20-wow/search.json#L20-L63), the instructions and tool definitions came first. Our text occupied positions 577–582 of the 586-token input, followed by three closing tokens. The Pi logged six expert IDs per layer at each position. The table shows one layer in detail. The last column counts layer–expert pairs appearing for the first time in the run across all 43 layers.
+
+| Input position | Token | Expert IDs at layer 17, in trace order | New layer–expert pairs |
+|---:|:---|:---|---:|
+| 577 | `6` | `248, 231, 198, 69, 110, 108` | 5 |
+| 578 | `EQU` | `33, 248, 144, 145, 63, 195` | 13 |
+| 579 | `J` | `63, 249, 33, 145, 152, 182` | 16 |
+| 580 | `5` | `63, 248, 33, 78, 253, 145` | 11 |
+| 581 | `␠Wow` | `248, 82, 145, 108, 33, 61` | 14 |
+| 582 | `!` | `253, 214, 145, 63, 77, 82` | 19 |
+
+`␠` marks the space. Follow expert `33` down the table: layer 17 skipped it for `6`, selected it for `EQU`, `J`, `5` and `␠Wow`, then skipped it for `!`. We can see when the model used those weights. We can’t tell from this trace whether they helped it recognize the signal.
 
 [![Each column shows six selections per layer for one user token. In order, 5, 13, 16, 11, 14 and 19 experts appeared for the first time in this session.](08-intellect4-pi5/pi/results/2026-12-20-wow/six-tokens.png)](08-intellect4-pi5/pi/results/2026-12-20-wow/six-tokens.png)
 
 Those six tokens produced **1,548 selections across 974 distinct layer–expert pairs**. In gold are the 78 pairs that first appeared while the Pi processed the user’s text. Nineteen first appeared on the exclamation mark. By then the model had already read the whole phrase. To isolate the effect of punctuation, we would need another run with only the punctuation changed.
 
 [Six-token trace](08-intellect4-pi5/pi/results/2026-12-20-wow/user-routes.csv) · [Expert IDs seen before the user text](08-intellect4-pi5/pi/results/2026-12-20-wow/prior-pairs.json) · [Rebuild the figure](08-intellect4-pi5/pi/results/2026-12-20-wow/plot.py)
-
-</details>
 
 ## How it fits
 
@@ -198,6 +220,17 @@ Batch 64 reduced prefill time by **26.6%** and physical NVMe reads by **58.2%** 
 | [Recorded run](08-intellect4-pi5/pi/results/2026-12-20-multiply/) · [Figure script](08-intellect4-pi5/pi/results/2026-12-20-multiply/plot.py) | Inspect the exchange and rebuild the first-call chart |
 | [Run timeline](INTELLECT4-NOTES.md#latest-results--20-december-2026) · [Technical guide](INTELLECT4-NOTES.md#technical-guide) | Conversion, verification, transfer and earlier four-layer tests |
 | [Figure notebook](INTELLECT4-NOTES.md#intellect-4-figure-notebook) · [PDF](assets/intellect4/Substrate-INTELLECT-4-inference.pdf) | Illustrated walkthrough of model architecture and inference |
+
+## Star history
+
+<p align="center">
+  <a href="https://www.star-history.com/#HarleyCoops/Substrate&amp;Date">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=HarleyCoops/Substrate&amp;type=date&amp;legend=top-left&amp;theme=dark">
+      <img src="https://api.star-history.com/svg?repos=HarleyCoops/Substrate&amp;type=date&amp;legend=top-left" width="800" alt="GitHub stars for HarleyCoops/Substrate over time">
+    </picture>
+  </a>
+</p>
 
 ## Credits
 
