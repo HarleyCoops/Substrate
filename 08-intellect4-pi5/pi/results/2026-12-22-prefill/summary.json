@@ -1,0 +1,543 @@
+{
+  "completed_utc": "2026-12-22T00:45:28Z",
+  "board": "wa-pi5-christian-01",
+  "engine_sha256": "9746a37fce49334e8b7fb275aa4de0e0ca52d88d6b29762155f624f66c0bd774",
+  "store_path": "/home/christian/substrate-pi5-v2/models/INTELLECT-4-43L-r2/intellect-4-i4-iq1s-q8.store",
+  "n_prompt_tokens": 103,
+  "reference_hashes_43l": {
+    "logits_f32_sha256": "28457967f69b5bc139ae8e7cf09f6e6869ededf7244db16d1fca346dc1ab1f70",
+    "routes_csv_sha256": "2482d6049849cf09f1c578214f46c2a0b2c4990f61c10e927bed8f045d9893a7",
+    "kv_bin_sha256": "91e78665e569f3620d87565ea40e4342522bb2053cec07ca4a3954604dd153d8",
+    "kv_bytes": 44560448
+  },
+  "trials": [
+    {
+      "utc": "2026-12-21T23:37:11Z",
+      "tag": "fwd_b01_2g_pread",
+      "store": "intellect-4-i4-iq1s-q8.store",
+      "n_prompt_tokens": 103,
+      "prefill_batch": 1,
+      "cache_mib": 2048,
+      "io_mode_requested": "pread",
+      "io_mode_active": 3,
+      "cache_slots": 394,
+      "generated_token_ids": [
+        671
+      ],
+      "prompt_seconds": 501.371,
+      "wall_seconds": 501.6767,
+      "prompt_s_per_tok": 4.8677,
+      "cache_hits": 11083,
+      "cache_misses": 15491,
+      "slab_hit_rate": 0.417062,
+      "cache_evictions": 16818,
+      "cache_prefetches": 1721,
+      "logical_expert_bytes": 93624467456,
+      "logical_expert_gib": 87.1946,
+      "physical_nvme_bytes": 101347270656,
+      "physical_nvme_gib": 94.387,
+      "temp_c_before": 55.1,
+      "temp_c_after": 54.55,
+      "mem_before": {
+        "MemAvailable_kB": 13555968,
+        "Cached_kB": 10798768,
+        "SwapTotal_kB": 2097136,
+        "SwapFree_kB": 578480
+      },
+      "mem_after": {
+        "MemAvailable_kB": 13595008,
+        "Cached_kB": 11475664,
+        "SwapTotal_kB": 2097136,
+        "SwapFree_kB": 575664
+      },
+      "hashes": {
+        "logits_f32_sha256": "28457967f69b5bc139ae8e7cf09f6e6869ededf7244db16d1fca346dc1ab1f70",
+        "routes_csv_sha256": "2482d6049849cf09f1c578214f46c2a0b2c4990f61c10e927bed8f045d9893a7",
+        "kv_bin_sha256": "91e78665e569f3620d87565ea40e4342522bb2053cec07ca4a3954604dd153d8",
+        "kv_bytes": 44560448
+      },
+      "parity_exact": true,
+      "mismatches": []
+    },
+    {
+      "utc": "2026-12-21T23:44:30Z",
+      "tag": "fwd_b16_2g_pread",
+      "store": "intellect-4-i4-iq1s-q8.store",
+      "n_prompt_tokens": 103,
+      "prefill_batch": 16,
+      "cache_mib": 2048,
+      "io_mode_requested": "pread",
+      "io_mode_active": 3,
+      "cache_slots": 394,
+      "generated_token_ids": [
+        671
+      ],
+      "prompt_seconds": 438.6695,
+      "wall_seconds": 438.9857,
+      "prompt_s_per_tok": 4.2589,
+      "cache_hits": 14593,
+      "cache_misses": 11981,
+      "slab_hit_rate": 0.549146,
+      "cache_evictions": 11587,
+      "cache_prefetches": 0,
+      "logical_expert_bytes": 65170505728,
+      "logical_expert_gib": 60.6948,
+      "physical_nvme_bytes": 73439404032,
+      "physical_nvme_gib": 68.3958,
+      "temp_c_before": 55.65,
+      "temp_c_after": 55.65,
+      "mem_before": {
+        "MemAvailable_kB": 13565920,
+        "Cached_kB": 11434496,
+        "SwapTotal_kB": 2097136,
+        "SwapFree_kB": 575664
+      },
+      "mem_after": {
+        "MemAvailable_kB": 13599440,
+        "Cached_kB": 11495632,
+        "SwapTotal_kB": 2097136,
+        "SwapFree_kB": 567200
+      },
+      "hashes": {
+        "logits_f32_sha256": "28457967f69b5bc139ae8e7cf09f6e6869ededf7244db16d1fca346dc1ab1f70",
+        "routes_csv_sha256": "2482d6049849cf09f1c578214f46c2a0b2c4990f61c10e927bed8f045d9893a7",
+        "kv_bin_sha256": "91e78665e569f3620d87565ea40e4342522bb2053cec07ca4a3954604dd153d8",
+        "kv_bytes": 44560448
+      },
+      "parity_exact": true,
+      "mismatches": []
+    },
+    {
+      "utc": "2026-12-21T23:51:11Z",
+      "tag": "fwd_b32_2g_pread",
+      "store": "intellect-4-i4-iq1s-q8.store",
+      "n_prompt_tokens": 103,
+      "prefill_batch": 32,
+      "cache_mib": 2048,
+      "io_mode_requested": "pread",
+      "io_mode_active": 3,
+      "cache_slots": 394,
+      "generated_token_ids": [
+        671
+      ],
+      "prompt_seconds": 400.4148,
+      "wall_seconds": 400.7268,
+      "prompt_s_per_tok": 3.8875,
+      "cache_hits": 17337,
+      "cache_misses": 9237,
+      "slab_hit_rate": 0.652405,
+      "cache_evictions": 8843,
+      "cache_prefetches": 0,
+      "logical_expert_bytes": 50244550656,
+      "logical_expert_gib": 46.7939,
+      "physical_nvme_bytes": 55867002880,
+      "physical_nvme_gib": 52.0302,
+      "temp_c_before": 56.75,
+      "temp_c_after": 58.4,
+      "mem_before": {
+        "MemAvailable_kB": 13583200,
+        "Cached_kB": 11452976,
+        "SwapTotal_kB": 2097136,
+        "SwapFree_kB": 567200
+      },
+      "mem_after": {
+        "MemAvailable_kB": 13467136,
+        "Cached_kB": 11543232,
+        "SwapTotal_kB": 2097136,
+        "SwapFree_kB": 567296
+      },
+      "hashes": {
+        "logits_f32_sha256": "28457967f69b5bc139ae8e7cf09f6e6869ededf7244db16d1fca346dc1ab1f70",
+        "routes_csv_sha256": "2482d6049849cf09f1c578214f46c2a0b2c4990f61c10e927bed8f045d9893a7",
+        "kv_bin_sha256": "91e78665e569f3620d87565ea40e4342522bb2053cec07ca4a3954604dd153d8",
+        "kv_bytes": 44560448
+      },
+      "parity_exact": true,
+      "mismatches": []
+    },
+    {
+      "utc": "2026-12-21T23:57:25Z",
+      "tag": "fwd_b64_2g_pread",
+      "store": "intellect-4-i4-iq1s-q8.store",
+      "n_prompt_tokens": 103,
+      "prefill_batch": 64,
+      "cache_mib": 2048,
+      "io_mode_requested": "pread",
+      "io_mode_active": 3,
+      "cache_slots": 394,
+      "generated_token_ids": [
+        671
+      ],
+      "prompt_seconds": 373.6767,
+      "wall_seconds": 373.9876,
+      "prompt_s_per_tok": 3.6279,
+      "cache_hits": 19371,
+      "cache_misses": 7203,
+      "slab_hit_rate": 0.728946,
+      "cache_evictions": 6809,
+      "cache_prefetches": 0,
+      "logical_expert_bytes": 39180632064,
+      "logical_expert_gib": 36.4898,
+      "physical_nvme_bytes": 42936942592,
+      "physical_nvme_gib": 39.9881,
+      "temp_c_before": 56.75,
+      "temp_c_after": 55.65,
+      "mem_before": {
+        "MemAvailable_kB": 13452816,
+        "Cached_kB": 11501568,
+        "SwapTotal_kB": 2097136,
+        "SwapFree_kB": 567296
+      },
+      "mem_after": {
+        "MemAvailable_kB": 13601520,
+        "Cached_kB": 11582928,
+        "SwapTotal_kB": 2097136,
+        "SwapFree_kB": 567488
+      },
+      "hashes": {
+        "logits_f32_sha256": "28457967f69b5bc139ae8e7cf09f6e6869ededf7244db16d1fca346dc1ab1f70",
+        "routes_csv_sha256": "2482d6049849cf09f1c578214f46c2a0b2c4990f61c10e927bed8f045d9893a7",
+        "kv_bin_sha256": "91e78665e569f3620d87565ea40e4342522bb2053cec07ca4a3954604dd153d8",
+        "kv_bytes": 44560448
+      },
+      "parity_exact": true,
+      "mismatches": []
+    },
+    {
+      "utc": "2026-12-22T00:03:39Z",
+      "tag": "rev_b64_2g_pread",
+      "store": "intellect-4-i4-iq1s-q8.store",
+      "n_prompt_tokens": 103,
+      "prefill_batch": 64,
+      "cache_mib": 2048,
+      "io_mode_requested": "pread",
+      "io_mode_active": 3,
+      "cache_slots": 394,
+      "generated_token_ids": [
+        671
+      ],
+      "prompt_seconds": 373.8941,
+      "wall_seconds": 374.2021,
+      "prompt_s_per_tok": 3.63,
+      "cache_hits": 19371,
+      "cache_misses": 7203,
+      "slab_hit_rate": 0.728946,
+      "cache_evictions": 6809,
+      "cache_prefetches": 0,
+      "logical_expert_bytes": 39180632064,
+      "logical_expert_gib": 36.4898,
+      "physical_nvme_bytes": 42935390208,
+      "physical_nvme_gib": 39.9867,
+      "temp_c_before": 55.65,
+      "temp_c_after": 56.75,
+      "mem_before": {
+        "MemAvailable_kB": 13611248,
+        "Cached_kB": 11541760,
+        "SwapTotal_kB": 2097136,
+        "SwapFree_kB": 567488
+      },
+      "mem_after": {
+        "MemAvailable_kB": 13641296,
+        "Cached_kB": 11446288,
+        "SwapTotal_kB": 2097136,
+        "SwapFree_kB": 567664
+      },
+      "hashes": {
+        "logits_f32_sha256": "28457967f69b5bc139ae8e7cf09f6e6869ededf7244db16d1fca346dc1ab1f70",
+        "routes_csv_sha256": "2482d6049849cf09f1c578214f46c2a0b2c4990f61c10e927bed8f045d9893a7",
+        "kv_bin_sha256": "91e78665e569f3620d87565ea40e4342522bb2053cec07ca4a3954604dd153d8",
+        "kv_bytes": 44560448
+      },
+      "parity_exact": true,
+      "mismatches": []
+    },
+    {
+      "utc": "2026-12-22T00:10:21Z",
+      "tag": "rev_b32_2g_pread",
+      "store": "intellect-4-i4-iq1s-q8.store",
+      "n_prompt_tokens": 103,
+      "prefill_batch": 32,
+      "cache_mib": 2048,
+      "io_mode_requested": "pread",
+      "io_mode_active": 3,
+      "cache_slots": 394,
+      "generated_token_ids": [
+        671
+      ],
+      "prompt_seconds": 401.5682,
+      "wall_seconds": 401.8817,
+      "prompt_s_per_tok": 3.8987,
+      "cache_hits": 17337,
+      "cache_misses": 9237,
+      "slab_hit_rate": 0.652405,
+      "cache_evictions": 8843,
+      "cache_prefetches": 0,
+      "logical_expert_bytes": 50244550656,
+      "logical_expert_gib": 46.7939,
+      "physical_nvme_bytes": 55885570048,
+      "physical_nvme_gib": 52.0475,
+      "temp_c_before": 55.65,
+      "temp_c_after": 56.2,
+      "mem_before": {
+        "MemAvailable_kB": 13625072,
+        "Cached_kB": 11404384,
+        "SwapTotal_kB": 2097136,
+        "SwapFree_kB": 567664
+      },
+      "mem_after": {
+        "MemAvailable_kB": 13648592,
+        "Cached_kB": 11616368,
+        "SwapTotal_kB": 2097136,
+        "SwapFree_kB": 567696
+      },
+      "hashes": {
+        "logits_f32_sha256": "28457967f69b5bc139ae8e7cf09f6e6869ededf7244db16d1fca346dc1ab1f70",
+        "routes_csv_sha256": "2482d6049849cf09f1c578214f46c2a0b2c4990f61c10e927bed8f045d9893a7",
+        "kv_bin_sha256": "91e78665e569f3620d87565ea40e4342522bb2053cec07ca4a3954604dd153d8",
+        "kv_bytes": 44560448
+      },
+      "parity_exact": true,
+      "mismatches": []
+    },
+    {
+      "utc": "2026-12-22T00:17:39Z",
+      "tag": "rev_b16_2g_pread",
+      "store": "intellect-4-i4-iq1s-q8.store",
+      "n_prompt_tokens": 103,
+      "prefill_batch": 16,
+      "cache_mib": 2048,
+      "io_mode_requested": "pread",
+      "io_mode_active": 3,
+      "cache_slots": 394,
+      "generated_token_ids": [
+        671
+      ],
+      "prompt_seconds": 437.756,
+      "wall_seconds": 438.0686,
+      "prompt_s_per_tok": 4.2501,
+      "cache_hits": 14593,
+      "cache_misses": 11981,
+      "slab_hit_rate": 0.549146,
+      "cache_evictions": 11587,
+      "cache_prefetches": 0,
+      "logical_expert_bytes": 65170505728,
+      "logical_expert_gib": 60.6948,
+      "physical_nvme_bytes": 73243422720,
+      "physical_nvme_gib": 68.2133,
+      "temp_c_before": 55.65,
+      "temp_c_after": 57.3,
+      "mem_before": {
+        "MemAvailable_kB": 13661392,
+        "Cached_kB": 11574208,
+        "SwapTotal_kB": 2097136,
+        "SwapFree_kB": 567696
+      },
+      "mem_after": {
+        "MemAvailable_kB": 13649120,
+        "Cached_kB": 11586240,
+        "SwapTotal_kB": 2097136,
+        "SwapFree_kB": 567744
+      },
+      "hashes": {
+        "logits_f32_sha256": "28457967f69b5bc139ae8e7cf09f6e6869ededf7244db16d1fca346dc1ab1f70",
+        "routes_csv_sha256": "2482d6049849cf09f1c578214f46c2a0b2c4990f61c10e927bed8f045d9893a7",
+        "kv_bin_sha256": "91e78665e569f3620d87565ea40e4342522bb2053cec07ca4a3954604dd153d8",
+        "kv_bytes": 44560448
+      },
+      "parity_exact": true,
+      "mismatches": []
+    },
+    {
+      "utc": "2026-12-22T00:26:16Z",
+      "tag": "rev_b01_2g_pread",
+      "store": "intellect-4-i4-iq1s-q8.store",
+      "n_prompt_tokens": 103,
+      "prefill_batch": 1,
+      "cache_mib": 2048,
+      "io_mode_requested": "pread",
+      "io_mode_active": 3,
+      "cache_slots": 394,
+      "generated_token_ids": [
+        671
+      ],
+      "prompt_seconds": 516.4548,
+      "wall_seconds": 516.7805,
+      "prompt_s_per_tok": 5.0141,
+      "cache_hits": 11083,
+      "cache_misses": 15491,
+      "slab_hit_rate": 0.417062,
+      "cache_evictions": 16818,
+      "cache_prefetches": 1721,
+      "logical_expert_bytes": 93624467456,
+      "logical_expert_gib": 87.1946,
+      "physical_nvme_bytes": 103983853568,
+      "physical_nvme_gib": 96.8425,
+      "temp_c_before": 57.3,
+      "temp_c_after": 56.75,
+      "mem_before": {
+        "MemAvailable_kB": 13645664,
+        "Cached_kB": 11544080,
+        "SwapTotal_kB": 2097136,
+        "SwapFree_kB": 567744
+      },
+      "mem_after": {
+        "MemAvailable_kB": 13620288,
+        "Cached_kB": 11156880,
+        "SwapTotal_kB": 2097136,
+        "SwapFree_kB": 569520
+      },
+      "hashes": {
+        "logits_f32_sha256": "28457967f69b5bc139ae8e7cf09f6e6869ededf7244db16d1fca346dc1ab1f70",
+        "routes_csv_sha256": "2482d6049849cf09f1c578214f46c2a0b2c4990f61c10e927bed8f045d9893a7",
+        "kv_bin_sha256": "91e78665e569f3620d87565ea40e4342522bb2053cec07ca4a3954604dd153d8",
+        "kv_bytes": 44560448
+      },
+      "parity_exact": true,
+      "mismatches": []
+    },
+    {
+      "utc": "2026-12-22T00:32:43Z",
+      "tag": "opt_b64_2g_uring",
+      "store": "intellect-4-i4-iq1s-q8.store",
+      "n_prompt_tokens": 103,
+      "prefill_batch": 64,
+      "cache_mib": 2048,
+      "io_mode_requested": "uring",
+      "io_mode_active": 1,
+      "cache_slots": 394,
+      "generated_token_ids": [
+        671
+      ],
+      "prompt_seconds": 386.3256,
+      "wall_seconds": 386.6329,
+      "prompt_s_per_tok": 3.7507,
+      "cache_hits": 19371,
+      "cache_misses": 7203,
+      "slab_hit_rate": 0.728946,
+      "cache_evictions": 6809,
+      "cache_prefetches": 0,
+      "logical_expert_bytes": 39180632064,
+      "logical_expert_gib": 36.4898,
+      "physical_nvme_bytes": 39207063552,
+      "physical_nvme_gib": 36.5144,
+      "temp_c_before": 57.3,
+      "temp_c_after": 57.3,
+      "mem_before": {
+        "MemAvailable_kB": 13608352,
+        "Cached_kB": 11115216,
+        "SwapTotal_kB": 2097136,
+        "SwapFree_kB": 569520
+      },
+      "mem_after": {
+        "MemAvailable_kB": 13612928,
+        "Cached_kB": 11191712,
+        "SwapTotal_kB": 2097136,
+        "SwapFree_kB": 570176
+      },
+      "hashes": {
+        "logits_f32_sha256": "28457967f69b5bc139ae8e7cf09f6e6869ededf7244db16d1fca346dc1ab1f70",
+        "routes_csv_sha256": "2482d6049849cf09f1c578214f46c2a0b2c4990f61c10e927bed8f045d9893a7",
+        "kv_bin_sha256": "91e78665e569f3620d87565ea40e4342522bb2053cec07ca4a3954604dd153d8",
+        "kv_bytes": 44560448
+      },
+      "parity_exact": true,
+      "mismatches": []
+    },
+    {
+      "utc": "2026-12-22T00:39:09Z",
+      "tag": "opt_b64_4g_pread",
+      "store": "intellect-4-i4-iq1s-q8.store",
+      "n_prompt_tokens": 103,
+      "prefill_batch": 64,
+      "cache_mib": 4096,
+      "io_mode_requested": "pread",
+      "io_mode_active": 3,
+      "cache_slots": 789,
+      "generated_token_ids": [
+        671
+      ],
+      "prompt_seconds": 385.8253,
+      "wall_seconds": 386.2149,
+      "prompt_s_per_tok": 3.7459,
+      "cache_hits": 19371,
+      "cache_misses": 7203,
+      "slab_hit_rate": 0.728946,
+      "cache_evictions": 6414,
+      "cache_prefetches": 0,
+      "logical_expert_bytes": 39180632064,
+      "logical_expert_gib": 36.4898,
+      "physical_nvme_bytes": 45955502080,
+      "physical_nvme_gib": 42.7994,
+      "temp_c_before": 58.4,
+      "temp_c_after": 56.2,
+      "mem_before": {
+        "MemAvailable_kB": 13620832,
+        "Cached_kB": 11150544,
+        "SwapTotal_kB": 2097136,
+        "SwapFree_kB": 570176
+      },
+      "mem_after": {
+        "MemAvailable_kB": 13871488,
+        "Cached_kB": 9782016,
+        "SwapTotal_kB": 2097136,
+        "SwapFree_kB": 208944
+      },
+      "hashes": {
+        "logits_f32_sha256": "28457967f69b5bc139ae8e7cf09f6e6869ededf7244db16d1fca346dc1ab1f70",
+        "routes_csv_sha256": "2482d6049849cf09f1c578214f46c2a0b2c4990f61c10e927bed8f045d9893a7",
+        "kv_bin_sha256": "91e78665e569f3620d87565ea40e4342522bb2053cec07ca4a3954604dd153d8",
+        "kv_bytes": 44560448
+      },
+      "parity_exact": true,
+      "mismatches": []
+    },
+    {
+      "utc": "2026-12-22T00:45:28Z",
+      "tag": "opt_b64_4g_uring",
+      "store": "intellect-4-i4-iq1s-q8.store",
+      "n_prompt_tokens": 103,
+      "prefill_batch": 64,
+      "cache_mib": 4096,
+      "io_mode_requested": "uring",
+      "io_mode_active": 1,
+      "cache_slots": 789,
+      "generated_token_ids": [
+        671
+      ],
+      "prompt_seconds": 378.9733,
+      "wall_seconds": 379.3498,
+      "prompt_s_per_tok": 3.6794,
+      "cache_hits": 19371,
+      "cache_misses": 7203,
+      "slab_hit_rate": 0.728946,
+      "cache_evictions": 6414,
+      "cache_prefetches": 0,
+      "logical_expert_bytes": 39180632064,
+      "logical_expert_gib": 36.4898,
+      "physical_nvme_bytes": 39342059520,
+      "physical_nvme_gib": 36.6401,
+      "temp_c_before": 56.2,
+      "temp_c_after": 56.75,
+      "mem_before": {
+        "MemAvailable_kB": 13860416,
+        "Cached_kB": 9740352,
+        "SwapTotal_kB": 2097136,
+        "SwapFree_kB": 211408
+      },
+      "mem_after": {
+        "MemAvailable_kB": 13958480,
+        "Cached_kB": 9809760,
+        "SwapTotal_kB": 2097136,
+        "SwapFree_kB": 228928
+      },
+      "hashes": {
+        "logits_f32_sha256": "28457967f69b5bc139ae8e7cf09f6e6869ededf7244db16d1fca346dc1ab1f70",
+        "routes_csv_sha256": "2482d6049849cf09f1c578214f46c2a0b2c4990f61c10e927bed8f045d9893a7",
+        "kv_bin_sha256": "91e78665e569f3620d87565ea40e4342522bb2053cec07ca4a3954604dd153d8",
+        "kv_bytes": 44560448
+      },
+      "parity_exact": true,
+      "mismatches": []
+    }
+  ]
+}

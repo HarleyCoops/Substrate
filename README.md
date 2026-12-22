@@ -174,6 +174,21 @@ Our goal is for people and companies to keep their own task histories, private s
 
 [**When the same expert returns, what changes?**](08-intellect4-pi5/agent/EXPERT-CONTRIBUTION.md) Layer 24 selected expert 123 at 93 of 258 positions in the multiplication session and 1,661 of 4,784 in the Wow! run. Almost the same frequency. Did it do similar work? We propose recording the vectors it produces, then replaying one decision with its contribution removed to measure how the prediction changes.
 
+## Dec 22 · Layer-major prefill
+
+The first full 43-layer comparison used the same 103-token multiplication prompt, quantized store and engine build across 11 trials. Batch sizes 1, 16, 32 and 64 ran in both forward and reverse order. Three additional batch-64 runs compared 2 GiB and 4 GiB caches and `pread` with `io_uring`.
+
+| Batch size | Mean prefill | Expert-cache hit rate | Mean physical NVMe reads |
+|---:|---:|---:|---:|
+| 1 | 508.91 s | 41.7% | 95.61 GiB |
+| 16 | 438.21 s | 54.9% | 68.30 GiB |
+| 32 | 400.99 s | 65.2% | 52.04 GiB |
+| 64 | 373.79 s | 72.9% | 39.99 GiB |
+
+Batch 64 reduced prefill time by **26.6%** and physical NVMe reads by **58.2%** against batch 1 on this prompt. All 11 full-model trials produced the same next-token ID and byte-identical dumped logits, expert routes and KV snapshots. This is a single fixed prompt, so the timing and cache gains need confirmation on longer prompts and varied tasks. Increasing the cache from 2 GiB to 4 GiB did not improve this case.
+
+[All trial records](08-intellect4-pi5/pi/results/2026-12-22-prefill/trials.jsonl) · [Summary and reference hashes](08-intellect4-pi5/pi/results/2026-12-22-prefill/summary.json) · [Batching runbook](08-intellect4-pi5/pi/RUNBOOK.md#compare-prompt-batching-on-the-cpu)
+
 ## Inside the repository
 
 | Start here | What you’ll find |
