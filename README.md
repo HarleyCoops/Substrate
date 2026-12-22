@@ -172,6 +172,8 @@ Our goal is for people and companies to keep their own task histories, private s
 
 **Future work.** [Can overnight GPU traces make the next Pi tool call faster?](08-intellect4-pi5/agent/GPU-TRACE-EXPERIMENT.md) We propose running the same quantized model on one GPU, learning which experts tend to be needed next, then testing the loading policy on unfamiliar Pi tasks. The model weights stay fixed. A higher cache hit rate only helps if the same correct answer arrives sooner.
 
+[**When the same expert returns, what changes?**](08-intellect4-pi5/agent/EXPERT-CONTRIBUTION.md) Layer 24 selected expert 123 at 93 of 258 positions in the multiplication session and 1,661 of 4,784 in the Wow! run. Almost the same frequency. Did it do similar work? We propose recording the vectors it produces, then replaying one decision with its contribution removed to measure how the prediction changes.
+
 ## Inside the repository
 
 | Start here | What you’ll find |
