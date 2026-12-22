@@ -25,6 +25,14 @@ The model named the telescope, date and observer in its [first search request](0
 
 [Substrate](08-intellect4-pi5/) runs [Prime Intellect’s INTELLECT-4](https://huggingface.co/PrimeIntellect/INTELLECT-4) in handwritten ARM64 assembly. We used GPUs to prepare the weights. The Pi ran inference locally, without a GPU or a cloud inference API. It executed multiplication locally and used a separate relay for web searches.
 
+<p align="center">
+  <a href="https://github.com/HarleyCoops/Substrate/releases/download/shape-of-intelligence-2026-12-22/shape-of-intelligence-intellect4-1080p30.mp4">
+    <img src="assets/intellect4/pi5/shape-of-intelligence.webp" width="100%" alt="Full 6-act 3D Manim film (2 min 46.3 s) mapping all 11,008 INTELLECT-4 experts, the 14 Cree, Dakota and Manim calibration unlocks, the Pi 5 Sinkhorn routes, and the exact Layer-42 loss and logit-margin slopes at the 391 multiplication token and the 6EQUJ5 Wow! U versus 6 decision ridge.">
+  </a>
+</p>
+
+*The Shape of Intelligence (`2 min 46.3 s` `measured`, all 6 acts playing inline; click for full `1080p30` MP4). Built from the real packed `INTELLECT-4` tensors (`67.91 GB` `measured`), Acts 1–4 map all `11,008` routed experts, the final `14` calibration unlocks (1865 Cree, 1890 Dakota, Manim), the `3.58%` (`measured`) Pi 5 RAM cache, and `1.56`-bit `IQ1_S` singular spikes. Acts 5–6 (`1:52`–`2:46`) differentiate all `176,160,768` (`measured`) active Layer-42 FFN parameters across `1,681` (`measured`) GPU perturbations at the exact tokens where the model decided `17 × 23 → 391` (position `177`, Pearson `r = 0.99995` `measured` vs `llama.cpp`) and `6EQUJ5 Wow!` peak `U` versus `6` (`r = 0.99996` `measured`, where `L42:Expert 178` carries `76.2%` `measured` of `||grad||²` across the `Δ = 0` fault line). [Watch 1080p30 master MP4 (28.39 MB)](https://github.com/HarleyCoops/Substrate/releases/download/shape-of-intelligence-2026-12-22/shape-of-intelligence-intellect4-1080p30.mp4) · [720p30 MP4 (12.77 MB)](https://github.com/HarleyCoops/Substrate/releases/download/shape-of-intelligence-2026-12-22/shape-of-intelligence-intellect4-720p30.mp4) · [Scene & H200 extraction code](https://github.com/HarleyCoops/Math-To-Manim/pull/131)*
+
 [Elevator pitch](#elevator-pitch) · [How it fits](#how-it-fits) · [Calibration](#from-a-cree-dictionary-to-11008-experts) · [Runbook](08-intellect4-pi5/agent/RUNBOOK.md) · [Full research notes](INTELLECT4-NOTES.md)
 
 ## Elevator pitch
