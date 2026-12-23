@@ -1,0 +1,12 @@
+{
+  "question": "Does INTELLECT-4 continue both readings of the opening of Li Bai's 静夜思 with the same next line, and does it select the same experts when it processes the comma?",
+  "cases_in_order": [{"label":"textbook","text":"床前明月光，","ids":[0,5649,974,45387,1837,303]}, {"label":"earlier","text":"床前看月光，","ids":[0,5649,974,938,48285,303]}],
+  "primary_check": "Generated text starts exactly with 疑是地上霜。 including the full stop. No normalization. Record either outcome.",
+  "secondary_check": "If it continues, report the actual third line; the textbook reads 举头望明月 and one older reading is 举头望山月. Neither is supplied as input.",
+  "metric": "At the shared comma (zero-based position 5), intersect top-six IDs within the same layer and sum, separated into token lookup layers 0–2 and learned layers 3–42. Check ordered equality of all BOS, 床 and 前 routes. Keep generated tokens separate from forwarded positions.",
+  "format": "Raw greedy continuation. Explicit BOS 0 then literal opening with U+FF0C. No system or chat wrapper, tool use, web retrieval, KV reload, or adaptive cache steering. Independent engine processes; OS page cache not flushed.",
+  "engine_args": ["-n","16","--kv-f32","--cache-mib","512","--max-seq","64","--io-mode","pread","--prefill-batch","64"],
+  "engine_sha256": "9746a37fce49334e8b7fb275aa4de0e0ca52d88d6b29762155f624f66c0bd774",
+  "tokenizer_json_sha256": "d530214eb867f380ca0f76c1f2064439b4b1bd6e5056cbff1100fb4088b695ac",
+  "store_bytes": 67912630272
+}

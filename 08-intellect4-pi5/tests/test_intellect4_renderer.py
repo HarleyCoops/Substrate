@@ -119,6 +119,7 @@ class NativeRendererTest(unittest.TestCase):
             self.assertEqual(turns[1].content, "42 漢𝛼")
             self.assertIn("[thought] Check", stdout.getvalue())
             self.assertIn("[assistant] 42 漢𝛼", stdout.getvalue())
+            self.assertNotIn("[prefill round=", stdout.getvalue())
             self.assertNotIn("<｜", stdout.getvalue())
             self.assertEqual(prefill[0], prompt[len(saved):])
             expected = self.ref.bridge_to_next_turn(prompt, first, [history[3]], tools=TOOLS).token_ids

@@ -1,0 +1,15 @@
+{
+  "prompt_token_ids": [0,5649,974,45387,1837,303],
+  "generated_token_ids": [5332,389,18855,18536,320,3956,1564,2660,45387,303,36769,1870,48476,478,2206,59454],
+  "prompt_ns": 72626943495,
+  "generation_ns": 281029162575,
+  "cache_hits": 579,
+  "cache_misses": 4839,
+  "cache_evictions": 4741,
+  "cache_bytes_read": 26321682432,
+  "cache_prefetches": 0,
+  "cache_slots": 98,
+  "io_mode": 3,
+  "prefill_batch": 64,
+  "final_pos": 21
+}

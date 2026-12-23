@@ -27,6 +27,8 @@ The model named the telescope, date and observer in its [first search request](0
 
 **23 December 2026.** The Pi [passed every check on 10 of 12 held-out tasks](#dec-23--twelve-held-out-tasks-on-the-pi). With adaptive loading off, the 2 GiB cache served **43.31% of expert selections** from RAM.
 
+**A poem on the Pi.** We gave the model five Chinese characters and a comma: `床前明月光，`. It finished the poem and added Li Bai’s name. [Change one character and watch the routes at the same comma](#dec-23--two-openings-to-one-poem).
+
 <p align="center">
   <a href="https://github.com/HarleyCoops/Substrate/releases/download/shape-of-intelligence-2026-12-22/shape-of-intelligence-intellect4-1080p30.mp4">
     <img src="assets/intellect4/pi5/shape-of-intelligence.webp" width="100%" alt="Full 6-act 3D Manim film (2 min 46.3 s) mapping all 11,008 INTELLECT-4 experts, the 14 Cree, Dakota and Manim calibration unlocks, the Pi 5 Sinkhorn routes, and the exact Layer-42 loss and logit-margin slopes at the 391 multiplication token and the 6EQUJ5 Wow! U versus 6 decision ridge.">
@@ -284,6 +286,27 @@ Source: `condition_a_results.jsonl` and `condition_a_summary.json` on the Pi. Th
 | Original results JSONL | `6a148d0c79af08ab138f54c21495fe787b72cca62d66a25794931c23944d0473` |
 
 </details>
+
+## Dec 23 · Two openings to one poem
+
+We gave INTELLECT-4 the first line of Li Bai’s 《静夜思》 (*Quiet Night Thoughts*) in two [documented versions](08-intellect4-pi5/pi/results/2026-12-23-jingyesi/#why-this-poem). We supplied no title, author, chat instructions, examples or tools. The Pi chose the highest-scoring next token each time, up to 16 tokens per run.
+
+| What we typed | What the Pi added, in order |
+|---|---|
+| Schoolbook: `床前明月光，` | 疑是地上霜。举头望明月，低头思故乡。<br><br>——李白 |
+| Earlier reading: `床前看月光，` | 疑是地上霜。举头看明月，望月下白霜。 |
+
+Both continued with `疑是地上霜。` (“I thought it was frost on the ground”). The schoolbook run finished with the speaker thinking of home. The other run returned to frost. Its last two lines match neither reference. The earlier text actually reads `举头望山月，低头思故乡。`
+
+**The same comma, different experts.** Replacing `明` with `看` changed how the tokenizer grouped the next three characters: `明月` + `光` became `看` + `月光`. Both prompts then reached the same comma, token `303`, at position 5. The three token-lookup layers matched exactly. Across the 40 learned layers, the two runs shared **138 of 240 selections (57.5%)**. Every learned layer changed at least one expert. Even so, the next **seven generated tokens** matched, through `疑是地上霜。举头`. Only then did the predictions split: `望` versus `看`.
+
+![Shared expert counts across 40 learned layers. At the comma the runs share 138 of 240 selections, including just one of six at layer 37.](08-intellect4-pi5/pi/results/2026-12-23-jingyesi/overlap.png)
+
+The two processes ran from **17:45:08 to 17:54:29 UTC** on 23 December 2026. They took about **9 min 20 s** together because the prompts and continuations were short: 42 positions in total, compared with 4,784 in the successful Wow! replay. All 43 layers ran at every position. We recorded **1,806 routing rows and 10,836 selections**. A selection counts even when the expert was already in RAM. It does not tell us which expert caused a word choice.
+
+[Exact inputs, outputs, timings and source texts](08-intellect4-pi5/pi/results/2026-12-23-jingyesi/) · [Schoolbook trace](08-intellect4-pi5/pi/results/2026-12-23-jingyesi/textbook/routes.csv) · [Earlier-opening trace](08-intellect4-pi5/pi/results/2026-12-23-jingyesi/earlier/routes.csv) · [Replay in a terminal](08-intellect4-pi5/pi/results/2026-12-23-jingyesi/#replay-the-recording)
+
+**Next experiment, not yet run:** Can the Pi spot its own unsupported ending when both versions sit [32 lines apart in a packet of 37 excerpts](08-intellect4-pi5/agent/examples/moonlight/)? The new `--reading-packet` option replaces the general tools with two read-only tools: `find_lines` and `read_lines`. The comparison run gets the same text without tools.
 
 ## Inside the repository
 

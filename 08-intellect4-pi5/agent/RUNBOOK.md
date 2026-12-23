@@ -8,6 +8,12 @@ This is a local Python tool loop on Linux. The engine is a freestanding static E
 
 **Tool permissions.** Run as a dedicated unprivileged account on a disconnected system, with only disposable files and no secrets accessible to that account. The persistent Python worker runs generated code. It requires Linux `libseccomp2`, denies socket creation and subprocesses, and retains normal filesystem permissions. The worker has a `512 MiB` address-space cap and a `10 s` response timeout (both `measured` settings). Use `--no-tools` for untrusted inputs. Hugging Face offline flags only control model asset loading.
 
+### Read one text instead of running code
+
+`--reading-packet FILE` replaces the five default tools with `find_lines(query)` and `read_lines(start, end)`. It does not give the model a path argument, Python, Git, general filesystem access or network search. Supply a regular UTF-8 file inside `--workspace` (relative names resolve from there). The harness reads it once before starting the engine, up to 65,536 bytes and 160 characters per line. Use a trusted, static workspace. Search is literal and returns at most 12 matching line numbers plus the total. Reads return one to four numbered lines, both ends included, starting at line 1.
+
+The CLI uses a source-only system prompt unless overridden. The packet is available to the tools, **not automatically included in the prompt**. To test reading with and without tool access, pass the same numbered text and system prompt to both runs. See the [37-excerpt comparison](examples/moonlight/). `--no-tools` and `--reading-packet` are mutually exclusive. Session summaries record `tool_names` and `packet_sha256` (null without a packet). Run in the foreground without `--quiet` to see prefill sizes, streamed output and phase counters. Keep the terminal private.
+
 ## 1. End-to-End Offline Architecture
 
 ```mermaid

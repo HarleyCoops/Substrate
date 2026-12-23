@@ -322,6 +322,72 @@ class TestGate4PrimeAgent(unittest.TestCase):
             if name == "rollback":
                 self.assertEqual(loaded[0].read_bytes(), original)
 
+    def test_reading_packet_is_a_fixed_bounded_tool_surface(self) -> None:
+        packet = self.tmpdir / "packet.txt"
+        packet.write_text("床前看月光，\n疑是地上霜。\n举头望山月，\n低头思故乡。\n", encoding="utf-8")
+        ws = OfflineToolWorkspace(self.tmpdir, reading_packet=packet)
+        self.addCleanup(ws.close)
+        self.assertEqual([s["name"] for s in ws.tool_schemas], ["find_lines", "read_lines"])
+        packet.write_text("replaced\n", encoding="utf-8")
+
+        def call(name, **args):
+            return ws.execute(ToolCallSpec("test", name, args))
+
+        self.assertEqual(call("find_lines", query="月")["lines"], [1, 3])
+        self.assertEqual(call("find_lines", query=".*")["lines"], [])
+        self.assertEqual(call("read_lines", start=3, end=4)["content"], "3: 举头望山月，\n4: 低头思故乡。")
+        for tool in OFFLINE_TOOL_SCHEMAS:
+            self.assertFalse(call(tool["name"])["ok"])
+        self.assertIsNone(ws._worker)
+        self.assertFalse(call("find_lines", query="")["ok"])
+        self.assertFalse(call("read_lines", start=1, end=2, path="elsewhere")["ok"])
+        for a, b in [(0, 1), (1, 5), (4, 2), (True, 1), (1, "3")]:
+            self.assertFalse(call("read_lines", start=a, end=b)["ok"])
+
+    def test_reading_packet_limits(self) -> None:
+        folder = self.tmpdir / "packet-root"
+        folder.mkdir()
+        packet = folder / "text.txt"
+        for raw in (b"", " \t\u3000\n".encode("utf-8"), b"\xff", b"x" * 161, b"a\n" * 32769):
+            packet.write_bytes(raw)
+            with self.assertRaises(ValueError):
+                OfflineToolWorkspace(folder, reading_packet=packet)
+        link = folder / "outside"
+        link.symlink_to(self.store_path)
+        with self.assertRaises(PermissionError):
+            OfflineToolWorkspace(folder, reading_packet=link)
+        packet.write_text("月\n" * 14, encoding="utf-8")
+        ws = OfflineToolWorkspace(folder, reading_packet=packet)
+        self.addCleanup(ws.close)
+        hits = ws.execute(ToolCallSpec("a", "find_lines", {"query": "月"}))
+        self.assertEqual((hits["lines"], hits["total"]), (list(range(1, 13)), 14))
+        self.assertFalse(ws.execute(ToolCallSpec("b", "read_lines", {"start": 2, "end": 6}))["ok"])
+
+    def test_reading_packet_cli_and_prefix(self) -> None:
+        rdr = SyntheticByteTokenRenderer(vocab_size=512)
+        packet = self.tmpdir / "lines.txt"
+        packet.write_text("床前明月光，\n疑是地上霜。\n", encoding="utf-8")
+        guided = self.tmpdir / "packet-guided.json"
+        steps = []
+        for name, args in [("find_lines", {"query": "霜"}), ("read_lines", {"start": 2, "end": 2})]:
+            payload = json.dumps({"name": name, "arguments": args})
+            steps.append([rdr.TOOL_OPEN, *rdr.encode_text(payload), rdr.TOOL_CLOSE])
+        steps.append([*rdr.encode_text("Line 2"), rdr.END_ID])
+        guided.write_text(json.dumps(steps), encoding="utf-8")
+        out = self.tmpdir / "packet-session"
+        args = ["--store", str(self.store_path), "--tokenizer", "synthetic", "--cache-mib", "1",
+                "--workspace", str(self.tmpdir), "--reading-packet", packet.name, "--quiet",
+                "--session-dir", str(out), "--kv-dir", str(self.tmpdir / "packet-kv"),
+                "--save-system-kv", "--no-steering", "--max-seq", "2048", "--prompt", "Check line 2",
+                "--guided-completions-json", str(guided)]
+        self.assertEqual(prime_pi5_main(args), 0)
+        r = json.loads((out / "summary.json").read_bytes())
+        self.assertEqual(r["tool_names"], ["find_lines", "read_lines"])
+        self.assertEqual(r["packet_sha256"], hashlib.sha256(packet.read_bytes()).hexdigest())
+        self.assertEqual([e["action"] for e in r["kv_events"]], ["save_kv", "load_kv"])
+        tools = [(e["tool"], e["ok"]) for e in r["runs"][0]["phases"] if e["phase"] == "tool"]
+        self.assertEqual(tools, [("find_lines", True), ("read_lines", True)])
+
     def test_04_multi_turn_agent_tool_loop_kv_resume_parity_and_plates(self) -> None:
         """Full multi-turn RLM agent loop + SAVE_KV/LOAD_KV + greedy parity with/without WARM/PIN + PNG plates."""
         # 1. Direct unit check of all 5 offline tools + path escape protection
