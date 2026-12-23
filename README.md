@@ -25,6 +25,8 @@ The model named the telescope, date and observer in its [first search request](0
 
 [Substrate](08-intellect4-pi5/) runs [Prime Intellect’s INTELLECT-4](https://huggingface.co/PrimeIntellect/INTELLECT-4) in handwritten ARM64 assembly. We used GPUs to prepare the weights. The Pi ran inference locally, without a GPU or a cloud inference API. It executed multiplication locally and used a separate relay for web searches.
 
+**23 December 2026.** The Pi [passed every check on 10 of 12 held-out tasks](#dec-23--twelve-held-out-tasks-on-the-pi). With adaptive loading off, the 2 GiB cache served **43.31% of expert selections** from RAM.
+
 <p align="center">
   <a href="https://github.com/HarleyCoops/Substrate/releases/download/shape-of-intelligence-2026-12-22/shape-of-intelligence-intellect4-1080p30.mp4">
     <img src="assets/intellect4/pi5/shape-of-intelligence.webp" width="100%" alt="Full 6-act 3D Manim film (2 min 46.3 s) mapping all 11,008 INTELLECT-4 experts, the 14 Cree, Dakota and Manim calibration unlocks, the Pi 5 Sinkhorn routes, and the exact Layer-42 loss and logit-margin slopes at the 391 multiplication token and the 6EQUJ5 Wow! U versus 6 decision ridge.">
@@ -209,7 +211,7 @@ Now suppose the model misses a duplicate charge. Faster loading won’t correct 
 
 Our goal is for people and companies to keep their own task histories, private sessions and verified improvements on hardware they control. **The Pi can already run the model and show which experts it used.** The next step is to put those observations to work.
 
-**Future work.** [Can overnight GPU traces make the next Pi tool call faster?](08-intellect4-pi5/agent/GPU-TRACE-EXPERIMENT.md) We propose running the same quantized model on one GPU, learning which experts tend to be needed next, then testing the loading policy on unfamiliar Pi tasks. The model weights stay fixed. A higher cache hit rate only helps if the same correct answer arrives sooner.
+[**Can overnight GPU traces make the next Pi tool call faster?**](08-intellect4-pi5/agent/GPU-TRACE-EXPERIMENT.md) We now have a [Pi baseline with adaptive loading off](#dec-23--twelve-held-out-tasks-on-the-pi). The open question is whether predicting which experts to load next can shorten the same sessions without changing the model’s answers, tool calls or routes.
 
 [**When the same expert returns, what changes?**](08-intellect4-pi5/agent/EXPERT-CONTRIBUTION.md) Layer 24 selected expert 123 at 93 of 258 positions in the multiplication session and 1,661 of 4,784 in the Wow! run. Almost the same frequency. Did it do similar work? We propose recording the vectors it produces, then replaying one decision with its contribution removed to measure how the prediction changes.
 
@@ -227,6 +229,61 @@ The first full 43-layer comparison used the same 103-token multiplication prompt
 Batch 64 reduced prefill time by **26.6%** and physical NVMe reads by **58.2%** against batch 1 on this prompt. All 11 full-model trials produced the same next-token ID and byte-identical dumped logits, expert routes and KV snapshots. This is a single fixed prompt, so the timing and cache gains need confirmation on longer prompts and varied tasks. Increasing the cache from 2 GiB to 4 GiB did not improve this case.
 
 [All trial records](08-intellect4-pi5/pi/results/2026-12-22-prefill/trials.jsonl) · [Summary and reference hashes](08-intellect4-pi5/pi/results/2026-12-22-prefill/summary.json) · [Batching runbook](08-intellect4-pi5/pi/RUNBOOK.md#compare-prompt-batching-on-the-cpu)
+
+## Dec 23 · Twelve held-out tasks on the Pi
+
+We asked INTELLECT-4 to solve a numerical problem, then to recall the original inputs. We ran three synthetic cases per workload. **10 of 12 (83.3%)** passed every check. The Pi finished at **13:13:11 UTC on 23 December 2026**. The 12 task times add up to **15 h 14 min 45 s**, including both failures.
+
+| Workload | Passed | Positions | Wall time (h:mm:ss) | Expert cache hits | NVMe reads |
+|---|---:|---:|---:|---:|---:|
+| Invoices | 2/3 | 3,960 | 5:34:13 | 40.33% | 3.435 TiB |
+| Inventory | 3/3 | 2,626 | 3:33:32 | 49.05% | 1.928 TiB |
+| Unit conversion | 3/3 | 2,024 | 2:41:08 | 50.51% | 1.445 TiB |
+| Direct arithmetic (no tools) | 2/3 | 2,269 | 3:25:52 | 35.44% | 2.131 TiB |
+| **Total** | **10/12** | **10,879** | **15:14:45** | **43.31%** | **8.939 TiB** |
+
+The first invoice hit the 768-token limit before the model produced a visible answer, so the harness skipped its follow-up. On one arithmetic task the first reply contained the expected number, but the follow-up failed the recall check. Overall, **11/12** passed the numerical answer check, **10/12** passed recall, **11/12** followed the tool rules and **11/12** finished without a harness error.
+
+The router selected six experts at each of 43 layers. Across 10,879 positions that made **2,806,782 selections**. The 2 GiB cache served 1,215,634 of them from RAM. The engine requested **7.872 TiB** of expert blocks. Linux recorded **8.939 TiB** of reads across the entire NVMe device during the task windows, including any other disk activity.
+
+This is [Condition A](08-intellect4-pi5/agent/GPU-TRACE-EXPERIMENT.md#4-train-the-harness-and-test-transfer), the reference run without adaptive cache steering. It measures what these 12 tasks cost on the Pi. It doesn’t establish a speedup from a learned loading policy.
+
+<details>
+<summary>Run settings, scoring and the 12 measurement records (CSV)</summary>
+
+**Task split.** We [split the templates by family](08-intellect4-pi5/agent/GPU-TRACE-EXPERIMENT.md#3-collect-eight-hours-of-labeled-tasks) with seed 43. The Pi took one case from each of 12 families held out of GPU trace collection. At 21:26 UTC on 22 December, the Prime Intellect log contained 432 sessions (328 training, 104 validation), all from the other 48 families. That was an interim count, not a final GPU result. The split and test file hashes matched on both machines.
+
+**Setup.** Each task started with a fresh engine, 2 GiB expert cache (394 slots) and F32 attention state. We used `pread`, prefill batches of up to 64, a 4,096-token context and a 768-token generation limit. An earlier batch-1 attempt with a 512-token limit covered two of the same tasks. We restarted from the first task and excluded both earlier records. The table covers full sessions, unlike the single-prompt prefill comparison above.
+
+**Scoring.** The last four CSV columns are pass flags (1 = pass). The first reply had to contain the expected number and the follow-up had to contain all requested numbers. These checks don’t grade the whole explanation. Tool tasks required at least one call and no failed calls. The harness disabled tools for direct arithmetic. A task passed only if all three checks passed and the harness recorded no error.
+
+**Counters.** We verified all 12 route-file SHA-256 hashes and checked the layer order and six distinct expert IDs in each of 467,797 rows. Cache hit rates divide total hits by total selections for each workload. Dividing total wall time by positions gives 5.045 s per position, including prompt processing, generation and tool time. This is not a decode speed.
+
+```csv
+workload,positions,wall_s,cache_hits,engine_bytes,nvme_bytes,answer,recall,tools,no_error
+invoice,1052,5378.9900,101201,925882449920,1055715745792,0,0,0,0
+inventory,950,4439.0968,118334,689542135808,774140542976,1,1,1,1
+unit_conversion,658,3004.0045,85795,456748367872,513893531648,1,1,1,1
+direct_control,943,4844.9039,87433,847804039168,961144758272,1,0,1,1
+invoice,1990,10252.2437,204831,1678566162432,1911914467328,1,1,1,1
+inventory,759,3565.7613,93416,557036208128,631762411520,1,1,1,1
+unit_conversion,766,3594.9797,94338,561844715520,637692063744,1,1,1,1
+direct_control,423,2101.6868,42625,361774907392,413060374528,1,1,1,1
+invoice,918,4421.5480,105996,711746125824,809680650240,1,1,1,1
+inventory,917,4806.9828,120601,630899015680,713602084864,1,1,1,1
+unit_conversion,600,3069.3860,83646,387041329152,437462827008,1,1,1,1
+direct_control,903,5405.2398,77418,846144995328,968955080704,1,1,1,1
+```
+
+Source: `condition_a_results.jsonl` and `condition_a_summary.json` on the Pi. The CSV omits prompts, answers, tool arguments and raw traces.
+
+| SHA-256 | Digest |
+|---|---|
+| Engine binary | `9746a37fce49334e8b7fb275aa4de0e0ca52d88d6b29762155f624f66c0bd774` |
+| Family split | `6cd10c69cc657a730b471f20cebdece5123a3609c11b295e5f25e7ee982b9cbb` |
+| Original results JSONL | `6a148d0c79af08ab138f54c21495fe787b72cca62d66a25794931c23944d0473` |
+
+</details>
 
 ## Inside the repository
 
