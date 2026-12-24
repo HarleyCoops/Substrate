@@ -1,0 +1,38 @@
+{
+  "source": "Alberta Purchasing Connection",
+  "observed": [
+    "2026-12-24T12:36:02+00:00",
+    "2026-12-24T12:50:58.114+00:00"
+  ],
+  "orders": [
+    [
+      {
+        "reference": "AB-2026-06988",
+        "buyer": "Rural Municipalities of Alberta (RMA)",
+        "title": "Rural Municipalities of Alberta (RMA) - Request for Proposal - Pavement and Public Asset Condition Assessment and Analysis Solutions"
+      },
+      {
+        "reference": "AB-2026-08042",
+        "buyer": "ATB Financial",
+        "title": "ATB Financial - RFI 27.62 - Enterprise AI Control Platform"
+      }
+    ],
+    [
+      {
+        "reference": "AB-2026-08042",
+        "buyer": "ATB Financial",
+        "title": "ATB Financial - RFI 27.62 - Enterprise AI Control Platform"
+      },
+      {
+        "reference": "AB-2026-06988",
+        "buyer": "Rural Municipalities of Alberta (RMA)",
+        "title": "Rural Municipalities of Alberta (RMA) - Request for Proposal - Pavement and Public Asset Condition Assessment and Analysis Solutions"
+      }
+    ]
+  ],
+  "detail": {
+    "reference": "AB-2026-08042",
+    "url": "https://purchasing.alberta.ca/posting/AB-2026-08042",
+    "excerpt": "observability, traceability and regulatory guardrail such as OSFI E-23 guidelines."
+  }
+}

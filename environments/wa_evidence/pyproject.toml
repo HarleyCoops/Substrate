@@ -1,0 +1,13 @@
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "wa-evidence"
+version = "0.1.0"
+description = "Local, frozen two-order workspaceAlberta evidence test for verifiers v1"
+requires-python = ">=3.11,<3.15"
+dependencies = ["verifiers==0.5.2"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["wa_evidence"]
