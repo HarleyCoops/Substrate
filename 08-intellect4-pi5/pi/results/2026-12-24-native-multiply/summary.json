@@ -1,0 +1,102 @@
+{
+  "experiment": "INTELLECT-4 on Raspberry Pi 5, one native multiply round trip",
+  "scope": "The prompt asked for multiply. The bridge accepted one named call with two pre-authorized operands. This was not a choice among tools.",
+  "transport": "Linux pipes, persistent ARM64 engine, streaming GEN 1",
+  "settings": {
+    "expert_cache_mib": 512,
+    "kv_bits": 32,
+    "prefill_batch": 64,
+    "io_mode": "pread",
+    "context": 4096,
+    "max_new_per_turn": 1536
+  },
+  "timing_note": "Observer timestamps in UTC; elapsed seconds from launch. Tool completion is a milestone, not a measurement of instruction latency.",
+  "timeline": [
+    {
+      "event": "start",
+      "utc": "2026-12-23T23:34:39.945+00:00",
+      "elapsed_s": 0.0
+    },
+    {
+      "event": "first_sample",
+      "utc": "2026-12-23T23:45:47.748+00:00",
+      "elapsed_s": 667.803
+    },
+    {
+      "event": "tool_result",
+      "utc": "2026-12-23T23:56:32.481+00:00",
+      "elapsed_s": 1312.536
+    },
+    {
+      "event": "first_sample_after_feedback",
+      "utc": "2026-12-23T23:58:37.889+00:00",
+      "elapsed_s": 1437.944
+    },
+    {
+      "event": "first_public_text",
+      "utc": "2026-12-24T00:07:33.052+00:00",
+      "elapsed_s": 1973.107
+    },
+    {
+      "event": "first_public_391",
+      "utc": "2026-12-24T00:08:08.479+00:00",
+      "elapsed_s": 2008.534
+    },
+    {
+      "event": "answer_stop",
+      "utc": "2026-12-24T00:32:38.168+00:00",
+      "elapsed_s": 3478.223
+    },
+    {
+      "event": "finish",
+      "utc": "2026-12-24T00:32:38.532+00:00",
+      "elapsed_s": 3478.587
+    }
+  ],
+  "wall_seconds": 3478.588,
+  "turns": [
+    {
+      "phase": "request",
+      "input_tokens": 121,
+      "generated_tokens": 73,
+      "stop_id": 128016,
+      "forwarded_positions": 193
+    },
+    {
+      "phase": "reply",
+      "input_tokens": 20,
+      "generated_tokens": 232,
+      "stop_id": 128016,
+      "forwarded_positions": 251
+    }
+  ],
+  "native_executions": 1,
+  "native_result": 391,
+  "checks": {
+    "request_valid": true,
+    "operands_match": true,
+    "feedback_matches_renderer": true,
+    "visible_matches_stream": true
+  },
+  "routing": {
+    "layers": 43,
+    "experts_per_layer_per_position": 6,
+    "positions": 444,
+    "layer_rows": 19092,
+    "expert_selections": 114552
+  },
+  "earlier_single_token_probes": {
+    "runs": 6,
+    "common_output_id": 223,
+    "piece": "ASCII space",
+    "rejected": 6,
+    "executions": 0
+  },
+  "sha256": {
+    "visible.txt": "0dd43e678a955f797ceb0764a64d38c435eff80633a957e15626b8007b8baad7",
+    "original_routes_csv_local_only": "7b28fe062fa82880c1e7175240a0372191645ed5580175bcd93a1955be1f5c05",
+    "engine_binary": "9746a37fce49334e8b7fb275aa4de0e0ca52d88d6b29762155f624f66c0bd774",
+    "bridge_binary": "02149e7258148287372abae8c775ebbfa2f504a167c8f9f15467fe29f5c72618"
+  },
+  "provenance": "Derived from local engine and bridge receipts, the visible text stream and full route trace. The monitor logged a permission error while sampling process activity. We verified the tool exchange and all routing rows separately. Private tokens and raw traces are not included."
+}

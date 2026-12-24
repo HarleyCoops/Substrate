@@ -25,6 +25,8 @@ The model named the telescope, date and observer in its [first search request](0
 
 [Substrate](08-intellect4-pi5/) runs [Prime Intellect’s INTELLECT-4](https://huggingface.co/PrimeIntellect/INTELLECT-4) in handwritten ARM64 assembly. We used GPUs to prepare the weights. The Pi ran inference locally, without a GPU or a cloud inference API. It executed multiplication locally and used a separate relay for web searches.
 
+**24 December 2026.** [INTELLECT-4 called a tool without a general-purpose agent](#dec-24--native-tool-calling-on-the-pi). The Pi multiplied 17 by 23 in ARM64 assembly. The model read the result and explained why the boxes held **391 parts**.
+
 **23 December 2026.** The Pi [passed every check on 10 of 12 held-out tasks](#dec-23--twelve-held-out-tasks-on-the-pi). With adaptive loading off, the 2 GiB cache served **43.31% of expert selections** from RAM.
 
 **A poem on the Pi.** We gave the model five Chinese characters and a comma: `床前明月光，`. It finished the poem and added Li Bai’s name. [Change one character and watch the routes at the same comma](#dec-23--two-openings-to-one-poem).
@@ -307,6 +309,42 @@ The two processes ran from **17:45:08 to 17:54:29 UTC** on 23 December 2026. The
 [Exact inputs, outputs, timings and source texts](08-intellect4-pi5/pi/results/2026-12-23-jingyesi/) · [Schoolbook trace](08-intellect4-pi5/pi/results/2026-12-23-jingyesi/textbook/routes.csv) · [Earlier-opening trace](08-intellect4-pi5/pi/results/2026-12-23-jingyesi/earlier/routes.csv) · [Replay in a terminal](08-intellect4-pi5/pi/results/2026-12-23-jingyesi/#replay-the-recording)
 
 **Next experiment, not yet run:** Can the Pi spot its own unsupported ending when both versions sit [32 lines apart in a packet of 37 excerpts](08-intellect4-pi5/agent/examples/moonlight/)? The new `--reading-packet` option replaces the general tools with two read-only tools: `find_lines` and `read_lines`. The comparison run gets the same text without tools.
+
+## Dec 24 · Native tool calling on the Pi
+
+The Pi had the answer **21 min 53 s** into the run. INTELLECT-4 first wrote it in the reply at **33 min 29 s**. We could tell the two events apart because we recorded the tool result separately from the text streaming to the terminal.
+
+> **Question:** I have 17 boxes with 23 parts in each box. Use multiply to calculate the total. Explain how you got the answer.
+>
+> **ARM64 tool result:** `{"ok":true,"result":391}`
+>
+> **INTELLECT-4, first sentence:** The total is **391 parts**.
+
+[Read the full reply](08-intellect4-pi5/pi/results/2026-12-24-native-multiply/visible.txt) · [Check the timeline and routing counts](08-intellect4-pi5/pi/results/2026-12-24-native-multiply/summary.json)
+
+### What replaced the agent framework?
+
+In the [first multiplication run](#the-first-22-minutes-and-53-seconds), Python did the arithmetic. This time a small C++ bridge talked directly to the unchanged [ARM64 engine](08-intellect4-pi5/engine/main.S) over two Linux pipes. We kept INTELLECT-4’s tool format and gave it one tool definition, `multiply`.
+
+1. **Request.** The model generated the tool name and both arguments. The bridge waited for the end of the turn, then checked the complete request against the two numbers we had authorized in advance.
+2. **Execution.** The bridge called an assembly routine. The Pi executed `mul x4, x1, x2` and stored the product. The model never supplied executable code.
+3. **Reply.** The bridge sent 20 tokens back to the same engine, including the turn boundary and the tool result. The engine kept its attention state (KV cache). The model then wrote the explanation, including its own check: `340 + 51 = 391`.
+
+Python prepared the prompt, launched the processes, displayed the stream and verified the recording. We used the [renderer adapter](08-intellect4-pi5/agent/renderer_bridge.py) to check the request and the exact result tokens against INTELLECT-4’s message format. The saved reply matched the live text.
+
+| Elapsed from launch (mm:ss) | What we observed |
+|---:|---|
+| 11:08 | First generated token after the 121-token input |
+| 21:53 | The bridge accepted the request and returned `391` |
+| 32:53 | The model’s reply started streaming on screen |
+| 33:29 | `391` appeared in the model’s own sentence |
+| 57:59 | The full reply was complete and the engine had exited |
+
+Both turns ended naturally. The model generated **73 tokens before the call and 232 after it**. Across 444 positions the Pi recorded 19,092 layer rows and **114,552 expert selections**. We did not time the multiplication instruction separately.
+
+**Why we let the model finish.** In six earlier trials we gave the model no tool definition and allowed just one token to choose an operation. All six produced a space (token `223`). The bridge rejected every one and executed nothing. In the successful run, `GEN 1` meant *stream one token at a time*. The bridge fed each token back until the model ended its turn.
+
+This run shows that a native bridge can handle a complete tool call without a general-purpose agent. We explicitly requested multiplication and allowed only that operation. The run doesn’t tell us how reliably the model would choose among several tools.
 
 ## Inside the repository
 

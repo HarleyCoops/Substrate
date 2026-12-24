@@ -1,0 +1,15 @@
+The total is **391 parts**.
+
+Here's how I got the answer:
+
+- You have **17 boxes**, and each box contains **23 parts**.
+- To find the total, I multiplied the number of boxes by the parts per box: **17 × 23 = 391**.
+
+**Why multiplication works here:** Multiplication is a shortcut for repeated addition. Instead of adding 23 parts seventeen times (23 + 23 + 23 + ... seventeen times), multiplying 17 × 23 gives the same result all at once.
+
+You can also break it down to check the math:
+- 17 × 20 = 340
+- 17 × 3 = 51
+- 340 + 51 = **391** ✓
+
+So with 17 boxes holding 23 parts each, you have **391 parts** in total.
