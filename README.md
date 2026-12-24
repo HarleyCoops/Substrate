@@ -17,13 +17,35 @@
 
 # Substrate · The Intelligence Orchestrator
 
-**We ran all 43 layers of a 284-billion-parameter language model on a 16 GB Raspberry Pi 5.**
+**We ran all 43 layers of a 284-billion-parameter language model on a 16 GB Raspberry Pi 5.** Now we’re holding the model and the question fixed. If we change what the model sees, does it change what it does next?
 
-Read the circled column from top to bottom: `6`, `E`, `Q`, `U`, `J`, `5`. We typed those six characters and Jerry Ehman’s handwritten note into the Pi: `6EQUJ5 Wow!`. As the model read the text, we [recorded which experts it selected](#from-the-printout-to-the-experts). One detail stands out: the model read `EQU` as a single token.
+## Intelligence and the environment
 
-The model named the telescope, date and observer in its [first search request](08-intellect4-pi5/pi/results/2026-12-20-wow/exchange.jsonl#L3), before any results came back. The [Pi terminal capture](#the-answer-came-on-the-third-run) shows the answer streaming on the third run. At **16:37 UTC on 21 December 2026**, the Pi finished writing its [complete answer](08-intellect4-pi5/pi/results/2026-12-21-wow/visible.txt).
+Look at the circled column above. Our entire user message to [INTELLECT-4](https://huggingface.co/PrimeIntellect/INTELLECT-4) was `6EQUJ5 Wow!`. The model named the telescope, date and observer in its [first search request](08-intellect4-pi5/pi/results/2026-12-20-wow/exchange.jsonl#L3), **before any search results came back**. We can see what the model wrote and exactly when outside information entered the conversation.
 
-[Substrate](08-intellect4-pi5/) runs [Prime Intellect’s INTELLECT-4](https://huggingface.co/PrimeIntellect/INTELLECT-4) in handwritten ARM64 assembly. We used GPUs to prepare the weights. The Pi ran inference locally, without a GPU or a cloud inference API. It executed multiplication locally and used a separate relay for web searches.
+**Writing an answer and writing a tool request are the same computation: predict the next token.** Executing the request is a separate act. The model can write `search_opportunities` in a sentence without anything happening.
+
+```text
+                            ┌─ ordinary reply ─────────────→ reader
+INTELLECT-4 predicts tokens ┤
+       ↑                    └─ tagged request → bridge checks it
+       │                                            │ if allowed
+       └──────── result as new input tokens ←── tool runs
+```
+
+In our [native loop](#dec-24--native-tool-calling-on-the-pi), the [renderer](08-intellect4-pi5/agent/renderer_bridge.py#L265) puts the tool’s name, description and JSON parameter schema into the prompt. The model sees tokens, not a C++ function. The C++ bridge asks the [ARM64 engine](08-intellect4-pi5/engine/main.S) for one token at a time over two Linux pipes. It checks the complete request before allowing a tool to run. The result goes back into the same session. The engine keeps its attention history (the KV cache). The weights stay fixed.
+
+**Does the model follow the evidence or the first result?** Our first external environment for this bridge is workspaceAlberta. In two searches from the Pi, the same query returned the same two notices in opposite orders. Can the model match the buyer and title, use the returned reference to open the right notice, then quote the evidence and link to the source?
+
+A separate client on the Pi made those live calls over HTTPS using the Model Context Protocol (MCP). **We supplied the requests, not INTELLECT-4.** In the replay experiment, the model must generate both requests. We’ll compare which reference it requests, what it writes and [which experts it selects](#from-the-printout-to-the-experts). A routing trace alone can’t tell us why it chose a record.
+
+The **environment** defines what the model can do, what it observes and how we score the attempt. We can freeze the two search results, swap their order and run the same test again. A [verifiers taskset](https://docs.primeintellect.ai/verifiers/tasksets) packages those rules for reuse. Scoring a run measures behavior. Training would be a separate experiment.
+
+## What the Pi has done
+
+[Substrate](08-intellect4-pi5/) runs Prime Intellect’s INTELLECT-4 in handwritten ARM64 assembly. We used GPUs to prepare the weights. The Pi ran inference locally, without a GPU or a cloud inference API. It executed multiplication locally and used a separate relay for web searches.
+
+**The Wow! signal.** Read the circled column from top to bottom: `6`, `E`, `Q`, `U`, `J`, `5`. The model read `EQU` as a single token. The [Pi terminal capture](#the-answer-came-on-the-third-run) shows the answer streaming on the third run. At **16:37 UTC on 21 December 2026**, the Pi finished writing its [complete answer](08-intellect4-pi5/pi/results/2026-12-21-wow/visible.txt).
 
 **24 December 2026.** [INTELLECT-4 called a tool without a general-purpose agent](#dec-24--native-tool-calling-on-the-pi). The Pi multiplied 17 by 23 in ARM64 assembly. The model read the result and explained why the boxes held **391 parts**.
 
