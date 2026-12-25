@@ -374,9 +374,11 @@ This run shows that a native bridge can handle a complete tool call without a ge
 
 We replayed the start of [one of 45 Dakota translation trials](https://github.com/HarleyCoops/Dakota1890/blob/b230c1f0da72f1641f5c043fb4973c4c36833737/docs/experiments/dakota-single-04/README.md) (`01-C1-t04`, *wakpa ćaġa*). At position 16, layer 16, before the sentence itself, the H200 selected expert **100** in sixth place. Expert **30** came seventh. The Pi kept five of the same experts and gave the last seat to **179**, ranked eighth on the instrumented H200.
 
-[![Two expert score surfaces meet along a white curve. The highlighted point is the sixth-place tie.](08-intellect4-pi5/pi/results/2026-12-25-router-boundaries/crossing.jpg)](https://github.com/HarleyCoops/Math-To-Manim/blob/main/docs/showcase/assets/the-sixth-expert.mp4)
+[![The Eighth Expert. A 3D field showing expert replacements over the 123 shared positions and 40 learned layers.](08-intellect4-pi5/pi/results/2026-12-25-router-boundaries/field.jpg)](https://github.com/HarleyCoops/Math-To-Manim/releases/download/the-eighth-expert-film-2026-12-25/SubstrateTheEighthExpertJourney.mp4)
 
-**[Watch the 3D film](https://github.com/HarleyCoops/Math-To-Manim/blob/main/docs/showcase/assets/the-sixth-expert.mp4)** · [Read the experiment](08-intellect4-pi5/pi/results/2026-12-25-router-boundaries/) · [Inspect all 4,920 decisions](08-intellect4-pi5/pi/results/2026-12-25-router-boundaries/geometry.csv) · [Six Math-To-Manim stages and source](https://github.com/HarleyCoops/Math-To-Manim/tree/main/docs/showcase/the-sixth-expert)
+**[The Eighth Expert · Watch the full 1080p30 film](https://github.com/HarleyCoops/Math-To-Manim/releases/download/the-eighth-expert-film-2026-12-25/SubstrateTheEighthExpertJourney.mp4)** · [Read the experiment](08-intellect4-pi5/pi/results/2026-12-25-router-boundaries/) · [All 4,920 decisions](08-intellect4-pi5/pi/results/2026-12-25-router-boundaries/geometry.csv)
+
+The full study went into the automated Math-To-Manim pipeline. [Inspect the prompt, six stage responses and eight generated acts](https://github.com/HarleyCoops/Math-To-Manim/tree/main/docs/showcase/the-eighth-expert). The earlier [operator-authored film](https://github.com/HarleyCoops/Math-To-Manim/tree/main/docs/showcase/the-sixth-expert) follows the same exchange.
 
 The score gap favored 30. The gradient told a different story. Moving along each challenger’s own steepest direction, 179 reached a tie after **0.08364** input units and 30 after **0.09786**. On the straight line between the measured inputs, 179 tied 100 at **38.8%** of the way across. Five other experts scored higher. The endpoints were measured and the path between them was interpolated.
 

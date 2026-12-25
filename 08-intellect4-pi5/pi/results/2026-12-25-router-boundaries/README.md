@@ -1,7 +1,9 @@
 # The Sixth Expert
 **Substrate · INTELLECT-4 · Single-04 / 01-C1-t04 · 25 December 2026**
 
-[Watch the seven-act 3D film](https://github.com/HarleyCoops/Math-To-Manim/blob/main/docs/showcase/assets/the-sixth-expert.mp4) · [Math-To-Manim production files](https://github.com/HarleyCoops/Math-To-Manim/tree/main/docs/showcase/the-sixth-expert) · [Decision table](geometry.csv)
+[The Eighth Expert · Automated eight-act film](https://github.com/HarleyCoops/Math-To-Manim/releases/download/the-eighth-expert-film-2026-12-25/SubstrateTheEighthExpertJourney.mp4) · [Prompt and generated source](https://github.com/HarleyCoops/Math-To-Manim/tree/main/docs/showcase/the-eighth-expert)
+
+[Earlier operator-authored seven-act film](https://github.com/HarleyCoops/Math-To-Manim/blob/main/docs/showcase/assets/the-sixth-expert.mp4) · [Math-To-Manim production files](https://github.com/HarleyCoops/Math-To-Manim/tree/main/docs/showcase/the-sixth-expert) · [Decision table](geometry.csv)
 
 The film follows one real pair of expert selections. At prompt position 16, layer 16, both H200 builds selected experts {2, 15, 37, 100, 190, 205}. The Pi selected {2, 15, 37, 179, 190, 205}. The fully instrumented H200 placed expert 100 sixth, 30 seventh and 179 eighth. Ranks refer to that instrumented build. Positions start at 1, layers at 0.
 
@@ -73,4 +75,4 @@ The last six positions have no paired input. Their directional fields are empty.
 
 [distance.cu](distance.cu) is the CUDA calculation used for the sweep. It takes the private FP32 router rows and biases (`gate.f32`), scores, logits and inputs (`routes.f32`), and six IDs per layer (`routes`). The output has nine doubles per decision from `leaving` through `margin67` in table order. The downloadable table supports checking the reported aggregates. Repeating model execution or the full CUDA sweep requires the original tensors.
 
-[The film source](https://github.com/HarleyCoops/Math-To-Manim/blob/main/docs/showcase/the-sixth-expert/mythos_scene.py) contains the complete plotted table and a compact projection of all 256 score functions for the illustrated slice. It can render without the checkpoint, input vectors or token stream.
+[The earlier film source](https://github.com/HarleyCoops/Math-To-Manim/blob/main/docs/showcase/the-sixth-expert/mythos_scene.py) contains the complete plotted table and a compact projection of all 256 score functions for the illustrated slice. It can render without the checkpoint, input vectors or token stream.
