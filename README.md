@@ -47,6 +47,8 @@ The **environment** defines what the model can do, what it observes and how we s
 
 **The Wow! signal.** Read the circled column from top to bottom: `6`, `E`, `Q`, `U`, `J`, `5`. The model read `EQU` as a single token. The [Pi terminal capture](#the-answer-came-on-the-third-run) shows the answer streaming on the third run. At **16:37 UTC on 21 December 2026**, the Pi finished writing its [complete answer](08-intellect4-pi5/pi/results/2026-12-21-wow/visible.txt).
 
+**25 December 2026.** [The sixth expert](#dec-25--the-sixth-expert). At one decision on the Pi, the expert ranked eighth on the H200 took the sixth seat. We measured how far the router input would have to move to reverse the ranking.
+
 **24 December 2026.** [INTELLECT-4 called a tool without a general-purpose agent](#dec-24--native-tool-calling-on-the-pi). The Pi multiplied 17 by 23 in ARM64 assembly. The model read the result and explained why the boxes held **391 parts**.
 
 **23 December 2026.** The Pi [passed every check on 10 of 12 held-out tasks](#dec-23--twelve-held-out-tasks-on-the-pi). With adaptive loading off, the 2 GiB cache served **43.31% of expert selections** from RAM.
@@ -367,6 +369,20 @@ Both turns ended naturally. The model generated **73 tokens before the call and 
 **Why we let the model finish.** In six earlier trials we gave the model no tool definition and allowed just one token to choose an operation. All six produced a space (token `223`). The bridge rejected every one and executed nothing. In the successful run, `GEN 1` meant *stream one token at a time*. The bridge fed each token back until the model ended its turn.
 
 This run shows that a native bridge can handle a complete tool call without a general-purpose agent. We explicitly requested multiplication and allowed only that operation. The run doesn’t tell us how reliably the model would choose among several tools.
+
+## Dec 25 · The sixth expert
+
+At position 16, layer 16 of a Dakota translation trial, the H200 selected expert **100** in sixth place. Expert **30** came seventh. The Pi kept five of the same experts and gave the last seat to **179**, ranked eighth on the instrumented H200.
+
+[![Two expert score surfaces meet along a white curve. The highlighted point is the sixth-place tie.](08-intellect4-pi5/pi/results/2026-12-25-router-boundaries/crossing.jpg)](https://github.com/HarleyCoops/Math-To-Manim/blob/main/docs/showcase/assets/the-sixth-expert.mp4)
+
+**[Watch the 3D film](https://github.com/HarleyCoops/Math-To-Manim/blob/main/docs/showcase/assets/the-sixth-expert.mp4)** · [Read the experiment](08-intellect4-pi5/pi/results/2026-12-25-router-boundaries/) · [Inspect all 4,920 decisions](08-intellect4-pi5/pi/results/2026-12-25-router-boundaries/geometry.csv) · [Six Math-To-Manim stages and source](https://github.com/HarleyCoops/Math-To-Manim/tree/main/docs/showcase/the-sixth-expert)
+
+The score gap favored 30. The gradient told a different story. Moving along each challenger’s own steepest direction, 179 reached a tie after **0.08364** input units and 30 after **0.09786**. On the straight line between the measured inputs, 179 tied 100 at **38.8%** of the way across. Five other experts scored higher. The endpoints were measured and the path between them was interpolated.
+
+We compared **123 shared token positions × 40 learned layers**. The instrumented H200 and Pi chose different sets on **1,139 of 4,920** decisions. Comparing all **7,380,000** incumbent–challenger pairs put the nearest challenger below seventh **252 times**. Dividing the sixth/seventh score gap by the length of its gradient improved the ranking of changed sets from **0.7364 to 0.7582 AUC**. Searching every pair raised it to **0.7583**.
+
+The second Pi capture supplied both inputs for 117 complete positions. Using those inputs, a first-order reconstruction recovered **4,642 of 4,680** Pi sets. That is a retrospective check on one prefix. Two builds on the **same H200** differed on **876** decisions, so we cannot isolate a hardware effect.
 
 ## Inside the repository
 
