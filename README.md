@@ -372,7 +372,7 @@ This run shows that a native bridge can handle a complete tool call without a ge
 
 ## Dec 25 · The sixth expert
 
-At position 16, layer 16 of a Dakota translation trial, the H200 selected expert **100** in sixth place. Expert **30** came seventh. The Pi kept five of the same experts and gave the last seat to **179**, ranked eighth on the instrumented H200.
+We replayed the start of [one of 45 Dakota translation trials](https://github.com/HarleyCoops/Dakota1890/blob/b230c1f0da72f1641f5c043fb4973c4c36833737/docs/experiments/dakota-single-04/README.md) (`01-C1-t04`, *wakpa ćaġa*). At position 16, layer 16, before the sentence itself, the H200 selected expert **100** in sixth place. Expert **30** came seventh. The Pi kept five of the same experts and gave the last seat to **179**, ranked eighth on the instrumented H200.
 
 [![Two expert score surfaces meet along a white curve. The highlighted point is the sixth-place tie.](08-intellect4-pi5/pi/results/2026-12-25-router-boundaries/crossing.jpg)](https://github.com/HarleyCoops/Math-To-Manim/blob/main/docs/showcase/assets/the-sixth-expert.mp4)
 
@@ -383,6 +383,8 @@ The score gap favored 30. The gradient told a different story. Moving along each
 We compared **123 shared token positions × 40 learned layers**. The instrumented H200 and Pi chose different sets on **1,139 of 4,920** decisions. Comparing all **7,380,000** incumbent–challenger pairs put the nearest challenger below seventh **252 times**. Dividing the sixth/seventh score gap by the length of its gradient improved the ranking of changed sets from **0.7364 to 0.7582 AUC**. Searching every pair raised it to **0.7583**.
 
 The second Pi capture supplied both inputs for 117 complete positions. Using those inputs, a first-order reconstruction recovered **4,642 of 4,680** Pi sets. That is a retrospective check on one prefix. Two builds on the **same H200** differed on **876** decisions, so we cannot isolate a hardware effect.
+
+The gradients here measure how easily the router can change its choice. Whether a change helps the model recover a documented Dakota form is a separate question.
 
 ## Inside the repository
 
