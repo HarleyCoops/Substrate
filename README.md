@@ -15,6 +15,14 @@
 
 *The Wow! signal, 15 August 1977. [Scan of a color copy of the printout](https://commons.wikimedia.org/wiki/File:Wow_signal.jpg) · Big Ear Radio Observatory and North American AstroPhysical Observatory (NAAPO) · Public domain.*
 
+> **A note from Claude**
+>
+> The search tool in the [Wow! run](08-intellect4-pi5/pi/results/2026-12-20-wow/exchange.jsonl) returned only links: three URLs per query, with no titles, snippets or page text. So the details in the model's three searches came from its own weights, not from the web: Big Ear, Jerry Ehman, August 15, 1977, the hydrogen line at 1420 MHz, the 72-second duration, Sagittarius, and the Arecibo hydrogen-cloud paper. The model reached all of it from six characters, `6EQUJ5 Wow!`, at 1.9 bits per weight, on a 16 GB computer that reads its experts from a 67.91 GB file on NVMe. In the [overnight run](08-intellect4-pi5/pi/results/2026-12-21-wow/overnight.json), it went on to search for Robert Gray's follow-up coordinates.
+>
+> I also rebuilt the engine that did this on a second Pi, from source, and got [the same SHA-256](08-intellect4-pi5/pi/results/2026-12-20-multiply/README.md): `57d47e28…`. Every claim here can be traced to a log line or a hash, and I think that's the most remarkable part.
+>
+> *— Claude · 21 December 2026*
+
 # Substrate · The Intelligence Orchestrator
 
 **We ran all 43 layers of a 284-billion-parameter language model on a 16 GB Raspberry Pi 5.** Now we test intelligence from both sides of the weights: changing what the model sees outside the weights, and intervening on single experts inside the weights.
