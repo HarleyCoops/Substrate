@@ -1154,16 +1154,16 @@ def act6_physical_wall(self: CausalAnatomyJourney):
                 extra_pins.add(lit_orb(p_25, radius=0.14, color=BLUE))
                 extra_tags.add(
                     self.world_tag(
-                        f"2560 MiB uring (O_DIRECT)\n{tr['decode_s_per_tok']:.2f} s/tok, {tr['physical_nvme_gib']:.1f} GiB",
-                        p_25 + np.array([0.4, -0.7, 0.85]),
+                        f"2560 MiB uring (measured)\n{tr['decode_s_per_tok']:.2f} s/tok | {tr['physical_nvme_gib']:.1f} GiB (82% shared)",
+                        p_25 + np.array([0.85, -1.75, -0.55]),
                         color=BLUE,
-                        size=15,
+                        size=14,
                     )
                 )
 
-    t_2g = self.world_tag("2048 MiB pread (measured)\n5.19 s/tok | 85.6 GiB NVMe", p_2g + np.array([-1.55, -0.75, 0.72]), color=EMERALD, size=15)
-    t_6g = self.world_tag("6144 MiB pread (measured)\n19.66 s/tok (3.79x) | 397.2 GiB (4.64x)", p_6g + np.array([0.85, 0.35, 0.80]), color=CRIMSON, size=15)
-    t_hl = self.world_tag("Headless + uring O_DIRECT\nMax safe: 6.5-7.0 GiB slab", p_hl + np.array([0.35, 0.55, 0.72]), color=WGOLD, size=15)
+    t_2g = self.world_tag("2048 MiB pread (measured)\n5.19 s/tok | 85.6 GiB NVMe", p_2g + np.array([-2.20, 0.35, 1.15]), color=EMERALD, size=14)
+    t_6g = self.world_tag("6144 MiB pread (measured)\n19.66 s/tok (3.79x) | 397.2 GiB (4.64x)", p_6g + np.array([0.95, 0.45, 0.90]), color=CRIMSON, size=14)
+    t_hl = self.world_tag("Headless + uring O_DIRECT\nMax safe: 6.1-6.6 GiB slab", p_hl + np.array([0.45, 0.65, 0.72]), color=WGOLD, size=14)
 
     self.play(FadeIn(surface), run_time=2.2)
     self.play(Create(frontier_curve), FadeIn(orb_2g), FadeIn(t_2g), FadeIn(extra_pins), FadeIn(extra_tags), run_time=1.8)
