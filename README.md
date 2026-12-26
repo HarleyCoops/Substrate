@@ -392,7 +392,9 @@ The gradients here measure how easily the router can change its choice. Whether 
 
 We moved from observational routing traces to **direct single-expert causal interventions** on the exact `67.89 GB` `IQ1_S / Q8` `INTELLECT-4` weights (`284.33B` total, `13.80B` active, `intellect-4-i4-iq1s-q8.gguf`) running on `1x NVIDIA H200` with a custom `llama.cpp` causal graph hook and zero-copy hybrid KV + CSA/LID checkpoint cloning (`llama_memory_seq_cp(0 -> 1)`). Zero-perturbation unity passed to **`0.000e+00` max absolute logit difference and `0 / 40` routing flips** (`measured`).
 
-[Full causal report](08-intellect4-pi5/pi/results/2026-12-26-causal-interventions/) · [Complete verified summary](08-intellect4-pi5/pi/results/2026-12-26-causal-interventions/summary.json) · [Causal daemon & graph hook](08-intellect4-pi5/pi/results/2026-12-26-causal-interventions/patch_llama_causal.py) · [Six-stage 3D film plan & Manim source](08-intellect4-pi5/pi/results/2026-12-26-causal-interventions/film/SIX_STAGE_PLAN.md)
+[Full causal report](08-intellect4-pi5/pi/results/2026-12-26-causal-interventions/) · [Complete verified summary](08-intellect4-pi5/pi/results/2026-12-26-causal-interventions/summary.json) · [Causal daemon & graph hook](08-intellect4-pi5/pi/results/2026-12-26-causal-interventions/patch_llama_causal.py) · [Six-stage 3D film plan & Manim source](08-intellect4-pi5/pi/results/2026-12-26-causal-interventions/film/SIX_STAGE_PLAN.md) · [1080p30 render manifest](08-intellect4-pi5/pi/results/2026-12-26-causal-interventions/film/manifest.json)
+
+![12-frame 1080p30 contact sheet of Causal Anatomy of a 284B Router across all six Math-To-Manim 3D acts](08-intellect4-pi5/pi/results/2026-12-26-causal-interventions/film/causal-anatomy-contact-sheet.jpg)
 
 ### 1. Does the sixth expert fork generation?
 
@@ -455,10 +457,11 @@ We tested two ways to cut NVMe reads on the `16 GB` Raspberry Pi 5 without chang
 | Pi 5 trial (`--prefill-batch 64`, `n=46`) | Slab hit rate | Logical reads (`GiB`) | Physical NVMe (`GiB`) | Decode (`s/tok`) | `0`-byte parity |
 |---|---:|---:|---:|---:|---|
 | `2048 MiB` `pread` (`394` slots) | `60.71%` (`measured`) | `76.01` (`measured`) | **`85.59`** (`measured`) | **`5.19`** (`measured`) | `True` |
-| `6144 MiB` `pread` (`1,184` slots) | `69.91%` (`measured`) | `58.20` (`measured`) | **`397.18` (`4.64x`)** (`measured`) | **`19.66` (`3.79x` slower)** (`measured`) | `True` |
+| `2560 MiB` `uring O_DIRECT` (`493` slots) | `63.40%` (`measured`) | `70.80` (`-6.9%`) (`measured`) | **`206.82` (`2.42x`)** (`measured`) | **`17.35` (`3.34x` slower)** (`measured`) | `True` |
+| `6144 MiB` `pread` (`1,184` slots) | `69.91%` (`measured`) | `58.20` (`-23.4%`) (`measured`) | **`397.18` (`4.64x`)** (`measured`) | **`19.66` (`3.79x` slower)** (`measured`) | `True` |
 | `8192 MiB` `pread` (`1,579` slots) | Aborted (`~5 min`) | — | `33.81%` shared mmap resident | Thrash confirmed via `smaps_rollup` | — |
 
-The engine mmaps **`7,662.53 MiB` (`7.4829 GiB`)** of shared weights (`measured`) that are swept on every decode token. Whenever `Non-evictable RAM + Expert Slab + 7.483 GiB` exceeds `16.21 GiB`, Linux evicts shared-weight pages and re-faults them from NVMe (`+338.98 GiB` overhead at `6144 MiB` `measured`). With desktop/agent processes open, `2048 MiB` remains the fastest verified setting (`5.19 s/tok`); headless `16 GB` deployments are physically bounded near `~6.5 GiB` rather than `10 GiB`.
+The engine mmaps **`7,662.53 MiB` (`7.4829 GiB`)** of shared weights (`measured`) that are swept on every decode token. Even an `17.8%` residency shortfall at `2560 MiB` (`Pss_File = 6,299.5 / 7,662.5 MiB = 82.2%` `measured` via `smaps_rollup`) triggers sequential LRU page-cache thrashing (`+136.02 GiB` NVMe overhead even with `io_uring O_DIRECT`, vs `+338.98 GiB` under buffered `pread` at `6144 MiB` `measured`). With desktop/agent processes open, `2048 MiB` remains the fastest verified setting (`5.19 s/tok`); headless `16 GB` deployments are physically bounded near `6.1–6.6 GiB` (`MemAvailable - 7,662.5 - 1,536 MiB` paired with `--io-mode uring`) rather than `10 GiB`.
 
 ## Inside the repository
 

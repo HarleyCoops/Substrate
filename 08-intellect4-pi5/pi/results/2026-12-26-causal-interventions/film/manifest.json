@@ -1,0 +1,91 @@
+{
+  "scene_name": "CausalAnatomyJourney",
+  "quality": "1080p30",
+  "master_1080p30": {
+    "file": "causal-anatomy-intellect4-1080p30.mp4",
+    "bytes": 22179413,
+    "probe": {
+      "width": 1920,
+      "height": 1080,
+      "fps": 30.0,
+      "duration_s": 159.09,
+      "frames": 4773
+    }
+  },
+  "contact_sheet": {
+    "file": "causal-anatomy-contact-sheet-1080p30.jpg",
+    "bytes": 414441
+  },
+  "preview_webp": {
+    "file": "causal-anatomy-preview.webp",
+    "bytes": 10642504
+  },
+  "segments": [
+    {
+      "act": 1,
+      "mp4": "CausalAnatomyJourney.mp4",
+      "probe": {
+        "width": 1920,
+        "height": 1080,
+        "fps": 30.0,
+        "duration_s": 24.6,
+        "frames": 738
+      }
+    },
+    {
+      "act": 2,
+      "mp4": "CausalAnatomyJourney.mp4",
+      "probe": {
+        "width": 1920,
+        "height": 1080,
+        "fps": 30.0,
+        "duration_s": 26.1,
+        "frames": 783
+      }
+    },
+    {
+      "act": 3,
+      "mp4": "CausalAnatomyJourney.mp4",
+      "probe": {
+        "width": 1920,
+        "height": 1080,
+        "fps": 30.0,
+        "duration_s": 26.1,
+        "frames": 783
+      }
+    },
+    {
+      "act": 4,
+      "mp4": "CausalAnatomyJourney.mp4",
+      "probe": {
+        "width": 1920,
+        "height": 1080,
+        "fps": 30.0,
+        "duration_s": 28.1,
+        "frames": 843
+      }
+    },
+    {
+      "act": 5,
+      "mp4": "CausalAnatomyJourney.mp4",
+      "probe": {
+        "width": 1920,
+        "height": 1080,
+        "fps": 30.0,
+        "duration_s": 28.1,
+        "frames": 843
+      }
+    },
+    {
+      "act": 6,
+      "mp4": "CausalAnatomyJourney.mp4",
+      "probe": {
+        "width": 1920,
+        "height": 1080,
+        "fps": 30.0,
+        "duration_s": 26.1,
+        "frames": 783
+      }
+    }
+  ]
+}
