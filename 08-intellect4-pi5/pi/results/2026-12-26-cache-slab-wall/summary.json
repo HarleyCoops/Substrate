@@ -1,0 +1,94 @@
+{
+  "experiment": "Direction 3.1 — On-Pi 5 Hardware RAM-Slab Decode Scaling, Shared-Weight Page-Cache Wall, and Track 2 Exact Replay",
+  "board": "wa-pi5 (Raspberry Pi 5, 16,210 MiB RAM, 4x Cortex-A76, 1 TB NVMe)",
+  "store": "intellect-4-i4-iq1s-q8.store",
+  "shared_mmap_bytes_measured": 8034746368,
+  "shared_mmap_mib_measured": 7662.53,
+  "shared_mmap_gib_measured": 7.4829,
+  "prompt_tokens": 103,
+  "n_gen": 46,
+  "final_pos": 148,
+  "prefill_batch": 64,
+  "desktop_resident_mib_measured": 5055,
+  "mem_avail_idle_mib_measured": 11192,
+  "all_completed_parity_exact": true,
+  "logits_sha256": "28457967f69b5bc139ae8e7cf09f6e6869ededf7244db16d1fca346dc1ab1f70",
+  "routes_sha256": "0aae06a2276766326fb6341d416d1cc4a94e452dc45515a4f95e6ce31d0c61e4",
+  "completed_trials": [
+    {
+      "tag": "b64_n46_c2048m_pread",
+      "cache_mib": 2048,
+      "cache_slots": 394,
+      "io_mode": "pread (3)",
+      "wall_s": 612.06,
+      "prompt_s": 378.34,
+      "gen_s": 233.54,
+      "decode_s_per_tok": 5.19,
+      "slab_hit_rate_pct": 60.71,
+      "cache_hits": 23180,
+      "cache_misses": 15004,
+      "logical_gib": 76.01,
+      "physical_nvme_gib": 85.59,
+      "nvme_overhead_gib": 9.58,
+      "swap_delta_mib": 64.7,
+      "temp_after_c": 57.85,
+      "parity_exact": true,
+      "shared_weight_thrashing": false
+    },
+    {
+      "tag": "b64_n46_c6144m_pread",
+      "cache_mib": 6144,
+      "cache_slots": 1184,
+      "io_mode": "pread (3)",
+      "wall_s": 1286.19,
+      "prompt_s": 401.19,
+      "gen_s": 884.68,
+      "decode_s_per_tok": 19.66,
+      "slab_hit_rate_pct": 69.91,
+      "cache_hits": 26695,
+      "cache_misses": 11489,
+      "logical_gib": 58.20,
+      "physical_nvme_gib": 397.18,
+      "nvme_overhead_gib": 338.98,
+      "swap_delta_mib": 0.5,
+      "temp_after_c": 56.75,
+      "parity_exact": true,
+      "shared_weight_thrashing": true,
+      "slowdown_decode_vs_2048": 3.79,
+      "nvme_inflation_vs_2048": 4.64
+    }
+  ],
+  "aborted_trial_diagnostic": {
+    "tag": "b64_n46_c8192m_pread",
+    "cache_mib": 8192,
+    "status": "aborted after ~5 min to avoid ~390 GiB unnecessary NVMe wear once thrash confirmed via smaps_rollup",
+    "pss_anon_mib_measured": 8218.7,
+    "pss_file_resident_mib_measured": 2590.6,
+    "shared_mmap_resident_pct_measured": 33.81,
+    "buff_cache_mib_measured": 3779,
+    "mem_avail_mib_measured": 2951
+  },
+  "track2_sealed12_exact_replay": {
+    "policy_sha256": "b65cbd0d5842c0dd5ccb9396fb293cb86e971494d4f2a3956b20f757326e09a9",
+    "all_12_tasks_exact_0_block_hw_match": true,
+    "total_selections": 2806782,
+    "official_2gib_boundaries_only_tib": {
+      "A_baseline": 7.8717,
+      "B_online_residency": 7.54543,
+      "C_offline_global_pin": 7.67106,
+      "D_offline_context_prefetch": 7.71918
+    },
+    "official_2gib_with_pre_prefill_hash_warm_tib": {
+      "A_baseline": 7.8717,
+      "B_online_residency": 7.63264,
+      "C_offline_global_pin": 7.75828,
+      "D_offline_context_prefetch": 7.80639
+    },
+    "logical_ram_scaling_condition_a_tib": {
+      "2GiB_394_slots": 7.8717,
+      "8GiB_1579_slots": 4.52373,
+      "10GiB_1973_slots": 3.96534
+    }
+  },
+  "safe_slab_formula": "safe_cache_mib <= MemAvailable_idle_MiB - 7662.5 - 512 (plus non-evictable desktop/shmem footprint; use --io-mode uring O_DIRECT to avoid page-cache pollution)"
+}

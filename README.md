@@ -17,7 +17,7 @@
 
 # Substrate · The Intelligence Orchestrator
 
-**We ran all 43 layers of a 284-billion-parameter language model on a 16 GB Raspberry Pi 5.** Now we’re holding the model and the question fixed. If we change what the model sees, does it change what it does next?
+**We ran all 43 layers of a 284-billion-parameter language model on a 16 GB Raspberry Pi 5.** Now we test intelligence from both sides of the weights: changing what the model sees outside the weights, and intervening on single experts inside the weights.
 
 ## Intelligence and the environment
 
@@ -25,12 +25,12 @@ Look at the circled column above. Our entire user message to [INTELLECT-4](https
 
 **Writing an answer and writing a tool request are the same computation: predict the next token.** Executing the request is a separate act. The model can write `search_opportunities` in a sentence without anything happening.
 
-```text
-                            ┌─ ordinary reply ─────────────→ reader
-INTELLECT-4 predicts tokens ┤
-       ↑                    └─ tagged request → bridge checks it
-       │                                            │ if allowed
-       └──────── result as new input tokens ←── tool runs
+```mermaid
+flowchart LR
+  M["INTELLECT-4 predicts tokens"] -->|"ordinary reply"| R["Reader"]
+  M -->|"tagged request"| B["Bridge checks request"]
+  B -->|"if allowed"| T["Tool runs"]
+  T -->|"result as new input tokens"| M
 ```
 
 In our [native loop](#dec-24--native-tool-calling-on-the-pi), the [renderer](08-intellect4-pi5/agent/renderer_bridge.py#L265) puts the tool’s name, description and JSON parameter schema into the prompt. The model sees tokens, not a C++ function. The C++ bridge asks the [ARM64 engine](08-intellect4-pi5/engine/main.S) for one token at a time over two Linux pipes. It checks the complete request before allowing a tool to run. The result goes back into the same session. The engine keeps its attention history (the KV cache). The weights stay fixed.
@@ -46,6 +46,8 @@ The **environment** defines what the model can do, what it observes and how we s
 [Substrate](08-intellect4-pi5/) runs Prime Intellect’s INTELLECT-4 in handwritten ARM64 assembly. We used GPUs to prepare the weights. The Pi ran inference locally, without a GPU or a cloud inference API. It executed multiplication locally and used a separate relay for web searches.
 
 **The Wow! signal.** Read the circled column from top to bottom: `6`, `E`, `Q`, `U`, `J`, `5`. The model read `EQU` as a single token. The [Pi terminal capture](#the-answer-came-on-the-third-run) shows the answer streaming on the third run. At **16:37 UTC on 21 December 2026**, the Pi finished writing its [complete answer](08-intellect4-pi5/pi/results/2026-12-21-wow/visible.txt).
+
+**26 December 2026.** [Causal anatomy of a 284B router](#dec-26--causal-anatomy-of-a-284b-router) and [the 16 GB cache-slab wall on the Pi](#dec-26--the-16-gb-cache-slab-wall-on-the-pi). Direct single-expert interventions (`0.000e+00` unity audit `measured`) show when a sixth-seat swap forks free-running generation (`step 39`), uncover a Chain-of-Thought vs. routed-MoE double dissociation and `6`-brick Dakota `-pi` backbone, and measure the physical page-cache wall (`7.48 GiB` shared weights) that caps Pi 5 expert slabs.
 
 **25 December 2026.** [The sixth expert](#dec-25--the-sixth-expert). At one decision on the Pi, the expert ranked eighth on the H200 took the sixth seat. We measured how far the router input would have to move to reverse the ranking.
 
@@ -239,9 +241,9 @@ Now suppose the model misses a duplicate charge. Faster loading won’t correct 
 
 Our goal is for people and companies to keep their own task histories, private sessions and verified improvements on hardware they control. **The Pi can already run the model and show which experts it used.** The next step is to put those observations to work.
 
-[**Can overnight GPU traces make the next Pi tool call faster?**](08-intellect4-pi5/agent/GPU-TRACE-EXPERIMENT.md) We now have a [Pi baseline with adaptive loading off](#dec-23--twelve-held-out-tasks-on-the-pi). The open question is whether predicting which experts to load next can shorten the same sessions without changing the model’s answers, tool calls or routes.
+[**Can overnight GPU traces make the next Pi tool call faster?**](08-intellect4-pi5/agent/GPU-TRACE-EXPERIMENT.md) **Tested ([Dec 26 cache-slab wall](#dec-26--the-16-gb-cache-slab-wall-on-the-pi)).** Replaying all `12` held-out Pi tasks (`2,806,782` selections, verified to `0` blocks and `0` bytes against hardware) falsified offline GPU-trace steering (`Condition D`) at `2 GiB` (`Condition B` saved `-4.15%`, while pre-prefill lookahead wasted `+91.4 GiB` `measured`), and hardware slab scaling uncovered the `7.48 GiB` shared-weight page-cache wall on the `16 GB` Pi 5.
 
-[**When the same expert returns, what changes?**](08-intellect4-pi5/agent/EXPERT-CONTRIBUTION.md) Layer 24 selected expert 123 at 93 of 258 positions in the multiplication session and 1,661 of 4,784 in the Wow! run. Almost the same frequency. Did it do similar work? We propose recording the vectors it produces, then replaying one decision with its contribution removed to measure how the prediction changes.
+[**When the same expert returns, what changes?**](08-intellect4-pi5/agent/EXPERT-CONTRIBUTION.md) **Tested ([Dec 26 causal anatomy](#dec-26--causal-anatomy-of-a-284b-router)).** We executed the full norm-matched ablation protocol across `2,400` single-brick, `200` whole-layer, and `49` layer-band interventions (`0.000e+00` unity audit `measured`), isolating `6` individual `~5 MiB` bricks that flip Dakota `manipi` to singular `mani` at derivation time (`0 / 6` norm-matched control flips `measured`).
 
 ## Dec 22 · Layer-major prefill
 
@@ -385,6 +387,78 @@ We compared **123 shared token positions × 40 learned layers**. The instrumente
 The second Pi capture supplied both inputs for 117 complete positions. Using those inputs, a first-order reconstruction recovered **4,642 of 4,680** Pi sets. That is a retrospective check on one prefix. Two builds on the **same H200** differed on **876** decisions, so we cannot isolate a hardware effect.
 
 The gradients here measure how easily the router can change its choice. Whether a change helps the model recover a documented Dakota form is a separate question.
+
+## Dec 26 · Causal anatomy of a 284B router
+
+We moved from observational routing traces to **direct single-expert causal interventions** on the exact `67.89 GB` `IQ1_S / Q8` `INTELLECT-4` weights (`284.33B` total, `13.80B` active, `intellect-4-i4-iq1s-q8.gguf`) running on `1x NVIDIA H200` with a custom `llama.cpp` causal graph hook and zero-copy hybrid KV + CSA/LID checkpoint cloning (`llama_memory_seq_cp(0 -> 1)`). Zero-perturbation unity passed to **`0.000e+00` max absolute logit difference and `0 / 40` routing flips** (`measured`).
+
+[Full causal report](08-intellect4-pi5/pi/results/2026-12-26-causal-interventions/) · [Complete verified summary](08-intellect4-pi5/pi/results/2026-12-26-causal-interventions/summary.json) · [Causal daemon & graph hook](08-intellect4-pi5/pi/results/2026-12-26-causal-interventions/patch_llama_causal.py) · [Six-stage 3D film plan & Manim source](08-intellect4-pi5/pi/results/2026-12-26-causal-interventions/film/SIX_STAGE_PLAN.md)
+
+### 1. Does the sixth expert fork generation?
+
+At `01-C1-t04`, prompt position `16` (`0`-indexed `15`), Layer `16`, baseline routes reproduced `[205, 190, 37, 2, 15, 100]` verbatim (`Expert 100` in slot `5`, effective norm `||c_5|| = 3.224` `measured`; exact same-layer norm-matched control `Expert 15` in slot `4`, `||c_4|| = 2.833` `measured`).
+
+| Intervention at ONE prompt position (`pos 15`, `L16`) | Same-pos `L17..42` flips | Same-pos `KL (nats)` | `pos 16..122` KV route flips | `pos 16..122` argmax flips | Free-running `64`-tok rollout (`pos 92..155`) |
+|---|---:|---:|---:|---:|---|
+| `swap(100 -> 179)` (Rank 8, observed Pi/GPU swap) | `15 / 26` (`measured`) | `0.08597` (`measured`) | `352` (`3.29 / pos`) (`measured`) | `9 / 107` (`measured`) | `0 / 64` diverged (`measured`) |
+| `swap(100 -> 30)` (Rank 7 runner-up) | `14 / 26` (`measured`) | `0.05147` (`measured`) | `340` (`3.18 / pos`) (`measured`) | `5 / 107` (`measured`) | **Fork at step `39` (`24 / 64` differ)** (`measured`) |
+| `suppress(100, 0.0x)` (zero 6th expert) | `15 / 26` (`measured`) | `0.09570` (`measured`) | `320` (`2.99 / pos`) (`measured`) | `8 / 107` (`measured`) | **Fork at step `39` (`24 / 64` differ)** (`measured`) |
+| `suppress(E15, 0.0x)` (norm-matched control) | `6 / 26` (`measured`) | `0.04994` (`measured`) | `312` (`2.92 / pos`) (`measured`) | `5 / 107` (`measured`) | `0 / 64` diverged (`measured`) |
+| `suppress(E205, 0.0x)` (Rank-1 expert) | `14 / 26` (`measured`) | `0.06248` (`measured`) | `288` (`2.69 / pos`) (`measured`) | `4 / 107` (`measured`) | **Fork at step `39` (`24 / 64` differ)** (`measured`) |
+
+Perturbing the **sixth-place** expert `E100` produced a larger same-position routing cascade (`15 / 26` layers) and higher logit KL (`0.08597–0.09570 nats`) than zeroing Rank-1 `E205` (`0.06248 nats`) and nearly `2x` its norm-matched control `E15` (`6 / 26` layers, `0.04994 nats` `measured`). In free-running greedy generation `76` tokens later, challenger identity decided the outcome: `100 -> 179` was absorbed across all `64` generated tokens (`0 / 64` differ), whereas `100 -> 30` and zeroing `E100` forked the live output at step `39` (`24 / 64` tokens diverged — matching Rank-1 `E205` while norm-matched `E15` stayed `0 / 64` `measured`). Across all `40` real hair-trigger decisions swept from `geometry.csv`, **`5 / 40` (`12.5%`) single-expert boundary swaps immediately flipped the next-token argmax** (`measured`).
+
+### 2. Dakota `-pi` animacy: CoT double dissociation and opponent-process circuit
+
+Across `2,400` single-brick ablations, `200` whole-layer ablations, and `49` multi-layer band ablations on Dakota `run-03 / B-notes` and a matched zero-CoT direct-answer probe, we found a sharp **double dissociation** between derivation time and post-Chain-of-Thought emission:
+
+```mermaid
+flowchart LR
+  Ctx["Dakota B-notes Context"]
+  subgraph Live["Live Derivation (1st CoT pos 725/726/905 & Zero-CoT pos 306/336)"]
+    Early["L0..34 Routed Experts<br/>1sg / Singular Lexical Prior<br/>(Ablating L15..34 boosts wacipi +5.82 logits)"]
+    Backbone["Animate Plural Backbone (manipi)<br/>L28:E11, L34:E251, L36:E17,<br/>L40:E69, L42:E16, L42:E127<br/>(6/240 single bricks flip plural -> singular)"]
+    Late["Compositional Override (L40..42 + L17:E156)<br/>L42:E207 & 6th-slot L17:E156<br/>(Ablating L40..42 collapses zero-CoT wacipi 19x)"]
+    Early -->|"Competes with"| Backbone
+    Early -->|"Overridden by"| Late
+  end
+  subgraph Post["Post-CoT Final Answer (pos 1050 / 1080)"]
+    Copy["Attention + Dense Shared Expert KV Copy<br/>(Zeroing ALL 43 routed layers leaves<br/>p(man)=0.9764 and p(ipi)=0.9913, 0 flips)"]
+  end
+  Ctx --> Live
+  Live -->|"Writes answer into CoT KV"| Post
+```
+
+| Decision Point | Regime | Baseline `p(t)` vs `p(a)` | Single-brick flips (`240`) | Zero `last3_L40_42` `p(t)` (`flip`) | Zero `all_learned_L3_42` `p(t)` (`flip`) |
+|---|---|---:|---:|---:|---:|
+| `first_cot_manipi_branch` (`pos 725`, `' man'` vs `' mani'`) | 1st CoT | `0.6309` vs `0.2413` | **`6 / 240` (all -> `' mani'`)** | `0.1596` (**`True`**) | **`0.0877` (`True`, `p(' mani')=0.9070`)** |
+| `first_cot_manipi_suffix` (`pos 726`, `'ipi'` vs `'i'`) | 1st CoT | `0.7084` vs `0.0000` | **`4 / 240` (all -> `'api'`)** | `0.2777` (`False`) | **`0.1700` (`True`)** |
+| `first_cot_wacipi_comp` (`pos 905`, `'ipi'` vs `'i'`) | 1st CoT | `0.7303` vs `0.1640` | `0 / 240` (`3 / 40` layers) | **`0.1565` (`True`, `p('i')=0.1831`)** | **`0.1461` (`True`)** |
+| `zero_cot_item5_branch` (`pos 306`, `' man'` vs `' mani'`) | Zero-CoT | `0.0663` vs `0.9313` | `0 / 240` (fails without CoT) | `0.0150` (`p(' mani')=0.9841`) | `0.0081` (`-8.2x` plural prob) |
+| `zero_cot_item6_wacipi` (`pos 336`, `'ipi'` vs `'i'`) | Zero-CoT | `0.3294` vs `0.2598` | **`2 / 240` (both -> `'i'`)** | **`0.0173` (`True`, `dM=-3.356`)** | **`0.1785` (`True`)** |
+| `post_cot_item5_branch` (`pos 1050`, `' man'` vs `' mani'`) | Post-CoT | `0.9891` vs `0.0099` | `0 / 240` | `0.9725` (`False`) | **`0.9255` (`False`, all-43 = `0.9764`)** |
+| `post_cot_item6_wacipi` (`pos 1080`, `'ipi'` vs `'i'`) | Post-CoT | `0.9985` vs `0.0001` | `0 / 240` | `0.9934` (`False`) | **`0.9928` (`False`, all-43 = `0.9913`)** |
+
+- **CoT vs. MoE double dissociation:** Ablating routed experts on post-CoT final-answer tokens (`pos 1050`, `pos 1080`) produces `0 / 1,200` single-brick flips and `0` flips even with all `43` routed layers zeroed (`p = 0.9764–0.9913` `measured`), because attention plus the dense shared expert copies the answer from `<|thought|>` KV state. Intervening at the **first live derivation** inside `<|thought|>` (`pos 725`) reverses plural `manipi` to singular `mani` (`p(' mani') = 0.9070`), with **`6` individual `~5 MiB` bricks** (`L34:E251`, `L42:E16`, `L40:E69`, `L36:E17`, `L42:E127`, `L28:E11`) each flipping `argmax` alone (`0 / 6` flips on exact norm-matched controls `measured`). On the separate zero-CoT Item 5 prefix (`pos 306`), the top `3 / 240` bricks replicate identically (`L28:E11`, `L36:E17`, `L42:E127`, `11x–20x` above controls with opposite sign `measured`).
+- **Early/mid lexical prior vs. final-3-layer compositional override:** On compositional `waćipi`, zeroing early/mid routed bands (`L0..34`) **increases** `'ipi'` (`mid_L15_34`: `0.3294 -> 0.8016`, `+5.82` logits zero-CoT; `early_L3_14`: `0.7303 -> 0.8974`, `+2.74` logits first-CoT `measured`), whereas zeroing only `L40..42` collapses zero-CoT `'ipi'` `19x` (`0.3294 -> 0.0173`, `dM = -3.356` `measured`) and flips first-CoT `pos 905` back to 1sg `'i'`. Individually, `L42:E207` and sixth-slot `L17:E156` (`slot 5`, `||c|| = 3.77`) each flip zero-CoT `waćipi -> waćiŋ` (`measured`).
+- **Scope and limits:** All interventions used the quantized `67.89 GB` `IQ1_S / Q8` weights on `1x H200` (not BF16) on one Dakota session (`run-03 / B-notes`) plus its matched zero-CoT probe; raw `<|thought|>` text is not published, and generalization across other verbs and languages remains to be tested.
+
+## Dec 26 · The 16 GB cache-slab wall on the Pi
+
+We tested two ways to cut NVMe reads on the `16 GB` Raspberry Pi 5 without changing a single output token: offline GPU-trace cache steering ([GPU-TRACE-EXPERIMENT.md](08-intellect4-pi5/agent/GPU-TRACE-EXPERIMENT.md)) and expanding the engine's RAM expert slab (`--cache-mib`). Both produced clear negative results that narrow what actually works on real hardware.
+
+[Full cache-slab wall report](08-intellect4-pi5/pi/results/2026-12-26-cache-slab-wall/) · [Summary JSON](08-intellect4-pi5/pi/results/2026-12-26-cache-slab-wall/summary.json) · [Hardware trial log](08-intellect4-pi5/pi/results/2026-12-26-cache-slab-wall/trials.jsonl)
+
+- **Exact `0`-block replay of all `12` held-out Pi tasks (`2,806,782` selections):** After harvesting `584` GPU sessions (`444,637` positions, `114,716,346` selections) on the `48` training/validation families, `Pi5CacheSimulator(slots=394, prefill_batch=64)` matched all `12 / 12` hardware Condition A runs to **`0` blocks and `0` bytes** (`measured`). Replaying at `2 GiB` falsified offline GPU-trace steering (`Condition D`: `7.7192 TiB`, `-1.94%`) against simple online behavioral residency (`Condition B`: `7.5454 TiB`, `-4.15%` vs `Condition A` `7.8717 TiB`), and showed that pre-prefill hash lookahead under `batch=64` wasted `+91.4 GiB` with `0` hits (`measured`).
+- **Physical `7.48 GiB` shared-weight page-cache wall on `wa-pi5`:** On the exact `103`-token `multiply(17, 23)` prompt + `46` decode tokens (`--prefill-batch 64 --kv-f32 --io-mode pread`), enlarging `--cache-mib` from `2048` to `6144` cut logical expert reads by `-23.4%` (`76.01 -> 58.20 GiB`) with byte-identical logits and routes, **yet exploded physical NVMe reads `4.64x` (`85.59 -> 397.18 GiB`) and slowed decode `3.79x` (`5.19 -> 19.66 s/tok` `measured`)**:
+
+| Pi 5 trial (`--prefill-batch 64`, `n=46`) | Slab hit rate | Logical reads (`GiB`) | Physical NVMe (`GiB`) | Decode (`s/tok`) | `0`-byte parity |
+|---|---:|---:|---:|---:|---|
+| `2048 MiB` `pread` (`394` slots) | `60.71%` (`measured`) | `76.01` (`measured`) | **`85.59`** (`measured`) | **`5.19`** (`measured`) | `True` |
+| `6144 MiB` `pread` (`1,184` slots) | `69.91%` (`measured`) | `58.20` (`measured`) | **`397.18` (`4.64x`)** (`measured`) | **`19.66` (`3.79x` slower)** (`measured`) | `True` |
+| `8192 MiB` `pread` (`1,579` slots) | Aborted (`~5 min`) | — | `33.81%` shared mmap resident | Thrash confirmed via `smaps_rollup` | — |
+
+The engine mmaps **`7,662.53 MiB` (`7.4829 GiB`)** of shared weights (`measured`) that are swept on every decode token. Whenever `Non-evictable RAM + Expert Slab + 7.483 GiB` exceeds `16.21 GiB`, Linux evicts shared-weight pages and re-faults them from NVMe (`+338.98 GiB` overhead at `6144 MiB` `measured`). With desktop/agent processes open, `2048 MiB` remains the fastest verified setting (`5.19 s/tok`); headless `16 GB` deployments are physically bounded near `~6.5 GiB` rather than `10 GiB`.
 
 ## Inside the repository
 
