@@ -1,0 +1,15 @@
+{
+  "hostname": "wa-pi5-christian-01",
+  "machine": "aarch64",
+  "kernel": "6.18.65+rpt-rpi-2712",
+  "device_model": "Raspberry Pi 5 Model B Rev 1.1",
+  "cpu_count": 4,
+  "mem_total_kib": 16599232,
+  "python_version": "3.13.5",
+  "numpy_version": "2.5.5",
+  "engine_binary": "/home/christian/substrate-looped-wsp/09-looped-wsp-pi5/build/wsp-pi5",
+  "engine_bytes": 42112,
+  "engine_sha256": "0e7a23a5862bd865825ffd188294d87119df715887df3da85846c4fc46394c3e",
+  "engine_zero_libc": true,
+  "timestamp_utc": "2026-12-27T16:58:38Z"
+}

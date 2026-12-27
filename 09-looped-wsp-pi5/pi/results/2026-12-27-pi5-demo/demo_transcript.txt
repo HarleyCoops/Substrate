@@ -1,0 +1,58 @@
+==============================================================================
+SUBSTRATE · LOOPED WEIGHT-SPACE PROGRAMMING ON RASPBERRY PI 5
+==============================================================================
+Host:   Raspberry Pi 5 Model B Rev 1.1 (aarch64, 4 cores)
+Engine: /home/christian/substrate-looped-wsp/09-looped-wsp-pi5/build/wsp-pi5 (42112 bytes, zero_libc=True)
+SHA256: 0e7a23a5862bd865825ffd188294d87119df715887df3da85846c4fc46394c3e
+
+--- ACT 2: LIVE MAZE-HARD WAVE PROPAGATION (NEURAL HIDDEN-STATE TRACE) ---
+Maze 30x30: store=28 KiB, nnz=922, loops=150/1800 (early_stopped=1), time=432.82 ms, path=74 steps, verified=True, trace_frames=151
+
+Final solved 30x30 maze from ARM64 wsp-pi5:
+##############################
+#S#             #   #       ##
+#o# ##### ####### # # # ##  ##
+#o#   # #             #   # ##
+#o### # ################# # ##
+#ooo#       # #       #   # ##
+###o####### # # ##### # ### ##
+#  o#   #     #   # # # #   ##
+# #o# # # ####### # # # # ####
+# oo  # # #ooooo# # #   #   ##
+# o#### # #o###o#ooo##### # ##
+#oo     # #o# #ooo#o#     # ##
+#o### ### #o# #####o# ### # ##
+#ooo#     #o#   #  o#   #   ##
+###o#######o# ### #o##  ######
+# #ooooo#ooo# #   #o  # #   ##
+# #####o#o### # ###o# # # ####
+#     #ooo#   #   #o# # #   ##
+#####  #### ## ## #o# # ### ##
+#         #     # #o# #   # ##
+# ##  ### # ### # #o# ### # ##
+#   #   # #   #   #o#   # # ##
+### # # # ### #####o##### # ##
+#   # #   #   #   #ooo#   # ##
+# ##### ### ### # ###o# ### ##
+#     #   # #   # #  ooooo# ##
+# ### ##### ### # # #####o  ##
+#               # #      ooG##
+########## ###################
+##############################
+Out-of-distribution 128x128 maze (16,384 cells, identical 922 nonzeros): loops=2294, path=1146 steps, time=130397.0 ms, verified=True
+
+--- ACT 3: SUBSTRATE WEIGHT-SPACE SURGERY (ZERO TRAINING) ---
+  [Reverse Wave (4w) ] modified= 4 weights, steps= 74, walls_crossed= 0, changed_vs_base=False, time=373.13 ms, verified=True
+  [Wall Phase (6w)   ] modified= 6 weights, steps= 52, walls_crossed= 6, changed_vs_base=True, time=287.56 ms, verified=True
+  [Reverse Tie (72w) ] modified=72 weights, steps= 74, walls_crossed= 0, changed_vs_base=True, time=376.86 ms, verified=True
+
+--- ACT 4: MULTI-TASK ALGORITHMIC REASONING ON ONE 42 KiB ARM64 BINARY ---
+  [Hanoi N=10]   1023 optimal moves, KV-cached, time=    46.6 ms, verified=True
+  [Hanoi N=14]  16383 optimal moves, KV-cached, time= 14043.1 ms, verified=True
+  [maze_size_1k          ] store=  16 KiB, nnz=   136, loops= 1170/ 1415, time= 24619.1 ms -> '###    ##   #     #    #       ## ## # #  ##  # '
+  [sudoku_extreme        ] store= 268 KiB, nnz= 17014, loops=  649/40000, time=  2010.9 ms -> '319286547278345619564719238431862975782591364695'
+  [satlib                ] store= 384 KiB, nnz= 27228, loops=  716/  716, time= 53793.7 ms -> 'SAT 1 2 3 -4 5 -6 7 8 9 -10 -11 -12 -13 -14 -15 '
+  [planbench_blocksworld ] store=5752 KiB, nnz=482146, loops=   11/   16, time=129879.5 ms -> 'unstack the red block from on top of the yellow '
+  [clrs_lcs_length       ] store=3964 KiB, nnz=334313, loops=    2/   12, time=     3.6 ms -> '[[-1 -1 1 1], [-1 -1 1 1], [-1 -1 -1 -1], [-1 -1'
+
+[html] Wrote interactive Pi 5 trace replay to pi/results/2026-12-27-pi5-demo/demo_replay.html

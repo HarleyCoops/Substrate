@@ -47,6 +47,8 @@ The **environment** defines what the model can do, what it observes and how we s
 
 **The Wow! signal.** Read the circled column from top to bottom: `6`, `E`, `Q`, `U`, `J`, `5`. The model read `EQU` as a single token. The [Pi terminal capture](#the-answer-came-on-the-third-run) shows the answer streaming on the third run. At **16:37 UTC on 21 December 2026**, the Pi finished writing its [complete answer](08-intellect4-pi5/pi/results/2026-12-21-wow/visible.txt).
 
+**27 December 2026.** [Looped Weight-Space Programming on the Pi](#dec-27--looped-weight-space-programming-on-the-pi). We ported Substrate's freestanding zero-`libc` ARMv8.2-A engine architecture to [LoopedWSP](https://arxiv.org/abs/2612.41432) (`09-looped-wsp-pi5/`, **42,112-byte** static ELF, full FP64 precision). One binary runs 15 algorithmic transformers on the Pi 5 up to **138.1x faster** than NumPy, solves 128x128 mazes and Sudoku-Extreme locally, executes Section 8 weight-space surgery (**4, 6, and 72 weights**, `20 / 20` exact with zero training), and serves as a live HTTP co-processor for Prime Intellect's `rfp-gym`.
+
 **26 December 2026.** [Causal anatomy of a 284B router](#dec-26--causal-anatomy-of-a-284b-router) and [the 16 GB cache-slab wall on the Pi](#dec-26--the-16-gb-cache-slab-wall-on-the-pi). Direct single-expert interventions (`0.000e+00` unity audit `measured`) show when a sixth-seat swap forks free-running generation (`step 39`), uncover a Chain-of-Thought vs. routed-MoE double dissociation and `6`-brick Dakota `-pi` backbone, and measure the physical page-cache wall (`7.48 GiB` shared weights) that caps Pi 5 expert slabs.
 
 **25 December 2026.** [The sixth expert](#dec-25--the-sixth-expert). At one decision on the Pi, the expert ranked eighth on the H200 took the sixth seat. We measured how far the router input would have to move to reverse the ranking.
@@ -463,10 +465,48 @@ We tested two ways to cut NVMe reads on the `16 GB` Raspberry Pi 5 without chang
 
 The engine mmaps **`7,662.53 MiB` (`7.4829 GiB`)** of shared weights (`measured`) that are swept on every decode token. Even an `17.8%` residency shortfall at `2560 MiB` (`Pss_File = 6,299.5 / 7,662.5 MiB = 82.2%` `measured` via `smaps_rollup`) triggers sequential LRU page-cache thrashing (`+136.02 GiB` NVMe overhead even with `io_uring O_DIRECT`, vs `+338.98 GiB` under buffered `pread` at `6144 MiB` `measured`). With desktop/agent processes open, `2048 MiB` remains the fastest verified setting (`5.19 s/tok`); headless `16 GB` deployments are physically bounded near `6.1–6.6 GiB` (`MemAvailable - 7,662.5 - 1,536 MiB` paired with `--io-mode uring`) rather than `10 GiB`.
 
+## Dec 27 · Looped Weight-Space Programming on the Pi
+
+We applied Substrate's freestanding ARM64 engine design to the opposite extreme of weight space: **Looped Weight-Space Programming** ([arXiv:2612.41432](https://arxiv.org/abs/2612.41432)), where algorithmic solvers are written directly into sparse transformer weights and iterated hundreds to thousands of times. [`09-looped-wsp-pi5/`](09-looped-wsp-pi5/) compiles `3,812` lines of ARMv8.2-A assembly into a **`42,112`-byte** zero-`libc` static ELF (`build/wsp-pi5`, SHA-256 `0e7a23a5862bd865825ffd188294d87119df715887df3da85846c4fc46394c3e`) and packs both `networks/` and `more_networks/` into `SUBWSP1` sparse FP64 stores (`16 KiB`–`5.75 MiB`).
+
+<p align="center">
+  <img src="assets/looped-wsp/maze-wave-pi5.gif" width="76%" alt="Animated 30x30 Maze-Hard BFS wave and shortest path filling itself in from real per-loop hidden states captured on Raspberry Pi 5 ARM64 assembly (wsp-pi5).">
+</p>
+
+*Real neural hidden-state replay (`--trace-frames`) captured live from `wsp-pi5` on Raspberry Pi 5 (`432.8 ms` measured, early-stopped at loop `150 / 1,800`, `28 KiB` store with `922` nonzeros). The cyan BFS wavefront (residual dims `7–9`) propagates from `G` to `S`, and the orange pointer trace (dim `14`) fills the shortest path back to `G`.*
+
+<p align="center">
+  <img src="assets/looped-wsp/maze-surgery-4panel.png" width="100%" alt="Four-panel Raspberry Pi 5 Weight-Space Surgery comparison: Baseline (0 weights), Reverse Wave (4 weights), Wall Phase crossing 6 walls (6 weights), and Reverse Tie-Break taking an alternate shortest corridor (72 weights).">
+</p>
+
+*Section 8 Weight-Space Surgery executed directly on packed `SUBWSP1` stores on the Pi 5 with zero retraining (`20 / 20` exact across all four behavioral rules).*
+
+| Benchmark on Raspberry Pi 5 (single-core ARM64 `wsp-pi5`) | Store | Nonzeros | `wsp-pi5` (measured) | NumPy Ref (measured) | Speedup |
+|---|---:|---:|---:|---:|---:|
+| `clrs_lcs_length` (`more_networks`) | 3,964 KiB | 334,313 | **4.1 ms** | 560.8 ms | **138.1x** |
+| `boolean_expressions` (BBH) | 108 KiB | 6,756 | **19.85 ms** | 1,459.3 ms | **73.5x** |
+| `graph` (shortest path, 13 edges) | 32 KiB | 642 | **0.92 ms** | 64.5 ms | **69.8x** |
+| `chains` (8-hop arithmetic) | 28 KiB | 698 | **0.044 ms** | 1.40 ms | **31.6x** |
+| `web_of_lies` (BBEH, 27 layers, prefix KV) | 836 KiB | 44,550 | **80.66 ms** | 2,081.1 ms | **25.8x** |
+| `maze` 30x30 (exact 5x5 grid, 150 loops) | 28 KiB | 922 | **467.9 ms** | 4,795.6 ms | **10.3x** |
+| `hanoi` N=10 / N=14 (1,023 / 16,383 moves) | 72 KiB | 3,686 | **63.4 ms / 14.04 s** | 575.8 ms / — | **9.1x** |
+| `sudoku_extreme` (converges at loop `649 / 40,000`) | 268 KiB | 17,014 | **2.01 s** | — | PASS |
+| `maze` 128x128 (OOD, `16,384` cells, same `922` nonzeros) | 28 KiB | 922 | **130.4 s** | — | PASS |
+
+- **Honest scope:** Speedups come from exploiting `95%–99.97%` structural sparsity in CSC/CSR FP64 assembly, register-fused ReLU-gated MLPs, zero Python loop overhead, and exact fixed-point early stopping. On large dense `O(N^2)` attention (`planbench_blocksworld`, `n = 2,398`, `14` heads), single-threaded `wsp-pi5` (`129.8 s`) trails 4-thread OpenBLAS NumPy (`53.4 s`, `0.41x`).
+- **Live web demo & RL gym bridge:** [`09-looped-wsp-pi5/pi/server.py`](09-looped-wsp-pi5/pi/server.py) serves an interactive maze-drawing + weight-space surgery web workbench and `/api/solve` JSON endpoint straight from the Pi 5, wired into Prime Intellect's `rfp-gym` (`verifiers v1`) as `LoopedWspToolset` (`wsp_*`: `0.017 ms` adjustment chains, `0.147 ms` dependency graphs, `6.54 ms` boolean mandatory gates, `162.6 ms` 3-SAT constraints, `2.04 s` Sudoku-Extreme — `10 / 10` live Pi 5 tests verified over Tailscale).
+
+<p align="center">
+  <img src="assets/looped-wsp/live-workbench-pi5.png" width="92%" alt="Live Raspberry Pi 5 Looped-Transformer Workbench executing 17-clue Sudoku-Extreme on wsp-pi5 in 2041.663 ms (649 / 40000 loops, Verified PASS).">
+</p>
+
+[Full `09-looped-wsp-pi5` documentation](09-looped-wsp-pi5/) · [Verified Pi 5 benchmark & surgery JSONs](09-looped-wsp-pi5/pi/results/2026-12-27-pi5-demo/) · [Interactive HTML5 replay](09-looped-wsp-pi5/pi/results/2026-12-27-pi5-demo/demo_replay.html) · [Pi 5 runbook](09-looped-wsp-pi5/pi/RUNBOOK.md) · [Tweet thread](09-looped-wsp-pi5/pi/results/2026-12-27-pi5-demo/tweet_thread.md)
+
 ## Inside the repository
 
 | Start here | What you’ll find |
 |---|---|
+| [LoopedWSP Pi 5 engine](09-looped-wsp-pi5/) · [Live Pi 5 demo server](09-looped-wsp-pi5/pi/server.py) | 42 KiB zero-`libc` ARM64 looped-transformer engine, weight-space surgery, and live HTTP API |
 | [Pi agent runbook](08-intellect4-pi5/agent/RUNBOOK.md) · [Engine runbook](08-intellect4-pi5/pi/RUNBOOK.md) | Build and run instructions, prerequisites and reference checks |
 | [ARM64 engine](08-intellect4-pi5/engine/main.S) · [Router](08-intellect4-pi5/engine/router.S) · [Cache](08-intellect4-pi5/engine/cache.S) | How the Pi selects experts and reads their weights |
 | [Recorded run](08-intellect4-pi5/pi/results/2026-12-20-multiply/) · [Figure script](08-intellect4-pi5/pi/results/2026-12-20-multiply/plot.py) | Inspect the exchange and rebuild the first-call chart |

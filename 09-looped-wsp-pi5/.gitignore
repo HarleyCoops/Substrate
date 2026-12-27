@@ -1,0 +1,10 @@
+build/
+*.wsp
+*.bin
+*.f64
+*.u32
+*.log
+*.npz
+__pycache__/
+*.pyc
+.pytest_cache/

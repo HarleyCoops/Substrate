@@ -1,0 +1,34 @@
+{
+  "baseline": {
+    "weights_modified": 0,
+    "mazes_tested": 20,
+    "mazes_passed": 20,
+    "accuracy_pct": 100.0,
+    "paths_diverged_from_baseline": 0,
+    "mean_ms_per_30x30_maze": 436.2032746
+  },
+  "reverse_origin": {
+    "weights_modified": 4,
+    "mazes_tested": 20,
+    "mazes_passed": 20,
+    "accuracy_pct": 100.0,
+    "paths_diverged_from_baseline": 0,
+    "mean_ms_per_30x30_maze": 443.2622394
+  },
+  "wall_phase": {
+    "weights_modified": 6,
+    "mazes_tested": 20,
+    "mazes_passed": 20,
+    "accuracy_pct": 100.0,
+    "paths_diverged_from_baseline": 20,
+    "mean_ms_per_30x30_maze": 264.403387
+  },
+  "reverse_tiebreak": {
+    "weights_modified": 72,
+    "mazes_tested": 20,
+    "mazes_passed": 20,
+    "accuracy_pct": 100.0,
+    "paths_diverged_from_baseline": 12,
+    "mean_ms_per_30x30_maze": 437.1735611999999
+  }
+}
