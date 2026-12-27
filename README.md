@@ -1,3 +1,12 @@
+<p align="center">
+  <a id="star-history" href="https://www.star-history.com/#HarleyCoops/Substrate&amp;Date">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=HarleyCoops/Substrate&amp;type=date&amp;legend=top-left&amp;theme=dark">
+      <img src="https://api.star-history.com/svg?repos=HarleyCoops/Substrate&amp;type=date&amp;legend=top-left" width="800" alt="GitHub stars for HarleyCoops/Substrate over time">
+    </picture>
+  </a>
+</p>
+
 # Substrate · The Intelligence Orchestrator
 
 **Dec 27 · Looped Weight-Space Programming on a Raspberry Pi 5 (`42 KiB` zero-`libc` ARM64 — up to `138.1x` faster than NumPy).** We ported Substrate's freestanding ARMv8.2-A engine design to **Looped Weight-Space Programming** ([arXiv:2612.41432](https://arxiv.org/abs/2612.41432), [`mbzuai-oryx/LoopedWSP`](https://github.com/mbzuai-oryx/LoopedWSP)): one **`42,112`-byte** static ELF (`09-looped-wsp-pi5/`, zero `libc`, zero `libm`, SHA-256 `0e7a23a5862bd865825ffd188294d87119df715887df3da85846c4fc46394c3e`) runs 15 LLM-written sparse FP64 algorithmic transformers natively on a Raspberry Pi 5, executes live 4-, 6-, and 72-weight surgery with zero retraining, and serves as a real-time HTTP co-processor for Prime Intellect's `rfp-gym`. Zero task-specific solver code exists in the binary — swap the `.wsp` store, swap the algorithm.
@@ -40,15 +49,6 @@
 </p>
 
 [Full `09-looped-wsp-pi5` documentation](09-looped-wsp-pi5/) · [Verified Pi 5 benchmark & surgery JSONs](09-looped-wsp-pi5/pi/results/2026-12-27-pi5-demo/) · [Interactive HTML5 replay](09-looped-wsp-pi5/pi/results/2026-12-27-pi5-demo/demo_replay.html) · [Pi 5 runbook](09-looped-wsp-pi5/pi/RUNBOOK.md) · [Tweet thread](09-looped-wsp-pi5/pi/results/2026-12-27-pi5-demo/tweet_thread.md)
-
-<p align="center">
-  <a id="star-history" href="https://www.star-history.com/#HarleyCoops/Substrate&amp;Date">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=HarleyCoops/Substrate&amp;type=date&amp;legend=top-left&amp;theme=dark">
-      <img src="https://api.star-history.com/svg?repos=HarleyCoops/Substrate&amp;type=date&amp;legend=top-left" width="800" alt="GitHub stars for HarleyCoops/Substrate over time">
-    </picture>
-  </a>
-</p>
 
 ---
 
