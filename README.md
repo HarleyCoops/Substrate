@@ -19,9 +19,37 @@
 
 ## Dec 27 · Looped Weight-Space Programming on the Pi (42 KiB Zero-`libc` ARM64)
 
-### Real-Work Application: Dakota1890 Indigenous Language Engine (`132 KiB` Total, \$0 Training)
+### Real-Work Application: Dakota1890 Indigenous Language Engine (`dakota-riggs-pi5` + `132 KiB` Rule Transformers, \$0 Training)
 
-Beyond the paper's algorithmic benchmarks, we compiled **real Dakota1890 linguistics** (Stephen R. Riggs, *A Dakota-English Dictionary*, 1890; [`Dakota1890`](https://github.com/HarleyCoops/Dakota1890)) analytically into three `SUBWSP1` sparse FP64 transformers (`dakota_ortho.wsp` `20 KiB`, `dakota_syllabify.wsp` `48 KiB`, `dakota_morph.wsp` `64 KiB` — **`132 KiB` total, `4,445` nonzeros**) running natively on the **unchanged `42,112`-byte `build/wsp-pi5` binary** with **zero training**:
+Beyond the paper's algorithmic benchmarks, we compiled **real Dakota1890 linguistics AND the full 1890 dictionary graph** (Stephen R. Riggs, *A Dakota-English Dictionary*, 1890; [`Dakota1890`](https://github.com/HarleyCoops/Dakota1890)) analytically into `SUBWSP1` sparse FP64 looped transformers with **zero training (\$0.00 compute)**:
+
+#### Option 2 · Full Riggs (1890) Lexicon Graph in One Zero-`libc` Pi 5 ARM64 Binary (`dakota-riggs-pi5`)
+
+We compiled the **entire 1890 Riggs Dakota-English & English-Dakota Lexicon Graph** (`15,057` Dakota headwords / `16,227` entries, `6,211` English headwords / `6,579` senses, and `3,348` acyclic `derived_from` morphological graph edges up to 5 hops deep) into **`dakota_lexicon.wsp`** (`4.88 MiB`, `391,406` nonzeros, `d_model = 2,067`, `2` layers, `0` attention heads, `vocab_out = 21,269`) and linked it with the exact same ARM64 sparse Transformer kernels + UTF-8 dictionary card payload into one self-contained, zero-`libc`, zero-Python Raspberry Pi 5 executable **`build/dakota-riggs-pi5`** (`13.2 MiB`, SHA-256 `a2e9bfd32c3e...`). Bit-exact parity with the unchanged `42,112`-byte `build/wsp-pi5` binary is **`9 / 9 (100.0%)`**.
+
+<p align="center">
+  <img src="assets/looped-wsp/riggs-lexicon-pi5.png" width="100%" alt="Full Stephen R. Riggs (1890) Lexicon Graph compiled into one zero-libc Raspberry Pi 5 ARM64 binary: 99.95% exact (0.9996 reward) across all 5,884 LexGym tasks in 7.05 s (1.085 ms median), 5-hop etymology walk wićoćaŋtahde -> ya inside looped transformer iterations, and 1-weight edge surgery sever_single_edge_ahda.">
+</p>
+
+| Full Riggs Lexicon Binary (`dakota-riggs-pi5`, Pi 5 ARM64) | Split | N | Exact | LexGym Reward | Pi 5 Median | Loops | Base `Inkling-2-Small` (\$0) | Tinker SFT Pass 3 (\$33.70) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| `en_to_dak` (English -> Dakota) | `eval_recall` | 300 | **100.00%** | **1.0000** | 1.095 ms | 2 | 5.3% | 85.3% |
+| `gloss` (Dakota -> English) | `eval_recall` | 300 | **100.00%** | **1.0000** | 1.252 ms | 2 | 0.7% | 81.7% |
+| `lookup_gloss` (Dictionary lookup) | `eval_heldout_rule` | 1,401 | **99.93%** | **0.9993** | 1.075 ms | 2 | 76.7% | 100.0% |
+| `lookup_root_gloss` (2-hop neural graph walk) | `eval_heldout_rule` | 225 | **100.00%** | **1.0000** | 1.544 ms | 3 | 89.3% | 100.0% |
+| `pos` / `root` / `syllabify` | `eval_heldout_rule` | 3,176 | **100.00%** | **1.0000** | 1.08 ms | 2 | 29.3–38.0% | 72.0–90.7% |
+| `inflect` (Full Riggs forms) | `eval_heldout_rule` | 482 | **99.59%** | **0.9967** | 1.083 ms | 2 | 0.0% | 49.3% |
+| **All 8 LexGym Tasks Combined** | **All** | **5,884** | **99.95%** | **0.9996** | **1.085 ms** (`835 q/s`) | **2–3** | **27.8%** | **82.3%** |
+
+- **Multi-Hop Etymology Walks & 1-Weight Graph Surgery on Pi 5 (zero retraining):**
+  - `wićoćaŋtahde` walks **5 morphological hops** inside the Looped Transformer's iterations (`wićoćaŋtahde -> ćaŋtahde -> ahde -> ahda -> hda -> ya`, `7` loops, bit-exact early stop, **`3.43 ms`**).
+  - `sever_single_edge_ahda` (**1 single weight edited** out of `391,406`: `nnz 391,406 -> 391,405`): snaps `ahda -> hda` so `wićoćaŋtahde` halts cleanly at **`ahda`** (`5` loops, `2.61 ms`) while sibling 4-hop chain `kahdica -> kahdi -> ahdi -> hdi -> hi` (`6` loops) stays **100% untouched**.
+  - `sever_etymology` (`3,348w`): `lookup_gloss` stays **`99.93%`** while 2-hop `lookup_root_gloss` collapses **`100.00% -> 2.22%`**; `holdout_mask` (`1,411w`): held-out `lookup_gloss` drops **`99.93% -> 0.00%`** while train recall stays **`100.00%`**; `disable_english_half` (`6,211w`): `en_to_dak` drops **`100.00% -> 0.00%`** while Dakota `gloss` stays **`100.00%`**.
+  - [Full verified Riggs Lexicon Pi 5 results & SHA256SUMS](09-looped-wsp-pi5/pi/results/2026-12-27-dakota-lexicon/) · [Standalone ARM64 assembly (`dakota_riggs_main.S`)](09-looped-wsp-pi5/engine/dakota_riggs_main.S) · [Graph compiler (`compile_lexicon.py`)](09-looped-wsp-pi5/dakota/compile_lexicon.py)
+
+#### Option 1 · Pure-Rule Zero-Memorization Dakota1890 Transformers (`132 KiB` Total, Unseen Held-Out Families)
+
+For pure rule generalization on completely unseen word families with **zero dictionary lookup**, three compact compiled transformers (`dakota_ortho.wsp` `20 KiB`, `dakota_syllabify.wsp` `48 KiB`, `dakota_morph.wsp` `64 KiB` — **`132 KiB` total, `4,445` nonzeros**) run natively on the **unchanged `42,112`-byte `build/wsp-pi5` binary**:
 
 <p align="center">
   <img src="assets/looped-wsp/dakota-wsp-pi5.png" width="100%" alt="Dakota1890 Weight-Space Programming on Raspberry Pi 5: 83.2% exact (0.929 reward, 98.35% boundary F1) across 1,446 unseen Riggs words at 0.555 ms/word, 39.0% exact / 0.463 F1 reward across 482 unseen inflect verbs at 1.444 ms/verb, and all 8 live dialect/ablaut/-pi weight-space surgeries.">

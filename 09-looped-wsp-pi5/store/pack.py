@@ -262,7 +262,49 @@ class PayloadBuilder:
         self.buf.extend(data)
         return rel_off
 
-    def add_sparse_csr(self, name: str, arr: np.ndarray) -> dict[str, Any]:
+    def add_sparse_csr(self, name: str, arr: Any) -> dict[str, Any]:
+        if isinstance(arr, dict) and arr.get("sparse_coo"):
+            n_rows, n_cols = int(arr["shape"][0]), int(arr["shape"][1])
+            rows = np.asarray(arr["rows"], dtype=np.int64)
+            cols = np.asarray(arr["cols"], dtype=np.int64)
+            vals = np.asarray(arr["vals"], dtype="<f8")
+            vals = np.where(vals == 0.0, 0.0, vals)
+            nz = vals != 0.0
+            rows, cols, vals = rows[nz], cols[nz], vals[nz]
+            if len(vals):
+                order = np.lexsort((cols, rows))
+                rows, cols, vals = rows[order], cols[order], vals[order]
+            cols_u = np.ascontiguousarray(cols, dtype="<u4")
+            vals_f = np.ascontiguousarray(vals, dtype="<f8")
+            counts = np.bincount(rows, minlength=n_rows) if n_rows > 0 else np.zeros(0, dtype=np.int64)
+            ptr = np.zeros(n_rows + 1, dtype="<u4")
+            if n_rows > 0:
+                ptr[1:] = np.cumsum(counts, dtype=np.uint32)
+            nnz = int(len(vals_f))
+            ptr_rel = self.append_aligned(ptr.tobytes()) if n_rows > 0 else -1
+            idx_rel = self.append_aligned(cols_u.tobytes()) if nnz > 0 else -1
+            val_rel = self.append_aligned(vals_f.tobytes()) if nnz > 0 else -1
+            h = hashlib.sha256()
+            h.update(struct.pack("<III", STORAGE_CSR, n_rows, n_cols))
+            if n_rows > 0:
+                h.update(ptr.tobytes())
+            if nnz > 0:
+                h.update(cols_u.tobytes())
+                h.update(vals_f.tobytes())
+            rec = {
+                "name": name,
+                "storage": STORAGE_CSR,
+                "n_rows": n_rows,
+                "n_cols": n_cols,
+                "nnz": nnz,
+                "ptr_rel": ptr_rel,
+                "idx_rel": idx_rel,
+                "val_rel": val_rel,
+                "sha256": h.hexdigest(),
+                "hash_mode": "sparse",
+            }
+            self.records.append(rec)
+            return rec
         arr = canonicalize_f64(arr)
         assert arr.ndim == 2
         n_rows, n_cols = int(arr.shape[0]), int(arr.shape[1])
@@ -292,7 +334,49 @@ class PayloadBuilder:
         self.records.append(rec)
         return rec
 
-    def add_sparse_csc(self, name: str, arr: np.ndarray) -> dict[str, Any]:
+    def add_sparse_csc(self, name: str, arr: Any) -> dict[str, Any]:
+        if isinstance(arr, dict) and arr.get("sparse_coo"):
+            n_rows, n_cols = int(arr["shape"][0]), int(arr["shape"][1])
+            rows = np.asarray(arr["rows"], dtype=np.int64)
+            cols = np.asarray(arr["cols"], dtype=np.int64)
+            vals = np.asarray(arr["vals"], dtype="<f8")
+            vals = np.where(vals == 0.0, 0.0, vals)
+            nz = vals != 0.0
+            rows, cols, vals = rows[nz], cols[nz], vals[nz]
+            if len(vals):
+                order = np.lexsort((rows, cols))
+                rows, cols, vals = rows[order], cols[order], vals[order]
+            rows_u = np.ascontiguousarray(rows, dtype="<u4")
+            vals_f = np.ascontiguousarray(vals, dtype="<f8")
+            counts = np.bincount(cols, minlength=n_cols) if n_cols > 0 else np.zeros(0, dtype=np.int64)
+            ptr = np.zeros(n_cols + 1, dtype="<u4")
+            if n_cols > 0:
+                ptr[1:] = np.cumsum(counts, dtype=np.uint32)
+            nnz = int(len(vals_f))
+            ptr_rel = self.append_aligned(ptr.tobytes()) if n_cols > 0 else -1
+            idx_rel = self.append_aligned(rows_u.tobytes()) if nnz > 0 else -1
+            val_rel = self.append_aligned(vals_f.tobytes()) if nnz > 0 else -1
+            h = hashlib.sha256()
+            h.update(struct.pack("<III", STORAGE_CSC, n_rows, n_cols))
+            if n_cols > 0:
+                h.update(ptr.tobytes())
+            if nnz > 0:
+                h.update(rows_u.tobytes())
+                h.update(vals_f.tobytes())
+            rec = {
+                "name": name,
+                "storage": STORAGE_CSC,
+                "n_rows": n_rows,
+                "n_cols": n_cols,
+                "nnz": nnz,
+                "ptr_rel": ptr_rel,
+                "idx_rel": idx_rel,
+                "val_rel": val_rel,
+                "sha256": h.hexdigest(),
+                "hash_mode": "sparse",
+            }
+            self.records.append(rec)
+            return rec
         arr = canonicalize_f64(arr)
         assert arr.ndim == 2
         n_rows, n_cols = int(arr.shape[0]), int(arr.shape[1])
@@ -462,6 +546,7 @@ def pack_model_to_wsp(
                 "shape": [r["n_rows"], r["n_cols"]],
                 "nnz": r["nnz"],
                 "sha256": r["sha256"],
+                **({"hash_mode": r["hash_mode"]} if "hash_mode" in r else {}),
             }
             for r in pb.records
         ],

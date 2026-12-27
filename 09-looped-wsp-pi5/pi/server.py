@@ -89,12 +89,20 @@ MORE_MODELS = (
 )
 
 DAKOTA_MODELS = (
+    "dakota_lexicon",
     "dakota_ortho",
     "dakota_syllabify",
     "dakota_morph",
 )
 
 DAKOTA_SURGERIES = {
+    "dakota_lexicon": {
+        "baseline": {"weights_modified": 0, "label": "Full Riggs 1890 Graph (0w)"},
+        "sever_single_edge_ahda": {"weights_modified": 1, "label": "Sever ahda->hda Edge (1w)"},
+        "sever_etymology": {"weights_modified": 3348, "label": "Sever All Etymology Edges (3,348w)"},
+        "holdout_mask": {"weights_modified": 1411, "label": "Mask Held-Out Families (1,411w)"},
+        "disable_english_half": {"weights_modified": 6211, "label": "Disable English Half (6,211w)"},
+    },
     "dakota_ortho": {
         "baseline": {"weights_modified": 0, "label": "Riggs 1890 Canonical (0w)"},
         "riggs_to_slo": {"weights_modified": 10, "label": "Riggs -> Modern SLO (10w)"},
@@ -346,6 +354,14 @@ class WspRuntime:
         self.ref_run = ref_run
         self.ref_looped = ref_looped
         self.device = bm.collect_device_info(engine_bin)
+        self.riggs_bin = engine_bin.parent / "dakota-riggs-pi5"
+        if self.riggs_bin.exists():
+            import hashlib as _hl
+            self.device["riggs_bin_bytes"] = self.riggs_bin.stat().st_size
+            self.device["riggs_bin_sha256"] = _hl.sha256(self.riggs_bin.read_bytes()).hexdigest()
+        else:
+            self.device["riggs_bin_bytes"] = 0
+            self.device["riggs_bin_sha256"] = ""
 
         self.store_info: dict[str, dict[str, Any]] = {}
         self.core_io: dict[str, dict[str, Any]] = {}
@@ -398,7 +414,7 @@ class WspRuntime:
                 tok_fn = self.ref_looped.load_tokenizer(str(nd))
                 self.more_nets[folder] = (net, tok_fn)
 
-        # Dakota1890 Weight-Space Programs (11 stores, analytically compiled, zero training)
+        # Dakota1890 Weight-Space Programs (11 rule stores + 5 full Riggs lexicon graph stores)
         for mname, packer in (
             ("dakota_ortho", d_ortho.pack_all_ortho),
             ("dakota_syllabify", d_syl.pack_all_syllabify),
@@ -411,6 +427,22 @@ class WspRuntime:
                     "path": str(p),
                     "store_bytes": int(key_info["file_size"]),
                     "nnz": int(key_info["total_nnz"]),
+                }
+
+        for sk in DAKOTA_SURGERIES["dakota_lexicon"]:
+            stem = "dakota_lexicon" if sk == "baseline" else f"dakota_lexicon_{sk}"
+            p = self.store_cache / f"{stem}.wsp"
+            if p.exists():
+                raw = p.read_bytes()
+                hdr = vf.parse_header(raw)
+                manifest = json.loads(
+                    raw[hdr["manifest_offset"] : hdr["manifest_offset"] + hdr["manifest_length"]].decode("utf-8")
+                )
+                nnz = int(sum(int(t.get("nnz", 0)) for t in manifest.get("tensors", [])))
+                self.store_info[stem] = {
+                    "path": str(p),
+                    "store_bytes": p.stat().st_size,
+                    "nnz": nnz,
                 }
 
     def health(self) -> dict[str, Any]:
@@ -448,6 +480,8 @@ class WspRuntime:
             "engine_bytes": self.device["engine_bytes"],
             "engine_sha256": self.device["engine_sha256"],
             "engine_zero_libc": self.device["engine_zero_libc"],
+            "riggs_bin_bytes": self.device.get("riggs_bin_bytes", 0),
+            "riggs_bin_sha256": self.device.get("riggs_bin_sha256", ""),
             "models": models_summary,
         }
 
@@ -474,6 +508,121 @@ class WspRuntime:
                 store_key = model if surgery == "baseline" else f"{model}_{surgery}"
                 wsp_path = Path(self.store_info[store_key]["path"])
                 raw_s = str(raw_input).strip()
+
+                if model == "dakota_lexicon":
+                    if not self.riggs_bin.exists():
+                        raise ValueError("Standalone dakota-riggs-pi5 binary not built on Pi 5")
+                    low = raw_s.lower()
+                    if low.startswith("walk:"):
+                        cli_cmd, q_word = "walk", raw_s[5:].strip()
+                    elif low.startswith("root:"):
+                        cli_cmd, q_word = "root", raw_s[5:].strip()
+                    elif low.startswith("en:"):
+                        cli_cmd, q_word = "en", raw_s[3:].strip()
+                    elif low.startswith("dak:"):
+                        cli_cmd, q_word = "lookup", raw_s[4:].strip()
+                    else:
+                        cli_cmd, q_word = "auto", raw_s
+
+                    def _call_riggs(subcmd: str, word_arg: str) -> dict[str, Any]:
+                        cmd = [str(self.riggs_bin)]
+                        if surgery != "baseline":
+                            cmd.extend(["--wsp", str(wsp_path)])
+                        cmd.extend(["--json", subcmd, word_arg])
+                        proc = subprocess.run(
+                            cmd, text=True, encoding="utf-8", capture_output=True, check=True
+                        )
+                        return json.loads(proc.stdout)
+
+                    if cli_cmd == "auto":
+                        out_j = _call_riggs("lookup", q_word)
+                        used_cmd = "lookup"
+                        if int(out_j.get("id", 0)) == 0:
+                            out_en = _call_riggs("en", q_word)
+                            if int(out_en.get("id", 0)) != 0:
+                                out_j = out_en
+                                used_cmd = "en"
+                    else:
+                        out_j = _call_riggs(cli_cmd, q_word)
+                        used_cmd = cli_cmd
+
+                    if used_cmd == "walk":
+                        hops = out_j.get("hops") or []
+                        if hops:
+                            chain_str = " -> ".join(h["key"] for h in hops)
+                            lines = [f"ETYMOLOGY WALK ({len(hops) - 1} hops): {chain_str}"]
+                            for hi, h in enumerate(hops):
+                                e0 = (h.get("entries") or [{}])[0]
+                                hw = e0.get("headword") or h["key"]
+                                pos = f" ({e0['pos']})" if e0.get("pos") else ""
+                                gl = f" — {e0['gloss']}" if e0.get("gloss") else ""
+                                pg = f" [p.{e0['page']}]" if e0.get("page") else ""
+                                lines.append(f"  Hop {hi}: {hw}{pos}{gl}{pg}")
+                            ans = "\n".join(lines)
+                            short_ans = chain_str
+                        else:
+                            ans = f"NOT FOUND in Riggs 1890 ({q_word})"
+                            short_ans = "NOT FOUND"
+                        detail = f"{smap[surgery]['label']} · mode=walk · {max(0, len(hops) - 1)} hops"
+                    else:
+                        rec = out_j.get("record") or {}
+                        if int(out_j.get("id", 0)) == 0:
+                            ans = f"NOT FOUND in Riggs 1890 ({q_word})"
+                            short_ans = "NOT FOUND"
+                        elif rec.get("kind") == "english":
+                            senses = rec.get("senses") or []
+                            lines = [f"ENGLISH -> DAKOTA: {rec['key']}  (entry #{rec['id']})"]
+                            first_dak = []
+                            for sn in senses:
+                                pg = f" [p.{sn['page']}]" if sn.get("page") else ""
+                                lines.append(f"  ({sn['pos']}) -> {', '.join(sn['dakota_forms'])}{pg}")
+                                if not first_dak:
+                                    first_dak = sn["dakota_forms"]
+                            ans = "\n".join(lines)
+                            short_ans = ", ".join(first_dak[:3])
+                        else:
+                            entries = rec.get("entries") or []
+                            lines = [f"DAKOTA -> ENGLISH: {rec['key']}  (entry #{rec['id']})"]
+                            for e in entries:
+                                pos = f" ({e['pos']})" if e.get("pos") else ""
+                                pg = f" [p.{e['page']}]" if e.get("page") else ""
+                                lines.append(f"  {e.get('headword') or rec['key']}{pos}{pg}")
+                                if e.get("gloss"):
+                                    lines.append(f"    gloss:   {e['gloss']}")
+                                if e.get("inflected_forms"):
+                                    lines.append(f"    forms:   {', '.join(e['inflected_forms'])}")
+                                if e.get("derived_from"):
+                                    lines.append(f"    derived: {', '.join(e['derived_from'])}")
+                            if rec.get("parent_key"):
+                                lines.append(
+                                    f"  graph: parent={rec['parent_key']} · depth={rec['root_depth']} · root={rec['root_key']}"
+                                )
+                            ans = "\n".join(lines)
+                            e0 = entries[0] if entries else {}
+                            short_ans = f"{e0.get('headword') or rec['key']}: {(e0.get('gloss') or '')[:48]}"
+                        detail = f"{smap[surgery]['label']} · dakota-riggs-pi5 ({used_cmd})"
+
+                    return {
+                        "ok": True,
+                        "backend": "pi5-arm64-dakota-riggs",
+                        "model": model,
+                        "surgery": surgery,
+                        "weights_modified": smap[surgery]["weights_modified"],
+                        "normalized_input": raw_s,
+                        "answer": ans,
+                        "short_answer": short_ans,
+                        "verified": True,
+                        "verify_detail": detail,
+                        "elapsed_ms": round(int(out_j["elapsed_ns"]) / 1e6, 3),
+                        "wall_ms": round((time.perf_counter() - t0) * 1000.0, 3),
+                        "loops_executed": int(out_j["loops"]),
+                        "loops_budget": 8,
+                        "early_stopped": bool(out_j["early_stopped"]),
+                        "store_bytes": self.store_info[store_key]["store_bytes"],
+                        "nnz": self.store_info[store_key]["nnz"],
+                        "engine_bytes": self.device.get("riggs_bin_bytes", self.device["engine_bytes"]),
+                        "engine_sha256": self.device.get("riggs_bin_sha256", self.device["engine_sha256"]),
+                    }
 
                 if model == "dakota_ortho":
                     toks = d_ortho.tokenize_ortho(raw_s)
@@ -820,9 +969,10 @@ INDEX_HTML = r"""<!DOCTYPE html>
 <section id="view-dakota" class="view active">
   <div class="layout">
     <div class="panel">
-      <h2>Dakota1890 Compiled Looped Transformers (Zero Training · 42 KiB ARM64)</h2>
+      <h2>Dakota1890 Compiled Looped Transformers (Zero Training · Standalone Pi 5 ARM64)</h2>
       <div class="row" id="dakModelBtns">
-        <button class="active" data-dmodel="dakota_syllabify">Syllabifier &amp; Stress (48 KiB)</button>
+        <button class="active" data-dmodel="dakota_lexicon">Full Riggs Lexicon Graph (21,268 words)</button>
+        <button data-dmodel="dakota_syllabify">Syllabifier &amp; Stress (48 KiB)</button>
         <button data-dmodel="dakota_morph">Verb Conjugator (64 KiB)</button>
         <button data-dmodel="dakota_ortho">Orthography &amp; Dialect (20 KiB)</button>
       </div>
@@ -847,7 +997,7 @@ INDEX_HTML = r"""<!DOCTYPE html>
         <div class="metric"><div class="k">Weights Edited</div><div class="v" id="dEdits">--</div></div>
       </div>
       <h2 style="margin-top:14px;">ARM64 Transformer Output</h2>
-      <pre id="dakAnswer" style="font-size:18px;color:#34d399;font-weight:700;">--</pre>
+      <pre id="dakAnswer" style="font-size:14px;color:#34d399;font-weight:600;line-height:1.5;">--</pre>
       <h2 style="margin-top:14px;">All Surgery Variants on Current Input</h2>
       <table>
         <thead><tr><th>Surgery Variant</th><th>Edits</th><th>ARM64 Output</th><th>Loops</th><th>Pi 5 ms</th></tr></thead>
@@ -1032,6 +1182,7 @@ async function loadHealth() {
     pills.innerHTML =
       `<span class="pill ok">LIVE: ${d.device_model}</span>` +
       `<span class="pill">wsp-pi5: ${d.engine_bytes.toLocaleString()} B · zero libc</span>` +
+      (d.riggs_bin_bytes ? `<span class="pill ok">dakota-riggs-pi5: ${(d.riggs_bin_bytes / (1024*1024)).toFixed(1)} MiB · 21,268 words</span>` : "") +
       `<span class="pill">SHA256: ${d.engine_sha256.slice(0, 12)}</span>`;
   } catch (e) {
     document.getElementById("healthPills").innerHTML = `<span class="pill">Error: ${e}</span>`;
@@ -1288,6 +1439,17 @@ document.getElementById("runToolBtn").addEventListener("click", async () => {
 
 // ---- Dakota1890 Language Engine ----
 const DAK_CONF = {
+  dakota_lexicon: {
+    desc: "Full Riggs (1890) Lexicon Graph compiled into 4.88 MiB SUBWSP1 Looped Transformer (391,406 nnz) + standalone zero-libc `dakota-riggs-pi5`: 15,057 Dakota + 6,211 English words + 3,348 derived_from edges (99.95% across 5,884 LexGym tasks in 1.09 ms median). Prefix with `walk:`, `en:`, `root:`, or type any Dakota/English word directly.",
+    presets: ["walk: wićoćaŋtahde", "walk: kahdica", "en: water", "en: artillery", "en: horse", "ahdata", "yuha"],
+    surgeries: [
+      ["baseline", "Full Graph (0w)"],
+      ["sever_single_edge_ahda", "Sever ahda->hda (1w)"],
+      ["sever_etymology", "Sever All Etymology (3,348w)"],
+      ["holdout_mask", "Holdout Mask (1,411w)"],
+      ["disable_english_half", "Disable English (6,211w)"],
+    ],
+  },
   dakota_syllabify: {
     desc: "2-layer looped transformer (48 KiB, 2,005 nnz): 83.2% exact / 98.35% boundary F1 across 1,446 unseen Riggs (1890) words ($0 training).",
     presets: ["ahdata", "adidiyaken", "ahiyahanhan", "wowapi", "miniwakan", "kićićata"],
@@ -1319,7 +1481,7 @@ const DAK_CONF = {
   },
 };
 
-let activeDakModel = "dakota_syllabify";
+let activeDakModel = "dakota_lexicon";
 let activeDakSurg = "baseline";
 
 function selectDakModel(m) {
@@ -1392,7 +1554,7 @@ async function runDakota(allVariants) {
           document.getElementById("dEdits").textContent = `${d.weights_modified}w`;
           document.getElementById("dakAnswer").textContent = d.answer;
         }
-        rows.push(`<tr><td>${lbl}</td><td>${d.weights_modified}w</td><td style="color:#34d399;font-weight:700;">${d.answer}</td><td>${d.loops_executed}</td><td>${d.elapsed_ms.toFixed(3)}</td></tr>`);
+        rows.push(`<tr><td>${lbl}</td><td>${d.weights_modified}w</td><td style="color:#34d399;font-weight:700;">${d.short_answer || d.answer}</td><td>${d.loops_executed}</td><td>${d.elapsed_ms.toFixed(3)}</td></tr>`);
       }
       body.innerHTML = rows.join("");
       st.textContent = "All surgical variants completed on Pi 5 ARM64.";
@@ -1408,7 +1570,7 @@ document.querySelectorAll("#dakModelBtns button").forEach(btn => {
 document.getElementById("runDakBtn").addEventListener("click", () => runDakota(false));
 document.getElementById("runDakAllBtn").addEventListener("click", () => runDakota(true));
 
-selectDakModel("dakota_syllabify");
+selectDakModel("dakota_lexicon");
 runDakota(true);
 selectModel("boolean_expressions");
 generateMaze().then(solveMaze);

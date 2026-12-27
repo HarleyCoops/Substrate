@@ -1,0 +1,352 @@
+{
+  "date": "2026-12-27",
+  "device": {
+    "hostname": "wa-pi5-christian-01",
+    "machine": "aarch64",
+    "kernel": "6.18.65+rpt-rpi-2712",
+    "device_model": "Raspberry Pi 5 Model B Rev 1.1",
+    "cpu_count": 4,
+    "mem_total_kib": 16599232,
+    "wsp_bin_bytes": 42112,
+    "wsp_bin_sha256": "0e7a23a5862bd865825ffd188294d87119df715887df3da85846c4fc46394c3e",
+    "riggs_bin_bytes": 13905112,
+    "riggs_bin_sha256": "a2e9bfd32c3e0a74c6c762b1c5b95eaa5cbe6151354ab189ddd26e4666279b56",
+    "timestamp_utc": "2026-12-27T19:27:37Z"
+  },
+  "binary_info": {
+    "binary": "dakota-riggs-pi5",
+    "zero_libc": true,
+    "n_dakota": 15057,
+    "n_english": 6211,
+    "wsp_bytes": 5120000,
+    "payload_bytes": 8732672
+  },
+  "wsp_store": {
+    "path": "/home/christian/substrate-looped-wsp/09-looped-wsp-pi5/build/stores/dakota_lexicon.wsp",
+    "bytes": 5120000,
+    "sha256": "5452c6b813e5e9123449e21d52ca259c1f7c9c98f89ae9fc6edc0cde7dac3acc",
+    "d_model": 2067,
+    "n_layers": 2,
+    "total_heads": 0,
+    "vocab_out": 21269,
+    "nnz": 391406
+  },
+  "parity_wsp_pi5_vs_riggs_bin": {
+    "n_checked": 9,
+    "all_bit_exact": true,
+    "checks": [
+      {
+        "cmd": "lookup",
+        "query": "ahdata",
+        "wsp_pi5_id": 100,
+        "wsp_pi5_loops": 2,
+        "wsp_pi5_ms": 1.2539,
+        "riggs_bin_id": 100,
+        "riggs_bin_loops": 2,
+        "riggs_bin_ms": 1.297,
+        "bit_exact_parity": true
+      },
+      {
+        "cmd": "lookup",
+        "query": "A-hda'-ta",
+        "wsp_pi5_id": 100,
+        "wsp_pi5_loops": 2,
+        "wsp_pi5_ms": 1.244,
+        "riggs_bin_id": 100,
+        "riggs_bin_loops": 2,
+        "riggs_bin_ms": 1.2516,
+        "bit_exact_parity": true
+      },
+      {
+        "cmd": "lookup",
+        "query": "wačipi",
+        "wsp_pi5_id": 0,
+        "wsp_pi5_loops": 1,
+        "wsp_pi5_ms": 0.8286,
+        "riggs_bin_id": 0,
+        "riggs_bin_loops": 1,
+        "riggs_bin_ms": 0.8076,
+        "bit_exact_parity": true
+      },
+      {
+        "cmd": "en",
+        "query": "water",
+        "wsp_pi5_id": 21086,
+        "wsp_pi5_loops": 2,
+        "wsp_pi5_ms": 1.2253,
+        "riggs_bin_id": 21086,
+        "riggs_bin_loops": 2,
+        "riggs_bin_ms": 1.2507,
+        "bit_exact_parity": true
+      },
+      {
+        "cmd": "en",
+        "query": "artillery",
+        "wsp_pi5_id": 15437,
+        "wsp_pi5_loops": 2,
+        "wsp_pi5_ms": 1.266,
+        "riggs_bin_id": 15437,
+        "riggs_bin_loops": 2,
+        "riggs_bin_ms": 1.2651,
+        "bit_exact_parity": true
+      },
+      {
+        "cmd": "root",
+        "query": "agugu",
+        "wsp_pi5_id": 65,
+        "wsp_pi5_loops": 3,
+        "wsp_pi5_ms": 1.7411,
+        "riggs_bin_id": 65,
+        "riggs_bin_loops": 3,
+        "riggs_bin_ms": 1.6904,
+        "bit_exact_parity": true
+      },
+      {
+        "cmd": "walk",
+        "query": "wićoćaŋtahde",
+        "wsp_pi5_id": 12770,
+        "wsp_pi5_loops": 7,
+        "wsp_pi5_ms": 3.4317,
+        "riggs_bin_id": 12770,
+        "riggs_bin_loops": 7,
+        "riggs_bin_ms": 3.4817,
+        "bit_exact_parity": true
+      },
+      {
+        "cmd": "walk",
+        "query": "kahdica",
+        "wsp_pi5_id": 2809,
+        "wsp_pi5_loops": 6,
+        "wsp_pi5_ms": 3.025,
+        "riggs_bin_id": 2809,
+        "riggs_bin_loops": 6,
+        "riggs_bin_ms": 3.0709,
+        "bit_exact_parity": true
+      },
+      {
+        "cmd": "lookup",
+        "query": "zzzznotaword",
+        "wsp_pi5_id": 0,
+        "wsp_pi5_loops": 1,
+        "wsp_pi5_ms": 0.8374,
+        "riggs_bin_id": 0,
+        "riggs_bin_loops": 1,
+        "riggs_bin_ms": 0.7841,
+        "bit_exact_parity": true
+      }
+    ]
+  },
+  "multihop_walk_showcase": [
+    {
+      "query": "wićoćaŋtahde",
+      "chain": [
+        "wićoćaŋtahde",
+        "ćaŋtahde",
+        "ahde",
+        "ahda",
+        "hda",
+        "ya"
+      ],
+      "hops": 5,
+      "loops": 7,
+      "early_stopped": true,
+      "elapsed_ms": 3.434,
+      "root_gloss": "1. It is prefixed to a large class of verbs, and signifies that the action is done with the mouth, by biting, talking, etc.; as, yaksa, to bite off. 2. It is prefixed to adjectives, and sometimes nouns, making of them verbs signifying to speak of as such or to make so with the mouth; as, wašte, good, yawašte, to call good, to bless; wićašta, man, yawićašta, to speak of as a man. In these cases the different persons are formed as in ya, to go."
+    },
+    {
+      "query": "kahdica",
+      "chain": [
+        "kahdica",
+        "kahdi",
+        "ahdi",
+        "hdi",
+        "hi"
+      ],
+      "hops": 4,
+      "loops": 6,
+      "early_stopped": true,
+      "elapsed_ms": 2.9082,
+      "root_gloss": "a tooth, teeth; the bit or edge of an axe; the point of any thing"
+    },
+    {
+      "query": "ćaŋtahde",
+      "chain": [
+        "ćaŋtahde",
+        "ahde",
+        "ahda",
+        "hda",
+        "ya"
+      ],
+      "hops": 4,
+      "loops": 6,
+      "early_stopped": true,
+      "elapsed_ms": 2.9974,
+      "root_gloss": "1. It is prefixed to a large class of verbs, and signifies that the action is done with the mouth, by biting, talking, etc.; as, yaksa, to bite off. 2. It is prefixed to adjectives, and sometimes nouns, making of them verbs signifying to speak of as such or to make so with the mouth; as, wašte, good, yawašte, to call good, to bless; wićašta, man, yawićašta, to speak of as a man. In these cases the different persons are formed as in ya, to go."
+    },
+    {
+      "query": "iyokan",
+      "chain": [
+        "iyokan",
+        "iyokata",
+        "okata",
+        "kata"
+      ],
+      "hops": 3,
+      "loops": 5,
+      "early_stopped": true,
+      "elapsed_ms": 2.5692,
+      "root_gloss": "warm, hot; applied both to persons and things"
+    },
+    {
+      "query": "agugu",
+      "chain": [
+        "agugu",
+        "agu"
+      ],
+      "hops": 1,
+      "loops": 3,
+      "early_stopped": true,
+      "elapsed_ms": 1.6331,
+      "root_gloss": "burnt on"
+    }
+  ],
+  "lexgym_5884_benchmark": {
+    "n_total": 5884,
+    "exact": 0.9995,
+    "reward": 0.9996,
+    "mean_arm64_ms": 1.174,
+    "median_arm64_ms": 1.0851,
+    "p95_arm64_ms": 1.5812,
+    "total_wall_s": 7.045,
+    "qps": 835.2,
+    "by_task": {
+      "en_to_dak": {
+        "n": 300,
+        "exact": 1.0,
+        "reward": 1.0,
+        "mean_ms": 1.1696,
+        "median_ms": 1.0946,
+        "mean_loops": 2
+      },
+      "gloss": {
+        "n": 300,
+        "exact": 1.0,
+        "reward": 1.0,
+        "mean_ms": 1.2737,
+        "median_ms": 1.252,
+        "mean_loops": 2
+      },
+      "inflect": {
+        "n": 482,
+        "exact": 0.9959,
+        "reward": 0.9967,
+        "mean_ms": 1.1472,
+        "median_ms": 1.0828,
+        "mean_loops": 2
+      },
+      "lookup_gloss": {
+        "n": 1401,
+        "exact": 0.9993,
+        "reward": 0.9993,
+        "mean_ms": 1.1484,
+        "median_ms": 1.0748,
+        "mean_loops": 2
+      },
+      "lookup_root_gloss": {
+        "n": 225,
+        "exact": 1.0,
+        "reward": 1.0,
+        "mean_ms": 1.6267,
+        "median_ms": 1.5435,
+        "mean_loops": 3
+      },
+      "pos": {
+        "n": 1443,
+        "exact": 1.0,
+        "reward": 1.0,
+        "mean_ms": 1.149,
+        "median_ms": 1.0771,
+        "mean_loops": 2
+      },
+      "root": {
+        "n": 287,
+        "exact": 1.0,
+        "reward": 1.0,
+        "mean_ms": 1.1405,
+        "median_ms": 1.0875,
+        "mean_loops": 2
+      },
+      "syllabify": {
+        "n": 1446,
+        "exact": 1.0,
+        "reward": 1.0,
+        "mean_ms": 1.1491,
+        "median_ms": 1.0791,
+        "mean_loops": 2
+      }
+    }
+  },
+  "surgeries": {
+    "sever_single_edge_ahda_1w": {
+      "weights_modified": 1,
+      "wico_chain": [
+        "wićoćaŋtahde",
+        "ćaŋtahde",
+        "ahde",
+        "ahda"
+      ],
+      "wico_loops": 5,
+      "wico_ms": 2.611,
+      "sibling_kahdica_chain": [
+        "kahdica",
+        "kahdi",
+        "ahdi",
+        "hdi",
+        "hi"
+      ],
+      "sibling_kahdica_loops": 6,
+      "verified": true
+    },
+    "sever_etymology_3348w": {
+      "weights_modified": 3348,
+      "lookup_gloss_exact": 0.9993,
+      "lookup_gloss_reward": 0.9993,
+      "lookup_root_gloss_exact": 0.0222,
+      "lookup_root_gloss_reward": 0.2526
+    },
+    "holdout_mask_1411w": {
+      "weights_modified": 1411,
+      "heldout_lookup_gloss_exact": 0.0,
+      "train_recall_gloss_exact": 1.0,
+      "train_recall_en_to_dak_exact": 1.0
+    },
+    "disable_english_half_6211w": {
+      "weights_modified": 6211,
+      "recall_en_to_dak_exact": 0.0,
+      "recall_dakota_gloss_exact": 1.0
+    }
+  },
+  "inkling_2_small_reference": {
+    "base_all_exact": 0.278,
+    "base_all_reward": 0.3478,
+    "base_recall_exact": 0.03,
+    "base_recall_reward": 0.0889,
+    "base_gloss_exact": 0.0067,
+    "base_en_to_dak_exact": 0.0533,
+    "base_lookup_gloss_exact": 0.7667,
+    "base_lookup_root_gloss_exact": 0.8933,
+    "sft3_cost_usd": 33.7,
+    "sft3_all_exact": 0.8233,
+    "sft3_all_reward": 0.8621,
+    "sft3_recall_exact": 0.835,
+    "sft3_recall_reward": 0.8871,
+    "sft3_gloss_exact": 0.8167,
+    "sft3_en_to_dak_exact": 0.8533,
+    "sft3_lookup_gloss_exact": 1.0,
+    "sft3_lookup_root_gloss_exact": 1.0,
+    "sft3_pos_exact": 0.72,
+    "sft3_root_exact": 0.7733,
+    "sft3_syllabify_exact": 0.9067,
+    "sft3_inflect_exact": 0.4933
+  }
+}

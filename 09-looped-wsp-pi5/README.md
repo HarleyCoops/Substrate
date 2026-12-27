@@ -92,9 +92,15 @@ Measured natively on **Raspberry Pi 5 Model B Rev 1.1** (`wa-pi5-christian-01`, 
 
 ## Live Pi 5 Web Demo Server, Dakota1890 Engine & Prime Intellect `rfp-gym` Integration
 
-### Dakota1890 Weight-Space Programming (`dakota/`, `132 KiB` Total, \$0 Training)
+### Dakota1890 Weight-Space Programming (`dakota/`, Full Riggs Lexicon Binary + `132 KiB` Rule Models, \$0 Training)
 
-Three analytically compiled `SUBWSP1` models (`dakota_ortho.wsp` `20 KiB`, `dakota_syllabify.wsp` `48 KiB`, `dakota_morph.wsp` `64 KiB`) run real Riggs (1890) Dakota orthography, syllabification, verb conjugation, and live Dakota↔Lakota / `-pi` / ablaut Weight-Space Surgery directly on the **unchanged `42,112`-byte `build/wsp-pi5` binary** (`83.20%` exact / `0.9289` reward / `98.35%` boundary F1 across all `1,446` unseen held-out Riggs words in `0.555 ms/word`, `39.00%` exact / `0.4630` F1 reward across all `482` unseen held-out verbs in `1.444 ms/verb`). Full verified JSON & `SHA256SUMS` live in [`pi/results/2026-12-27-dakota-wsp/`](pi/results/2026-12-27-dakota-wsp/).
+1. **Option 2 — Full Riggs (1890) Lexicon Graph (`dakota_lexicon.wsp` + standalone zero-`libc` `build/dakota-riggs-pi5`)**: Compiles all **`15,057` Dakota headwords (`16,227` entries)**, **`6,211` English headwords (`6,579` senses)**, and **`3,348` acyclic `derived_from` morphological graph edges** (up to 5 hops deep) into a `4.88 MiB` `SUBWSP1` Looped Transformer (`391,406` nonzeros) and links it into one standalone `13.2 MiB` zero-`libc` ARMv8.2-A executable (`build/dakota-riggs-pi5`, SHA-256 `a2e9bfd32c3e...`, `9/9` bit-exact parity with unchanged `42,112` B `build/wsp-pi5`). Achieves **`99.95%` exact (`0.9996` reward)** across all **5,884 LexGym tasks** in `7.05 s` (`1.085 ms` median, `835.2 q/s`), traverses 5-hop etymology chains (`wićoćaŋtahde -> ćaŋtahde -> ahde -> ahda -> hda -> ya` in `3.43 ms` / `7` loops), and supports live **1-weight edge surgery** (`sever_single_edge_ahda`, `nnz 391,406 -> 391,405`). Full verified JSON & `SHA256SUMS` live in [`pi/results/2026-12-27-dakota-lexicon/`](pi/results/2026-12-27-dakota-lexicon/).
+
+<p align="center">
+  <img src="assets/riggs-lexicon-pi5.png" width="100%" alt="Full Riggs 1890 Lexicon Graph compiled into one zero-libc Pi 5 ARM64 binary: 99.95% exact across 5,884 LexGym tasks in 1.085 ms median, 5-hop looped etymology walk, and 1-weight edge surgery.">
+</p>
+
+2. **Option 1 — Pure-Rule Zero-Memorization Dakota1890 Models (`132 KiB` total, unseen word families)**: Three analytically compiled `SUBWSP1` models (`dakota_ortho.wsp` `20 KiB`, `dakota_syllabify.wsp` `48 KiB`, `dakota_morph.wsp` `64 KiB`) run real Riggs (1890) Dakota orthography, syllabification, verb conjugation, and live Dakota↔Lakota / `-pi` / ablaut Weight-Space Surgery directly on the **unchanged `42,112`-byte `build/wsp-pi5` binary** (`83.20%` exact / `0.9289` reward / `98.35%` boundary F1 across all `1,446` unseen held-out Riggs words in `0.555 ms/word`, `39.00%` exact / `0.4630` F1 reward across all `482` unseen held-out verbs in `1.444 ms/verb`). Full verified JSON & `SHA256SUMS` live in [`pi/results/2026-12-27-dakota-wsp/`](pi/results/2026-12-27-dakota-wsp/).
 
 <p align="center">
   <img src="assets/dakota-wsp-pi5.png" width="100%" alt="Dakota1890 Weight-Space Programming measured benchmarks and live surgical edits on Raspberry Pi 5 ARM64.">
@@ -132,6 +138,8 @@ Beyond offline benchmarks, `pi/server.py` exposes `build/wsp-pi5` directly on th
 | [`engine/kernels_sp.S`](engine/kernels_sp.S) | CSR sparse embedding, 2-token CSC SpMM, bias add, ReLU-gated fused sparse MLP |
 | [`engine/attention.S`](engine/attention.S) | General/causal/KV-cached NEON FP64 attention + exact 5x5 local-grid attention |
 | [`engine/main.S`](engine/main.S) | Freestanding `_start`, workspace/KV allocator, looped forward/decode engine, trace writer |
+| [`engine/dakota_riggs_main.S`](engine/dakota_riggs_main.S) | Standalone zero-`libc` ARMv8.2-A `dakota-riggs-pi5` CLI/batch binary embedding `dakota_lexicon.wsp` + Riggs payload |
+| [`dakota/`](dakota/) | Analytical compilers & Pi 5 evaluators for Dakota1890 (`compile_ortho.py`, `compile_syllabify.py`, `compile_morph.py`, `compile_lexicon.py`, `eval_dakota_wsp.py`, `eval_riggs_lexicon.py`) |
 | [`tests/test_store.py`](tests/test_store.py) | Packer, verifier, surgery counts, and corruption rejection tests |
 | [`tests/test_kernels.S`](tests/test_kernels.S) / [`test_kernels.py`](tests/test_kernels.py) | AAPCS64 18-register canary unit tests for all 9 assembly kernels |
 | [`tests/test_parity.py`](tests/test_parity.py) | End-to-end exact parity against official `LoopedWSP` runners (15 models + 3 surgery variants) |

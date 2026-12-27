@@ -26,6 +26,7 @@ LDFLAGS ?= -static -z noexecstack
 
 BUILD_DIR := build
 ENGINE_BIN := $(BUILD_DIR)/wsp-pi5
+DAKOTA_RIGGS_BIN := $(BUILD_DIR)/dakota-riggs-pi5
 TEST_KERNELS_BIN := $(BUILD_DIR)/test_kernels
 
 ENGINE_COMMON_SRCS := \
@@ -37,9 +38,10 @@ ENGINE_COMMON_SRCS := \
 
 ENGINE_COMMON_OBJS := $(patsubst engine/%.S,$(BUILD_DIR)/%.o,$(ENGINE_COMMON_SRCS))
 MAIN_OBJ := $(BUILD_DIR)/main.o
+DAKOTA_RIGGS_OBJ := $(BUILD_DIR)/dakota_riggs_main.o
 TEST_KERNELS_OBJ := $(BUILD_DIR)/test_kernels.o
 
-.PHONY: all check test-store test-kernels test-parity test clean
+.PHONY: all dakota-riggs check check-dakota-riggs test-store test-kernels test-parity test clean
 
 all: $(ENGINE_BIN)
 
@@ -57,9 +59,22 @@ $(ENGINE_BIN): $(ENGINE_COMMON_OBJS) $(MAIN_OBJ)
 $(TEST_KERNELS_BIN): $(ENGINE_COMMON_OBJS) $(TEST_KERNELS_OBJ)
 	$(LD) $(LDFLAGS) $^ -o $@
 
+$(DAKOTA_RIGGS_OBJ): engine/dakota_riggs_main.S engine/constants.inc $(BUILD_DIR)/stores/dakota_lexicon.wsp $(BUILD_DIR)/stores/riggs_payload.bin
+	@mkdir -p $(BUILD_DIR)
+	$(AS) $(ASFLAGS) engine/dakota_riggs_main.S -o $@
+
+$(DAKOTA_RIGGS_BIN): $(ENGINE_COMMON_OBJS) $(DAKOTA_RIGGS_OBJ)
+	$(LD) $(LDFLAGS) $^ -o $@
+
+dakota-riggs: $(DAKOTA_RIGGS_BIN) check-dakota-riggs
+
 check: $(ENGINE_BIN)
 	! $(READELF) -d $(ENGINE_BIN) | grep -q NEEDED
 	! $(OBJDUMP) -d $(ENGINE_BIN) | grep -E -q '\b(smmla|ummla|usmmla|bfdot|bfmmla|bfcvt|sve)\b'
+
+check-dakota-riggs: $(DAKOTA_RIGGS_BIN)
+	! $(READELF) -d $(DAKOTA_RIGGS_BIN) | grep -q NEEDED
+	! $(OBJDUMP) -d $(DAKOTA_RIGGS_BIN) | grep -E -q '\b(smmla|ummla|usmmla|bfdot|bfmmla|bfcvt|sve)\b'
 
 test-store:
 	$(PYTHON) tests/test_store.py -v

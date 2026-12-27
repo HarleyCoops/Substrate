@@ -99,7 +99,13 @@ def parse_header(data: bytes) -> dict[str, Any]:
     return hdr
 
 
-def decode_mat(data: bytes, off: int, payload_start: int, payload_end: int) -> tuple[np.ndarray, dict[str, Any]]:
+def decode_mat(
+    data: bytes,
+    off: int,
+    payload_start: int,
+    payload_end: int,
+    sparse_only: bool = False,
+) -> tuple[np.ndarray | None, dict[str, Any]]:
     ptr_off, idx_off, val_off, n_rows, n_cols, nnz, storage, reserved = struct.unpack_from(
         "<QQQIIIIQ", data, off
     )
@@ -123,11 +129,13 @@ def decode_mat(data: bytes, off: int, payload_start: int, payload_end: int) -> t
     n_groups = n_rows if storage == pk.STORAGE_CSR else n_cols
     n_inner = n_cols if storage == pk.STORAGE_CSR else n_rows
 
-    out = np.zeros((n_rows, n_cols), dtype=np.float64)
     if n_groups == 0:
         if ptr_off != 0 or nnz != 0:
             raise ValueError("Zero-group sparse matrix must have ptr_off=0 and nnz=0")
-        return out, {"nnz": 0, "storage": storage}
+        h = hashlib.sha256(struct.pack("<III", storage, n_rows, n_cols)).hexdigest()
+        return (None if sparse_only else np.zeros((n_rows, n_cols), dtype=np.float64)), {
+            "nnz": 0, "storage": storage, "sparse_sha256": h, "shape": (n_rows, n_cols)
+        }
 
     ptr_bytes = (n_groups + 1) * 4
     if ptr_off < payload_start or ptr_off + ptr_bytes > payload_end or ptr_off % 64 != 0:
@@ -141,7 +149,12 @@ def decode_mat(data: bytes, off: int, payload_start: int, payload_end: int) -> t
     if nnz == 0:
         if idx_off != 0 or val_off != 0:
             raise ValueError("Empty sparse matrix must have idx_off=0, val_off=0")
-        return out, {"nnz": 0, "storage": storage}
+        h = hashlib.sha256()
+        h.update(struct.pack("<III", storage, n_rows, n_cols))
+        h.update(ptr.tobytes())
+        return (None if sparse_only else np.zeros((n_rows, n_cols), dtype=np.float64)), {
+            "nnz": 0, "storage": storage, "sparse_sha256": h.hexdigest(), "shape": (n_rows, n_cols)
+        }
 
     if idx_off < payload_start or idx_off + nnz * 4 > payload_end or idx_off % 64 != 0:
         raise ValueError(f"idx_off out of bounds or unaligned: {idx_off}")
@@ -153,17 +166,26 @@ def decode_mat(data: bytes, off: int, payload_start: int, payload_end: int) -> t
     if int(idx.max()) >= n_inner:
         raise ValueError(f"Sparse index {int(idx.max())} >= inner dim {n_inner}")
 
+    h = hashlib.sha256()
+    h.update(struct.pack("<III", storage, n_rows, n_cols))
+    h.update(ptr.tobytes())
+    h.update(idx.tobytes())
+    h.update(vals.tobytes())
+    sparse_sha = h.hexdigest()
+
+    out = None if sparse_only else np.zeros((n_rows, n_cols), dtype=np.float64)
     for g in range(n_groups):
         a, b = int(ptr[g]), int(ptr[g + 1])
         if a < b:
             sub_idx = idx[a:b]
             if b - a > 1 and np.any(sub_idx[1:] <= sub_idx[:-1]):
                 raise ValueError(f"Non-strictly-ascending indices in group {g}")
-            if storage == pk.STORAGE_CSR:
-                out[g, sub_idx] = vals[a:b]
-            else:
-                out[sub_idx, g] = vals[a:b]
-    return out, {"nnz": nnz, "storage": storage}
+            if out is not None:
+                if storage == pk.STORAGE_CSR:
+                    out[g, sub_idx] = vals[a:b]
+                else:
+                    out[sub_idx, g] = vals[a:b]
+    return out, {"nnz": nnz, "storage": storage, "sparse_sha256": sparse_sha, "shape": (n_rows, n_cols)}
 
 
 def verify_wsp(wsp_path: Path, source_path: Path | None = None) -> dict[str, Any]:
@@ -181,17 +203,24 @@ def verify_wsp(wsp_path: Path, source_path: Path | None = None) -> dict[str, Any
     p_end = p_start + hdr["payload_length"]
     cur = hdr["bindex_offset"]
 
-    decoded: dict[str, np.ndarray] = {}
+    hash_modes = {t["name"]: t.get("hash_mode", "dense") for t in manifest["tensors"]}
+    decoded: dict[str, np.ndarray | None] = {}
+    meta_map: dict[str, dict[str, Any]] = {}
     for i in range(hdr["n_fields"]):
-        arr, _ = decode_mat(data, cur, p_start, p_end)
-        if arr.shape[1] != hdr["d_model"]:
-            raise ValueError(f"emb.{i} width {arr.shape[1]} != d_model {hdr['d_model']}")
-        decoded[f"emb.{i}"] = arr
+        tname = f"emb.{i}"
+        arr, m = decode_mat(data, cur, p_start, p_end, sparse_only=(hash_modes.get(tname) == "sparse"))
+        width = m["shape"][1] if arr is None else arr.shape[1]
+        if width != hdr["d_model"]:
+            raise ValueError(f"{tname} width {width} != d_model {hdr['d_model']}")
+        decoded[tname] = arr
+        meta_map[tname] = m
         cur += 48
 
-    decoded["out.W"], _ = decode_mat(data, cur, p_start, p_end)
+    decoded["out.W"], meta_map["out.W"] = decode_mat(
+        data, cur, p_start, p_end, sparse_only=(hash_modes.get("out.W") == "sparse")
+    )
     cur += 48
-    decoded["out.b"], _ = decode_mat(data, cur, p_start, p_end)
+    decoded["out.b"], meta_map["out.b"] = decode_mat(data, cur, p_start, p_end)
     cur += 48
 
     heads_total_check = 0
@@ -202,8 +231,12 @@ def verify_wsp(wsp_path: Path, source_path: Path | None = None) -> dict[str, Any
         heads_total_check += n_heads
         cur += 24
         for key in ("Wq", "Wk", "Wv", "Wo", "W1", "b1", "W2", "b2"):
-            arr, _ = decode_mat(data, cur, p_start, p_end)
-            decoded[f"L{l_idx}.{key}"] = arr
+            tname = f"L{l_idx}.{key}"
+            arr, m = decode_mat(
+                data, cur, p_start, p_end, sparse_only=(hash_modes.get(tname) == "sparse")
+            )
+            decoded[tname] = arr
+            meta_map[tname] = m
             cur += 48
         cur += 8  # pad
 
@@ -222,10 +255,15 @@ def verify_wsp(wsp_path: Path, source_path: Path | None = None) -> dict[str, Any
 
     # Verify every tensor SHA-256 in manifest
     for t_entry in manifest["tensors"]:
-        arr = decoded[t_entry["name"]]
-        actual_sha = hashlib.sha256(arr.astype("<f8", copy=False).tobytes()).hexdigest()
+        tname = t_entry["name"]
+        if t_entry.get("hash_mode") == "sparse":
+            actual_sha = meta_map[tname]["sparse_sha256"]
+        else:
+            arr = decoded[tname]
+            assert arr is not None
+            actual_sha = hashlib.sha256(arr.astype("<f8", copy=False).tobytes()).hexdigest()
         if actual_sha != t_entry["sha256"]:
-            raise ValueError(f"Tensor SHA-256 mismatch on {t_entry['name']}")
+            raise ValueError(f"Tensor SHA-256 mismatch on {tname}")
 
     # Optionally compare bit-for-bit against source npz
     if source_path is not None:
