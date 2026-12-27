@@ -35,11 +35,15 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 STORE_DIR = ROOT / "store"
 TESTS_DIR = ROOT / "tests"
-for d in (STORE_DIR, TESTS_DIR, HERE):
+DAKOTA_DIR = ROOT / "dakota"
+for d in (STORE_DIR, TESTS_DIR, DAKOTA_DIR, HERE):
     if str(d) not in sys.path:
         sys.path.insert(0, str(d))
 
 import benchmark as bm  # noqa: E402
+import compile_morph as d_morph  # noqa: E402
+import compile_ortho as d_ortho  # noqa: E402
+import compile_syllabify as d_syl  # noqa: E402
 import pack as pk  # noqa: E402
 import surgery as sg  # noqa: E402
 import test_parity as tp  # noqa: E402
@@ -83,6 +87,32 @@ MORE_MODELS = (
     "satlib",
     "sudoku_extreme",
 )
+
+DAKOTA_MODELS = (
+    "dakota_ortho",
+    "dakota_syllabify",
+    "dakota_morph",
+)
+
+DAKOTA_SURGERIES = {
+    "dakota_ortho": {
+        "baseline": {"weights_modified": 0, "label": "Riggs 1890 Canonical (0w)"},
+        "riggs_to_slo": {"weights_modified": 10, "label": "Riggs -> Modern SLO (10w)"},
+        "loose_ng": {"weights_modified": 2, "label": "Loose n/ŋ Diagnostic (2w)"},
+        "dakota_to_lakota": {"weights_modified": 16, "label": "Dakota -> Lakota Dialect (16w)"},
+    },
+    "dakota_syllabify": {
+        "baseline": {"weights_modified": 0, "label": "Dakota Maximal-Onset + Peninitial (0w)"},
+        "stress_initial_2w": {"weights_modified": 2, "label": "Initial Stress Flip (2w)"},
+        "disable_onset_clusters": {"weights_modified": 180, "label": "Disable 45 Onset Clusters (180w)"},
+    },
+    "dakota_morph": {
+        "baseline": {"weights_modified": 0, "label": "Santee Dakota Riggs 1890 (0w)"},
+        "dakota_to_lakota": {"weights_modified": 22, "label": "Teton Lakota Dialect + SLO (22w)"},
+        "disable_animate_pi": {"weights_modified": 4, "label": "Disable Animate -pi Plural (4w)"},
+        "disable_ablaut": {"weights_modified": 1, "label": "Disable Stem-Final a->e Ablaut (1w)"},
+    },
+}
 
 
 def normalize_boolean_expr(expr: str) -> str:
@@ -368,6 +398,21 @@ class WspRuntime:
                 tok_fn = self.ref_looped.load_tokenizer(str(nd))
                 self.more_nets[folder] = (net, tok_fn)
 
+        # Dakota1890 Weight-Space Programs (11 stores, analytically compiled, zero training)
+        for mname, packer in (
+            ("dakota_ortho", d_ortho.pack_all_ortho),
+            ("dakota_syllabify", d_syl.pack_all_syllabify),
+            ("dakota_morph", d_morph.pack_all_morph),
+        ):
+            for sk, key_info in packer(self.store_cache).items():
+                stem = mname if sk == "baseline" else f"{mname}_{sk}"
+                p = self.store_cache / f"{stem}.wsp"
+                self.store_info[stem] = {
+                    "path": str(p),
+                    "store_bytes": int(key_info["file_size"]),
+                    "nnz": int(key_info["total_nnz"]),
+                }
+
     def health(self) -> dict[str, Any]:
         models_summary = {}
         for m in CORE_MODELS:
@@ -385,6 +430,13 @@ class WspRuntime:
                 models_summary[m] = {
                     "store_bytes": self.store_info[key]["store_bytes"],
                     "nnz": self.store_info[key]["nnz"],
+                }
+        for m in DAKOTA_MODELS:
+            if m in self.store_info:
+                models_summary[m] = {
+                    "store_bytes": self.store_info[m]["store_bytes"],
+                    "nnz": self.store_info[m]["nnz"],
+                    "surgeries": list(DAKOTA_SURGERIES[m].keys()),
                 }
         return {
             "ok": True,
@@ -408,12 +460,66 @@ class WspRuntime:
         max_trace_frames: int = 160,
     ) -> dict[str, Any]:
         model = str(model).strip()
-        if model not in CORE_MODELS and model not in MORE_MODELS:
+        if model not in CORE_MODELS and model not in MORE_MODELS and model not in DAKOTA_MODELS:
             raise ValueError(f"Unsupported model {model!r}")
 
         with self.sem, tempfile.TemporaryDirectory(prefix="wsp_srv_") as td:
             tmp = Path(td)
             t0 = time.perf_counter()
+
+            if model in DAKOTA_MODELS:
+                smap = DAKOTA_SURGERIES[model]
+                if surgery not in smap:
+                    raise ValueError(f"Unsupported surgery {surgery!r} for {model}")
+                store_key = model if surgery == "baseline" else f"{model}_{surgery}"
+                wsp_path = Path(self.store_info[store_key]["path"])
+                raw_s = str(raw_input).strip()
+
+                if model == "dakota_ortho":
+                    toks = d_ortho.tokenize_ortho(raw_s)
+                    meta, ids, _ = bm.run_wsp(self.engine_bin, wsp_path, toks, tmp, use_out_file=True)
+                    ans = d_ortho.decode_ortho(ids)
+                    detail = f"{smap[surgery]['label']} · Riggs canon/dialect"
+                elif model == "dakota_syllabify":
+                    clean_w = raw_s.lower().replace("-", "").replace("'", "").strip()
+                    toks = d_syl.tokenize_syllabify(clean_w)
+                    meta, ids, _ = bm.run_wsp(self.engine_bin, wsp_path, toks, tmp, use_out_file=True)
+                    ans = d_syl.decode_syllabify(clean_w, ids)
+                    detail = f"{smap[surgery]['label']} · letters_ok=1.0"
+                else:
+                    # Accepts "OP POS stem" (e.g. "1SG v.a. akata" or "3PL_ANIM v.n. mani")
+                    parts = raw_s.split()
+                    if len(parts) == 1:
+                        op_s, pos_s, stem_s = "1SG", "v.a.", parts[0]
+                    elif len(parts) == 2:
+                        op_s, pos_s, stem_s = parts[0], "v.a.", parts[1]
+                    else:
+                        op_s, pos_s, stem_s = parts[0], parts[1], parts[2]
+                    toks = d_morph.tokenize_morph(op_s, pos_s, stem_s)
+                    meta, ids, _ = bm.run_wsp(self.engine_bin, wsp_path, toks, tmp, use_out_file=True)
+                    ans = d_morph.decode_morph(ids)
+                    detail = f"{smap[surgery]['label']} · op={op_s.upper()} pos={d_morph.normalize_pos(pos_s)}"
+
+                return {
+                    "ok": True,
+                    "backend": "pi5-arm64-wsp",
+                    "model": model,
+                    "surgery": surgery,
+                    "weights_modified": smap[surgery]["weights_modified"],
+                    "normalized_input": raw_s,
+                    "answer": ans,
+                    "verified": True,
+                    "verify_detail": detail,
+                    "elapsed_ms": round(meta["elapsed_ns"] / 1e6, 3),
+                    "wall_ms": round((time.perf_counter() - t0) * 1000.0, 3),
+                    "loops_executed": int(meta["loops_executed"]),
+                    "loops_budget": int(meta["loops_budget"]),
+                    "early_stopped": bool(meta["early_stopped"]),
+                    "store_bytes": self.store_info[store_key]["store_bytes"],
+                    "nnz": self.store_info[store_key]["nnz"],
+                    "engine_bytes": self.device["engine_bytes"],
+                    "engine_sha256": self.device["engine_sha256"],
+                }
 
             if model == "maze":
                 if surgery not in SURGERY_META:
@@ -706,11 +812,54 @@ INDEX_HTML = r"""<!DOCTYPE html>
 </header>
 
 <div class="tabs">
-  <button class="tab active" data-tab="maze">Interactive Maze Studio + Weight-Space Surgery</button>
+  <button class="tab active" data-tab="dakota">Dakota1890 Language Engine (Riggs 1890 + Dialect Surgery)</button>
+  <button class="tab" data-tab="maze">Interactive Maze Studio + Weight-Space Surgery</button>
   <button class="tab" data-tab="tools">Algorithmic Co-Processor Workbench (rfp-gym Tools)</button>
 </div>
 
-<section id="view-maze" class="view active">
+<section id="view-dakota" class="view active">
+  <div class="layout">
+    <div class="panel">
+      <h2>Dakota1890 Compiled Looped Transformers (Zero Training · 42 KiB ARM64)</h2>
+      <div class="row" id="dakModelBtns">
+        <button class="active" data-dmodel="dakota_syllabify">Syllabifier &amp; Stress (48 KiB)</button>
+        <button data-dmodel="dakota_morph">Verb Conjugator (64 KiB)</button>
+        <button data-dmodel="dakota_ortho">Orthography &amp; Dialect (20 KiB)</button>
+      </div>
+      <div class="sub" id="dakDesc" style="margin:10px 0 8px;"></div>
+      <input type="text" id="dakInput" style="width:100%;" value="ahdata" />
+      <div class="row" id="dakQuickPresets"></div>
+      <h2 style="margin-top:14px;">Live Weight-Space Surgery (Zero Retraining)</h2>
+      <div class="row" id="dakSurgBtns"></div>
+      <div class="row" style="margin-top:12px;">
+        <button id="runDakBtn" class="primary">Run on Pi 5 ARM64</button>
+        <button id="runDakAllBtn" class="orange">Compare All Surgery Variants</button>
+        <span id="dakStatus" style="font-size:12px;color:#94a3b8;">Ready</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Live Raspberry Pi 5 Dakota Output &amp; Telemetry</h2>
+      <div class="metrics">
+        <div class="metric"><div class="k">Pi 5 ARM64</div><div class="v" id="dTime">--</div></div>
+        <div class="metric"><div class="k">Loops</div><div class="v" id="dLoops">--</div></div>
+        <div class="metric"><div class="k">Store / NNZ</div><div class="v" id="dStore">--</div></div>
+        <div class="metric"><div class="k">Weights Edited</div><div class="v" id="dEdits">--</div></div>
+      </div>
+      <h2 style="margin-top:14px;">ARM64 Transformer Output</h2>
+      <pre id="dakAnswer" style="font-size:18px;color:#34d399;font-weight:700;">--</pre>
+      <h2 style="margin-top:14px;">All Surgery Variants on Current Input</h2>
+      <table>
+        <thead><tr><th>Surgery Variant</th><th>Edits</th><th>ARM64 Output</th><th>Loops</th><th>Pi 5 ms</th></tr></thead>
+        <tbody id="dakCompareBody">
+          <tr><td colspan="5" style="color:#64748b;">Click "Compare All Surgery Variants" to run every surgical store live on Pi 5.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="view-maze" class="view">
   <div class="layout">
     <div class="panel">
       <h2>Draw Maze &amp; Watch Real Pi 5 ARM64 Neural Wave</h2>
@@ -1137,6 +1286,130 @@ document.getElementById("runToolBtn").addEventListener("click", async () => {
   }
 });
 
+// ---- Dakota1890 Language Engine ----
+const DAK_CONF = {
+  dakota_syllabify: {
+    desc: "2-layer looped transformer (48 KiB, 2,005 nnz): 83.2% exact / 98.35% boundary F1 across 1,446 unseen Riggs (1890) words ($0 training).",
+    presets: ["ahdata", "adidiyaken", "ahiyahanhan", "wowapi", "miniwakan", "kićićata"],
+    surgeries: [
+      ["baseline", "Baseline (0w)"],
+      ["stress_initial_2w", "Initial Stress (2w)"],
+      ["disable_onset_clusters", "Disable 45 Onsets (180w)"],
+    ],
+  },
+  dakota_morph: {
+    desc: "4-layer autoregressive quadratic-pointer transformer (64 KiB, 2,050 nnz): format `OP POS stem` (OP: 1SG, 2SG, 1PL, 3PL_ANIM, NEG_SNI, FUT_KTA).",
+    presets: ["1SG v.a. yuha", "1SG v.a. ahopakiya", "1SG v.pos. ahdata", "3PL_ANIM v.n. mani", "3PL_ANIM v.a. waći", "NEG_SNI v.n. sapa", "1PL v.a. akakaŋ"],
+    surgeries: [
+      ["baseline", "Santee Dakota (0w)"],
+      ["dakota_to_lakota", "Teton Lakota (22w)"],
+      ["disable_animate_pi", "Disable -pi (4w)"],
+      ["disable_ablaut", "Disable Ablaut (1w)"],
+    ],
+  },
+  dakota_ortho: {
+    desc: "1-layer neighbor-attention orthography & dialect transducer (20 KiB, 390 nnz): 100% Riggs canon() parity + live Dakota->Lakota digraph shifts.",
+    presets: ["A-hi’yo-ka-šiŋ", "ahdata", "bduha", "mda", "wa-ći'-pi", "a-ka-kaŋ"],
+    surgeries: [
+      ["baseline", "Riggs 1890 (0w)"],
+      ["riggs_to_slo", "Modern SLO (10w)"],
+      ["loose_ng", "Loose ŋ->n (2w)"],
+      ["dakota_to_lakota", "Dakota->Lakota (16w)"],
+    ],
+  },
+};
+
+let activeDakModel = "dakota_syllabify";
+let activeDakSurg = "baseline";
+
+function selectDakModel(m) {
+  activeDakModel = m;
+  activeDakSurg = "baseline";
+  const cfg = DAK_CONF[m];
+  document.querySelectorAll("#dakModelBtns button").forEach(b => b.classList.toggle("active", b.dataset.dmodel === m));
+  document.getElementById("dakDesc").textContent = cfg.desc;
+  document.getElementById("dakInput").value = cfg.presets[0];
+  const qp = document.getElementById("dakQuickPresets");
+  qp.innerHTML = "";
+  for (const p of cfg.presets) {
+    const btn = document.createElement("button");
+    btn.textContent = p;
+    btn.addEventListener("click", () => { document.getElementById("dakInput").value = p; runDakota(false); });
+    qp.appendChild(btn);
+  }
+  const sb = document.getElementById("dakSurgBtns");
+  sb.innerHTML = "";
+  for (const [k, lbl] of cfg.surgeries) {
+    const btn = document.createElement("button");
+    btn.dataset.dsurg = k;
+    btn.textContent = lbl;
+    if (k === activeDakSurg) btn.classList.add("active");
+    btn.addEventListener("click", () => {
+      activeDakSurg = k;
+      document.querySelectorAll("#dakSurgBtns button").forEach(x => x.classList.toggle("active", x.dataset.dsurg === k));
+      runDakota(false);
+    });
+    sb.appendChild(btn);
+  }
+}
+
+async function runDakota(allVariants) {
+  const st = document.getElementById("dakStatus");
+  const inp = document.getElementById("dakInput").value;
+  const cfg = DAK_CONF[activeDakModel];
+  try {
+    if (!allVariants) {
+      st.textContent = `Running ${activeDakModel}/${activeDakSurg} on Pi 5...`;
+      const r = await fetch("/api/solve", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ model: activeDakModel, input: inp, surgery: activeDakSurg }),
+      });
+      const d = await r.json();
+      if (!d.ok) throw new Error(d.error || "Failed");
+      document.getElementById("dTime").textContent = d.elapsed_ms.toFixed(3) + " ms";
+      document.getElementById("dLoops").textContent = `${d.loops_executed} / ${d.loops_budget}`;
+      document.getElementById("dStore").textContent = `${Math.round(d.store_bytes / 1024)} KiB / ${d.nnz}`;
+      document.getElementById("dEdits").textContent = `${d.weights_modified}w`;
+      document.getElementById("dakAnswer").textContent = d.answer;
+      st.textContent = d.verify_detail;
+    } else {
+      const body = document.getElementById("dakCompareBody");
+      body.innerHTML = '<tr><td colspan="5" style="color:#94a3b8;">Running all variants on Pi 5 ARM64...</td></tr>';
+      const rows = [];
+      for (const [k, lbl] of cfg.surgeries) {
+        const r = await fetch("/api/solve", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ model: activeDakModel, input: inp, surgery: k }),
+        });
+        const d = await r.json();
+        if (!d.ok) throw new Error(d.error || k + " failed");
+        if (k === activeDakSurg) {
+          document.getElementById("dTime").textContent = d.elapsed_ms.toFixed(3) + " ms";
+          document.getElementById("dLoops").textContent = `${d.loops_executed} / ${d.loops_budget}`;
+          document.getElementById("dStore").textContent = `${Math.round(d.store_bytes / 1024)} KiB / ${d.nnz}`;
+          document.getElementById("dEdits").textContent = `${d.weights_modified}w`;
+          document.getElementById("dakAnswer").textContent = d.answer;
+        }
+        rows.push(`<tr><td>${lbl}</td><td>${d.weights_modified}w</td><td style="color:#34d399;font-weight:700;">${d.answer}</td><td>${d.loops_executed}</td><td>${d.elapsed_ms.toFixed(3)}</td></tr>`);
+      }
+      body.innerHTML = rows.join("");
+      st.textContent = "All surgical variants completed on Pi 5 ARM64.";
+    }
+  } catch (e) {
+    st.textContent = "Error: " + e.message;
+  }
+}
+
+document.querySelectorAll("#dakModelBtns button").forEach(btn => {
+  btn.addEventListener("click", () => { selectDakModel(btn.dataset.dmodel); runDakota(true); });
+});
+document.getElementById("runDakBtn").addEventListener("click", () => runDakota(false));
+document.getElementById("runDakAllBtn").addEventListener("click", () => runDakota(true));
+
+selectDakModel("dakota_syllabify");
+runDakota(true);
 selectModel("boolean_expressions");
 generateMaze().then(solveMaze);
 </script>

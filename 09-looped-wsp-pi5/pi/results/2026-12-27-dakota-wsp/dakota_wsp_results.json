@@ -1,0 +1,965 @@
+{
+  "date": "2026-12-27",
+  "device": {
+    "hostname": "wa-pi5-christian-01",
+    "machine": "aarch64",
+    "kernel": "6.18.65+rpt-rpi-2712",
+    "device_model": "Raspberry Pi 5 Model B Rev 1.1",
+    "cpu_count": 4,
+    "mem_total_kib": 16599232,
+    "python_version": "3.13.5",
+    "numpy_version": "2.5.5",
+    "engine_binary": "/home/christian/substrate-looped-wsp/09-looped-wsp-pi5/build/wsp-pi5",
+    "engine_bytes": 42112,
+    "engine_sha256": "0e7a23a5862bd865825ffd188294d87119df715887df3da85846c4fc46394c3e",
+    "engine_zero_libc": true,
+    "timestamp_utc": "2026-12-27T19:01:01Z"
+  },
+  "inkling_2_small_reference": {
+    "base_syllabify_exact": 0.327,
+    "base_syllabify_reward": 0.572,
+    "sft_pass1_syllabify_exact": 0.867,
+    "sft_pass3_syllabify_exact": 0.907,
+    "sft_pass3_syllabify_reward": 0.961,
+    "base_inflect_exact": 0.0,
+    "base_inflect_reward": 0.017,
+    "sft_pass3_inflect_exact": 0.493,
+    "sft_pass3_inflect_reward": 0.613,
+    "tinker_sft_cost_usd": 33.7
+  },
+  "stores": {
+    "ortho": {
+      "baseline": {
+        "out_path": "/home/christian/substrate-looped-wsp/09-looped-wsp-pi5/build/stores/dakota_ortho.wsp",
+        "name": "dakota_ortho",
+        "family": "dakota_wsp",
+        "file_size": 20480,
+        "d_model": 47,
+        "n_layers": 1,
+        "total_heads": 2,
+        "total_nnz": 390,
+        "sha256": "e3f8dcf7dc48f16a491124a6cb68f1825862918df0bf29b4f3085ed620bacb13"
+      },
+      "riggs_to_slo": {
+        "out_path": "/home/christian/substrate-looped-wsp/09-looped-wsp-pi5/build/stores/dakota_ortho_riggs_to_slo.wsp",
+        "name": "dakota_ortho",
+        "family": "dakota_wsp",
+        "file_size": 20480,
+        "d_model": 47,
+        "n_layers": 1,
+        "total_heads": 2,
+        "total_nnz": 390,
+        "sha256": "386a80569375207a68eef668bbde18efe4d784bb70734a3d47ff8c39fc3b9a45",
+        "edit": "riggs_to_slo",
+        "weights_modified": 10,
+        "description": "Riggs 1890 -> Modern SLO diacritics (ć->č, ś->š, ź->ž, ḣ->ȟ, ġ->ǧ)"
+      },
+      "loose_ng": {
+        "out_path": "/home/christian/substrate-looped-wsp/09-looped-wsp-pi5/build/stores/dakota_ortho_loose_ng.wsp",
+        "name": "dakota_ortho",
+        "family": "dakota_wsp",
+        "file_size": 20480,
+        "d_model": 47,
+        "n_layers": 1,
+        "total_heads": 2,
+        "total_nnz": 390,
+        "sha256": "2c94c1e0e69cd17fe38c3dd287c734d4a77e5f5576268a7488bcf20e0a175159",
+        "edit": "loose_ng",
+        "weights_modified": 2,
+        "description": "Strict Riggs n/ŋ -> Loose ŋ->n diagnostic mode"
+      },
+      "dakota_to_lakota": {
+        "out_path": "/home/christian/substrate-looped-wsp/09-looped-wsp-pi5/build/stores/dakota_ortho_dakota_to_lakota.wsp",
+        "name": "dakota_ortho",
+        "family": "dakota_wsp",
+        "file_size": 20480,
+        "d_model": 47,
+        "n_layers": 1,
+        "total_heads": 2,
+        "total_nnz": 396,
+        "sha256": "d24fb6f6905d942fa9bc24e9eb022fbbfec5aba68c466d6c01eb5995fff4c93b",
+        "edit": "dakota_to_lakota",
+        "weights_modified": 16,
+        "description": "Santee Dakota -> Teton Lakota (hd->gl, md->mn, bd->bl, d->l + SLO diacritics)"
+      }
+    },
+    "syllabify": {
+      "baseline": {
+        "out_path": "/home/christian/substrate-looped-wsp/09-looped-wsp-pi5/build/stores/dakota_syllabify.wsp",
+        "name": "dakota_syllabify",
+        "family": "dakota_wsp",
+        "file_size": 49152,
+        "d_model": 132,
+        "n_layers": 2,
+        "total_heads": 7,
+        "total_nnz": 2005,
+        "sha256": "6793092b1f8e1830fc074c1f895fe0a0349cc167818aa2719ededa17826d416a"
+      },
+      "disable_onset_clusters": {
+        "out_path": "/home/christian/substrate-looped-wsp/09-looped-wsp-pi5/build/stores/dakota_syllabify_disable_onset_clusters.wsp",
+        "name": "dakota_syllabify",
+        "family": "dakota_wsp",
+        "file_size": 49152,
+        "d_model": 132,
+        "n_layers": 2,
+        "total_heads": 7,
+        "total_nnz": 1825,
+        "sha256": "566938a31feed278eb2ab22eb138f94b6a4c736f9b54ac806e85574f7eb5f023",
+        "edit": "disable_onset_clusters",
+        "weights_modified": 180,
+        "description": "Disable all 45 Dakota onset consonant clusters across Maximal-Onset rules (causal ablation)"
+      },
+      "stress_initial_2w": {
+        "out_path": "/home/christian/substrate-looped-wsp/09-looped-wsp-pi5/build/stores/dakota_syllabify_stress_initial_2w.wsp",
+        "name": "dakota_syllabify",
+        "family": "dakota_wsp",
+        "file_size": 49152,
+        "d_model": 132,
+        "n_layers": 2,
+        "total_heads": 7,
+        "total_nnz": 2005,
+        "sha256": "d202d108a1cc5c04645ab259bce5dd89acdc253ed3a2ccbee45d5722fbd3c21f",
+        "edit": "stress_initial_2w",
+        "weights_modified": 2,
+        "description": "Shift default primary stress from Dakota peninitial (syl 1) to initial (syl 0) in 2 weights"
+      }
+    },
+    "morph": {
+      "baseline": {
+        "out_path": "/home/christian/substrate-looped-wsp/09-looped-wsp-pi5/build/stores/dakota_morph.wsp",
+        "name": "dakota_morph",
+        "family": "dakota_wsp",
+        "file_size": 65536,
+        "d_model": 367,
+        "n_layers": 4,
+        "total_heads": 17,
+        "total_nnz": 2050,
+        "sha256": "6b82af1cdcef31c81030d52911eee9a60dcc92ceed79ef0c3588bf083692e9c0"
+      },
+      "dakota_to_lakota": {
+        "out_path": "/home/christian/substrate-looped-wsp/09-looped-wsp-pi5/build/stores/dakota_morph_dakota_to_lakota.wsp",
+        "name": "dakota_morph",
+        "family": "dakota_wsp",
+        "file_size": 65536,
+        "d_model": 367,
+        "n_layers": 4,
+        "total_heads": 17,
+        "total_nnz": 2062,
+        "sha256": "aeaf40220e3099f42c7b5dcb09ca6317cf3a6dbb11a1a7a08a55bba1999a1948",
+        "edit": "dakota_to_lakota",
+        "weights_modified": 22,
+        "description": "Santee Dakota -> Teton Lakota dialect + SLO orthography (md->bl, hd->gl, d->l, ć->č, ś->š)"
+      },
+      "disable_animate_pi": {
+        "out_path": "/home/christian/substrate-looped-wsp/09-looped-wsp-pi5/build/stores/dakota_morph_disable_animate_pi.wsp",
+        "name": "dakota_morph",
+        "family": "dakota_wsp",
+        "file_size": 65536,
+        "d_model": 367,
+        "n_layers": 4,
+        "total_heads": 17,
+        "total_nnz": 2046,
+        "sha256": "308e5cee6062f092732f56c5a17554b886a9b2c098d1421908bb4078757b1544",
+        "edit": "disable_animate_pi",
+        "weights_modified": 4,
+        "description": "Disable animate plural -pi suffix (manipi->mani, waćipi->waći; analytical twin of INTELLECT-4 Dec 26 ablation)"
+      },
+      "disable_ablaut": {
+        "out_path": "/home/christian/substrate-looped-wsp/09-looped-wsp-pi5/build/stores/dakota_morph_disable_ablaut.wsp",
+        "name": "dakota_morph",
+        "family": "dakota_wsp",
+        "file_size": 65536,
+        "d_model": 367,
+        "n_layers": 4,
+        "total_heads": 17,
+        "total_nnz": 2049,
+        "sha256": "185051ef24af6bc933f18757fb050f703ecc328ee74455a185945d0004a005d7",
+        "edit": "disable_ablaut",
+        "weights_modified": 1,
+        "description": "Disable stem-final a->e ablaut before -śni / -kta (sapeśni->sapaśni, yutekta->yutakta)"
+      }
+    }
+  },
+  "dakota_ortho": {
+    "n_checked": 310,
+    "exact_canon_parity": 1.0,
+    "mean_arm64_ms": 0.0191,
+    "median_arm64_ms": 0.0181,
+    "surgery_checks": [
+      {
+        "surgery": "riggs_to_slo",
+        "weights_modified": 10,
+        "input": "a-ći-śa-źa-ḣa-ġa",
+        "output": "a-či-ša-ža-ȟa-ǧa",
+        "expected": "a-či-ša-ža-ȟa-ǧa",
+        "ok": true,
+        "elapsed_ms": 0.0224
+      },
+      {
+        "surgery": "riggs_to_slo",
+        "weights_modified": 10,
+        "input": "wa-ći'-pi",
+        "output": "wa-či'-pi",
+        "expected": "wa-či'-pi",
+        "ok": true,
+        "elapsed_ms": 0.0151
+      },
+      {
+        "surgery": "loose_ng",
+        "weights_modified": 2,
+        "input": "a-ka-kaŋ",
+        "output": "a-ka-kan",
+        "expected": "a-ka-kan",
+        "ok": true,
+        "elapsed_ms": 0.0149
+      },
+      {
+        "surgery": "dakota_to_lakota",
+        "weights_modified": 16,
+        "input": "ahdata",
+        "output": "aglata",
+        "expected": "aglata",
+        "ok": true,
+        "elapsed_ms": 0.0097
+      },
+      {
+        "surgery": "dakota_to_lakota",
+        "weights_modified": 16,
+        "input": "ahdaksins",
+        "output": "aglaksins",
+        "expected": "aglaksins",
+        "ok": true,
+        "elapsed_ms": 0.0142
+      },
+      {
+        "surgery": "dakota_to_lakota",
+        "weights_modified": 16,
+        "input": "bduha",
+        "output": "bluha",
+        "expected": "bluha",
+        "ok": true,
+        "elapsed_ms": 0.0106
+      },
+      {
+        "surgery": "dakota_to_lakota",
+        "weights_modified": 16,
+        "input": "mda",
+        "output": "mna",
+        "expected": "mna",
+        "ok": true,
+        "elapsed_ms": 0.0077
+      },
+      {
+        "surgery": "dakota_to_lakota",
+        "weights_modified": 16,
+        "input": "dakota",
+        "output": "lakota",
+        "expected": "lakota",
+        "ok": true,
+        "elapsed_ms": 0.0087
+      },
+      {
+        "surgery": "dakota_to_lakota",
+        "weights_modified": 16,
+        "input": "wa-ći'-pi",
+        "output": "wa-či'-pi",
+        "expected": "wa-či'-pi",
+        "ok": true,
+        "elapsed_ms": 0.014
+      }
+    ]
+  },
+  "dakota_syllabify": {
+    "baseline": {
+      "n_heldout": 1446,
+      "store_bytes": 49152,
+      "nnz": 2005,
+      "weights_modified": 0,
+      "exact": 0.832,
+      "reward": 0.9289,
+      "boundary_f1": 0.9835,
+      "stress_ok": 0.8617,
+      "letters_ok": 1.0,
+      "mean_arm64_ms": 0.5551,
+      "median_arm64_ms": 0.5055,
+      "p95_arm64_ms": 1.0303,
+      "mean_loops": 10.72,
+      "early_stop_rate": 1.0,
+      "wall_s": 0.81,
+      "samples": [
+        {
+          "word": "adidiyaken",
+          "gold": "a-di'-di-ya-ken",
+          "pred": "a-di'-di-ya-ken",
+          "exact": 1.0,
+          "ms": 0.773,
+          "loops": 13
+        },
+        {
+          "word": "agu",
+          "gold": "a-gu'",
+          "pred": "a-gu'",
+          "exact": 1.0,
+          "ms": 0.204,
+          "loops": 7
+        },
+        {
+          "word": "agugu",
+          "gold": "a-gu'-gu",
+          "pred": "a-gu'-gu",
+          "exact": 1.0,
+          "ms": 0.327,
+          "loops": 9
+        },
+        {
+          "word": "adosdosyeća",
+          "gold": "a-dos'-dos-ye-ća",
+          "pred": "a-do'-sdos-ye-ća",
+          "exact": 0.0,
+          "ms": 1.056,
+          "loops": 14
+        },
+        {
+          "word": "aetahnaka",
+          "gold": "a'-e-ta-hna-ka",
+          "pred": "a-e'-ta-hna-ka",
+          "exact": 0.0,
+          "ms": 0.93,
+          "loops": 11
+        },
+        {
+          "word": "aetopta",
+          "gold": "a'-e-to-pta",
+          "pred": "a-e'-to-pta",
+          "exact": 0.0,
+          "ms": 0.551,
+          "loops": 10
+        },
+        {
+          "word": "ahdaksins",
+          "gold": "a-hda'-ksins",
+          "pred": "a-hda'-ksins",
+          "exact": 1.0,
+          "ms": 0.828,
+          "loops": 14
+        },
+        {
+          "word": "ahdata",
+          "gold": "a-hda'-ta",
+          "pred": "a-hda'-ta",
+          "exact": 1.0,
+          "ms": 0.438,
+          "loops": 11
+        },
+        {
+          "word": "ahdata",
+          "gold": "a-hda'-ta",
+          "pred": "a-hda'-ta",
+          "exact": 1.0,
+          "ms": 0.432,
+          "loops": 11
+        },
+        {
+          "word": "ahdatahedan",
+          "gold": "a-hda'-ta-he-dan",
+          "pred": "a-hda'-ta-he-dan",
+          "exact": 1.0,
+          "ms": 0.938,
+          "loops": 15
+        }
+      ]
+    },
+    "disable_onset_clusters": {
+      "n_heldout": 1446,
+      "store_bytes": 49152,
+      "nnz": 1825,
+      "weights_modified": 180,
+      "exact": 0.482,
+      "reward": 0.7024,
+      "boundary_f1": 0.774,
+      "stress_ok": 0.7082,
+      "letters_ok": 1.0,
+      "mean_arm64_ms": 0.5364,
+      "median_arm64_ms": 0.4901,
+      "p95_arm64_ms": 1.0231,
+      "mean_loops": 10.32,
+      "early_stop_rate": 1.0,
+      "wall_s": 0.83,
+      "samples": [
+        {
+          "word": "adidiyaken",
+          "gold": "a-di'-di-ya-ken",
+          "pred": "a-di'-di-ya-ken",
+          "exact": 1.0,
+          "ms": 0.755,
+          "loops": 13
+        },
+        {
+          "word": "agu",
+          "gold": "a-gu'",
+          "pred": "a-gu'",
+          "exact": 1.0,
+          "ms": 0.206,
+          "loops": 7
+        },
+        {
+          "word": "agugu",
+          "gold": "a-gu'-gu",
+          "pred": "a-gu'-gu",
+          "exact": 1.0,
+          "ms": 0.326,
+          "loops": 9
+        },
+        {
+          "word": "adosdosyeća",
+          "gold": "a-dos'-dos-ye-ća",
+          "pred": "a-dos'-dos-ye-ća",
+          "exact": 1.0,
+          "ms": 0.915,
+          "loops": 14
+        },
+        {
+          "word": "aetahnaka",
+          "gold": "a'-e-ta-hna-ka",
+          "pred": "a-e'-tah-na-ka",
+          "exact": 0.0,
+          "ms": 0.59,
+          "loops": 11
+        },
+        {
+          "word": "aetopta",
+          "gold": "a'-e-to-pta",
+          "pred": "a-e'-top-ta",
+          "exact": 0.0,
+          "ms": 0.568,
+          "loops": 10
+        },
+        {
+          "word": "ahdaksins",
+          "gold": "a-hda'-ksins",
+          "pred": "ah-dak'-sins",
+          "exact": 0.0,
+          "ms": 0.637,
+          "loops": 12
+        },
+        {
+          "word": "ahdata",
+          "gold": "a-hda'-ta",
+          "pred": "ah-da'-ta",
+          "exact": 0.0,
+          "ms": 0.357,
+          "loops": 9
+        },
+        {
+          "word": "ahdata",
+          "gold": "a-hda'-ta",
+          "pred": "ah-da'-ta",
+          "exact": 0.0,
+          "ms": 0.364,
+          "loops": 9
+        },
+        {
+          "word": "ahdatahedan",
+          "gold": "a-hda'-ta-he-dan",
+          "pred": "ah-da'-ta-he-dan",
+          "exact": 0.0,
+          "ms": 0.816,
+          "loops": 13
+        }
+      ]
+    },
+    "stress_initial_2w": {
+      "n_heldout": 1446,
+      "store_bytes": 49152,
+      "nnz": 2005,
+      "weights_modified": 2,
+      "exact": 0.1757,
+      "reward": 0.6614,
+      "boundary_f1": 0.9835,
+      "stress_ok": 0.1805,
+      "letters_ok": 1.0,
+      "mean_arm64_ms": 0.5482,
+      "median_arm64_ms": 0.4922,
+      "p95_arm64_ms": 1.0219,
+      "mean_loops": 10.59,
+      "early_stop_rate": 1.0,
+      "wall_s": 0.8,
+      "samples": [
+        {
+          "word": "adidiyaken",
+          "gold": "a-di'-di-ya-ken",
+          "pred": "a'-di-di-ya-ken",
+          "exact": 0.0,
+          "ms": 0.763,
+          "loops": 13
+        },
+        {
+          "word": "agu",
+          "gold": "a-gu'",
+          "pred": "a'-gu",
+          "exact": 0.0,
+          "ms": 0.23,
+          "loops": 8
+        },
+        {
+          "word": "agugu",
+          "gold": "a-gu'-gu",
+          "pred": "a'-gu-gu",
+          "exact": 0.0,
+          "ms": 0.297,
+          "loops": 8
+        },
+        {
+          "word": "adosdosyeća",
+          "gold": "a-dos'-dos-ye-ća",
+          "pred": "a'-do-sdos-ye-ća",
+          "exact": 0.0,
+          "ms": 0.895,
+          "loops": 14
+        },
+        {
+          "word": "aetahnaka",
+          "gold": "a'-e-ta-hna-ka",
+          "pred": "a'-e-ta-hna-ka",
+          "exact": 1.0,
+          "ms": 0.61,
+          "loops": 11
+        },
+        {
+          "word": "aetopta",
+          "gold": "a'-e-to-pta",
+          "pred": "a'-e-to-pta",
+          "exact": 1.0,
+          "ms": 0.48,
+          "loops": 10
+        },
+        {
+          "word": "ahdaksins",
+          "gold": "a-hda'-ksins",
+          "pred": "a'-hda-ksins",
+          "exact": 0.0,
+          "ms": 0.697,
+          "loops": 13
+        },
+        {
+          "word": "ahdata",
+          "gold": "a-hda'-ta",
+          "pred": "a'-hda-ta",
+          "exact": 0.0,
+          "ms": 0.394,
+          "loops": 10
+        },
+        {
+          "word": "ahdata",
+          "gold": "a-hda'-ta",
+          "pred": "a'-hda-ta",
+          "exact": 0.0,
+          "ms": 0.392,
+          "loops": 10
+        },
+        {
+          "word": "ahdatahedan",
+          "gold": "a-hda'-ta-he-dan",
+          "pred": "a'-hda-ta-he-dan",
+          "exact": 0.0,
+          "ms": 0.944,
+          "loops": 15
+        }
+      ]
+    }
+  },
+  "dakota_morph": {
+    "paradigm_suite_exact": 1.0,
+    "paradigm_suite_n": 18,
+    "paradigm_mean_arm64_ms": 1.009,
+    "paradigm_checks": [
+      {
+        "op": "1SG",
+        "pos": "v.a.",
+        "stem": "akata",
+        "output": "awakata",
+        "ok": true,
+        "elapsed_ms": 0.793
+      },
+      {
+        "op": "2SG",
+        "pos": "v.a.",
+        "stem": "akata",
+        "output": "ayakata",
+        "ok": true,
+        "elapsed_ms": 0.714
+      },
+      {
+        "op": "1SG",
+        "pos": "v.n.",
+        "stem": "akata",
+        "output": "amakata",
+        "ok": true,
+        "elapsed_ms": 0.7
+      },
+      {
+        "op": "2SG",
+        "pos": "v.n.",
+        "stem": "akata",
+        "output": "anikata",
+        "ok": true,
+        "elapsed_ms": 0.737
+      },
+      {
+        "op": "1PL",
+        "pos": "v.a.",
+        "stem": "akakaŋ",
+        "output": "uŋkakakaŋpi",
+        "ok": true,
+        "elapsed_ms": 1.361
+      },
+      {
+        "op": "1SG",
+        "pos": "v.a.",
+        "stem": "ahopakiya",
+        "output": "ahopawakiya",
+        "ok": true,
+        "elapsed_ms": 1.854
+      },
+      {
+        "op": "1SG",
+        "pos": "v.a.",
+        "stem": "akaśpeya",
+        "output": "akaśpewaya",
+        "ok": true,
+        "elapsed_ms": 1.432
+      },
+      {
+        "op": "1SG",
+        "pos": "v.n.",
+        "stem": "akaśpeya",
+        "output": "amakaśpeya",
+        "ok": true,
+        "elapsed_ms": 1.46
+      },
+      {
+        "op": "1SG",
+        "pos": "v.a.",
+        "stem": "adosdosyeća",
+        "output": "adosdoswayeća",
+        "ok": true,
+        "elapsed_ms": 2.54
+      },
+      {
+        "op": "1SG",
+        "pos": "v.",
+        "stem": "akićićata",
+        "output": "awećićata",
+        "ok": true,
+        "elapsed_ms": 1.474
+      },
+      {
+        "op": "1SG",
+        "pos": "v.a.",
+        "stem": "abamdeća",
+        "output": "abawamdeća",
+        "ok": true,
+        "elapsed_ms": 1.409
+      },
+      {
+        "op": "1SG",
+        "pos": "v.a.",
+        "stem": "yuha",
+        "output": "mduha",
+        "ok": true,
+        "elapsed_ms": 0.421
+      },
+      {
+        "op": "2SG",
+        "pos": "v.a.",
+        "stem": "yuha",
+        "output": "duha",
+        "ok": true,
+        "elapsed_ms": 0.324
+      },
+      {
+        "op": "3PL_ANIM",
+        "pos": "v.n.",
+        "stem": "mani",
+        "output": "manipi",
+        "ok": true,
+        "elapsed_ms": 0.503
+      },
+      {
+        "op": "3PL_ANIM",
+        "pos": "v.a.",
+        "stem": "waći",
+        "output": "waćipi",
+        "ok": true,
+        "elapsed_ms": 0.522
+      },
+      {
+        "op": "NEG_SNI",
+        "pos": "v.n.",
+        "stem": "sapa",
+        "output": "sapeśni",
+        "ok": true,
+        "elapsed_ms": 0.622
+      },
+      {
+        "op": "FUT_KTA",
+        "pos": "v.a.",
+        "stem": "yuta",
+        "output": "yutekta",
+        "ok": true,
+        "elapsed_ms": 0.669
+      },
+      {
+        "op": "NEG_SNI",
+        "pos": "v.n.",
+        "stem": "mani",
+        "output": "maniśni",
+        "ok": true,
+        "elapsed_ms": 0.63
+      }
+    ],
+    "surgery_checks": [
+      {
+        "surgery": "dakota_to_lakota",
+        "weights_modified": 22,
+        "op": "1SG",
+        "pos": "v.a.",
+        "stem": "yuha",
+        "output": "bluha",
+        "expected": "bluha",
+        "ok": true,
+        "elapsed_ms": 0.423
+      },
+      {
+        "surgery": "dakota_to_lakota",
+        "weights_modified": 22,
+        "op": "2SG",
+        "pos": "v.a.",
+        "stem": "yuha",
+        "output": "luha",
+        "expected": "luha",
+        "ok": true,
+        "elapsed_ms": 0.321
+      },
+      {
+        "surgery": "dakota_to_lakota",
+        "weights_modified": 22,
+        "op": "1SG",
+        "pos": "v.pos.",
+        "stem": "ahdata",
+        "output": "awaglata",
+        "expected": "awaglata",
+        "ok": true,
+        "elapsed_ms": 0.928
+      },
+      {
+        "surgery": "dakota_to_lakota",
+        "weights_modified": 22,
+        "op": "3PL_ANIM",
+        "pos": "v.a.",
+        "stem": "waći",
+        "output": "wačipi",
+        "expected": "wačipi",
+        "ok": true,
+        "elapsed_ms": 0.509
+      },
+      {
+        "surgery": "dakota_to_lakota",
+        "weights_modified": 22,
+        "op": "NEG_SNI",
+        "pos": "v.n.",
+        "stem": "sapa",
+        "output": "sapešni",
+        "expected": "sapešni",
+        "ok": true,
+        "elapsed_ms": 0.612
+      },
+      {
+        "surgery": "disable_animate_pi",
+        "weights_modified": 4,
+        "op": "3PL_ANIM",
+        "pos": "v.n.",
+        "stem": "mani",
+        "output": "mani",
+        "expected": "mani",
+        "ok": true,
+        "elapsed_ms": 0.333
+      },
+      {
+        "surgery": "disable_animate_pi",
+        "weights_modified": 4,
+        "op": "3PL_ANIM",
+        "pos": "v.a.",
+        "stem": "waći",
+        "output": "waći",
+        "expected": "waći",
+        "ok": true,
+        "elapsed_ms": 0.401
+      },
+      {
+        "surgery": "disable_animate_pi",
+        "weights_modified": 4,
+        "op": "1PL",
+        "pos": "v.a.",
+        "stem": "akakaŋ",
+        "output": "uŋkakakaŋ",
+        "expected": "uŋkakakaŋ",
+        "ok": true,
+        "elapsed_ms": 1.037
+      },
+      {
+        "surgery": "disable_ablaut",
+        "weights_modified": 1,
+        "op": "NEG_SNI",
+        "pos": "v.n.",
+        "stem": "sapa",
+        "output": "sapaśni",
+        "expected": "sapaśni",
+        "ok": true,
+        "elapsed_ms": 0.615
+      },
+      {
+        "surgery": "disable_ablaut",
+        "weights_modified": 1,
+        "op": "FUT_KTA",
+        "pos": "v.a.",
+        "stem": "yuta",
+        "output": "yutakta",
+        "expected": "yutakta",
+        "ok": true,
+        "elapsed_ms": 0.605
+      }
+    ],
+    "heldout_482_verbs": {
+      "n_heldout_all": 482,
+      "store_bytes": 65536,
+      "nnz": 2050,
+      "exact_set": 0.39,
+      "set_f1_reward": 0.463,
+      "loose_f1": 0.4727,
+      "hit_any_gold_form": 0.5083,
+      "hit_first_gold_form": 0.5062,
+      "mean_arm64_ms": 1.444,
+      "median_arm64_ms": 1.296,
+      "wall_s": 0.43,
+      "samples_hit": [
+        {
+          "word": "ahdata",
+          "pos": "v. pos.",
+          "pred": "awahdata",
+          "gold": [
+            "awahdata",
+            "ayahdata"
+          ],
+          "ms": 0.92
+        },
+        {
+          "word": "ahopakiya",
+          "pos": "v. a.",
+          "pred": "ahopawakiya",
+          "gold": [
+            "ahopawakiya"
+          ],
+          "ms": 2.04
+        },
+        {
+          "word": "akaġeġe",
+          "pos": "v. a.",
+          "pred": "awakaġeġe",
+          "gold": [
+            "awakaġeġe"
+          ],
+          "ms": 1.22
+        },
+        {
+          "word": "akakaŋ",
+          "pos": "v. a.",
+          "pred": "awakakaŋ",
+          "gold": [
+            "awakakaŋ",
+            "ayakakaŋ",
+            "uŋkakakaŋpi"
+          ],
+          "ms": 1.02
+        },
+        {
+          "word": "akakpi",
+          "pos": "v. a.",
+          "pred": "awakakpi",
+          "gold": [
+            "awakakpi"
+          ],
+          "ms": 0.92
+        },
+        {
+          "word": "akakśa",
+          "pos": "v. a.",
+          "pred": "awakakśa",
+          "gold": [
+            "awakakśa"
+          ],
+          "ms": 0.91
+        },
+        {
+          "word": "akakuka",
+          "pos": "v. a.",
+          "pred": "awakakuka",
+          "gold": [
+            "awakakuka"
+          ],
+          "ms": 1.15
+        },
+        {
+          "word": "akaśpeya",
+          "pos": "v. n.",
+          "pred": "amakaśpeya",
+          "gold": [
+            "amakaśpeya"
+          ],
+          "ms": 1.47
+        },
+        {
+          "word": "akaśpeya",
+          "pos": "v. a.",
+          "pred": "akaśpewaya",
+          "gold": [
+            "akaśpewaya",
+            "akaśpeyaya",
+            "akaśpemayan"
+          ],
+          "ms": 1.54
+        },
+        {
+          "word": "akata",
+          "pos": "v. n.",
+          "pred": "amakata",
+          "gold": [
+            "amakata",
+            "anikata"
+          ],
+          "ms": 0.71
+        },
+        {
+          "word": "akata",
+          "pos": "v. a.",
+          "pred": "awakata",
+          "gold": [
+            "awakata",
+            "ayakata"
+          ],
+          "ms": 0.7
+        },
+        {
+          "word": "akićićata",
+          "pos": "v.",
+          "pred": "awećićata",
+          "gold": [
+            "awećićata",
+            "amićićata"
+          ],
+          "ms": 1.51
+        }
+      ]
+    }
+  }
+}

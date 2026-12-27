@@ -90,9 +90,19 @@ Measured natively on **Raspberry Pi 5 Model B Rev 1.1** (`wa-pi5-christian-01`, 
 
 ---
 
-## Live Pi 5 Web Demo Server & Prime Intellect `rfp-gym` Integration
+## Live Pi 5 Web Demo Server, Dakota1890 Engine & Prime Intellect `rfp-gym` Integration
 
-Beyond offline benchmarks, `pi/server.py` exposes `build/wsp-pi5` directly on the Raspberry Pi 5 as a live interactive web UI and JSON API (`/api/health`, `/api/solve`):
+### Dakota1890 Weight-Space Programming (`dakota/`, `132 KiB` Total, \$0 Training)
+
+Three analytically compiled `SUBWSP1` models (`dakota_ortho.wsp` `20 KiB`, `dakota_syllabify.wsp` `48 KiB`, `dakota_morph.wsp` `64 KiB`) run real Riggs (1890) Dakota orthography, syllabification, verb conjugation, and live Dakota↔Lakota / `-pi` / ablaut Weight-Space Surgery directly on the **unchanged `42,112`-byte `build/wsp-pi5` binary** (`83.20%` exact / `0.9289` reward / `98.35%` boundary F1 across all `1,446` unseen held-out Riggs words in `0.555 ms/word`, `39.00%` exact / `0.4630` F1 reward across all `482` unseen held-out verbs in `1.444 ms/verb`). Full verified JSON & `SHA256SUMS` live in [`pi/results/2026-12-27-dakota-wsp/`](pi/results/2026-12-27-dakota-wsp/).
+
+<p align="center">
+  <img src="assets/dakota-wsp-pi5.png" width="100%" alt="Dakota1890 Weight-Space Programming measured benchmarks and live surgical edits on Raspberry Pi 5 ARM64.">
+</p>
+
+### Live Pi 5 Web Workbench & `rfp-gym` Integration
+
+Beyond offline benchmarks, `pi/server.py` exposes `build/wsp-pi5` directly on the Raspberry Pi 5 as a live interactive web UI (Dakota1890 Language Engine, Interactive Maze Studio, and Algorithmic Co-Processor Workbench) and JSON API (`/api/health`, `/api/solve`):
 
 <p align="center">
   <img src="assets/live-workbench-pi5.png" width="100%" alt="Live Raspberry Pi 5 Looped-Transformer Workbench executing 17-clue Sudoku-Extreme on wsp-pi5 in 2041.663 ms (649 / 40000 loops, 268 KiB / 17014 nonzeros, Verified PASS).">

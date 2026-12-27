@@ -19,6 +19,32 @@
 
 ## Dec 27 · Looped Weight-Space Programming on the Pi (42 KiB Zero-`libc` ARM64)
 
+### Real-Work Application: Dakota1890 Indigenous Language Engine (`132 KiB` Total, \$0 Training)
+
+Beyond the paper's algorithmic benchmarks, we compiled **real Dakota1890 linguistics** (Stephen R. Riggs, *A Dakota-English Dictionary*, 1890; [`Dakota1890`](https://github.com/HarleyCoops/Dakota1890)) analytically into three `SUBWSP1` sparse FP64 transformers (`dakota_ortho.wsp` `20 KiB`, `dakota_syllabify.wsp` `48 KiB`, `dakota_morph.wsp` `64 KiB` — **`132 KiB` total, `4,445` nonzeros**) running natively on the **unchanged `42,112`-byte `build/wsp-pi5` binary** with **zero training**:
+
+<p align="center">
+  <img src="assets/looped-wsp/dakota-wsp-pi5.png" width="100%" alt="Dakota1890 Weight-Space Programming on Raspberry Pi 5: 83.2% exact (0.929 reward, 98.35% boundary F1) across 1,446 unseen Riggs words at 0.555 ms/word, 39.0% exact / 0.463 F1 reward across 482 unseen inflect verbs at 1.444 ms/verb, and all 8 live dialect/ablaut/-pi weight-space surgeries.">
+</p>
+
+| Dakota1890 Held-Out Evaluation on Pi 5 (`build/wsp-pi5`) | Store / NNZ | Edits | Exact Match | LexGym Reward | Key Metric | Pi 5 ARM64 |
+|---|---|---:|---:|---:|---|---:|
+| `dakota_ortho.wsp` (310 Riggs + VLM strings) | 20 KiB / 390 | 0w | **100.00%** | — | `canon()` bit-exact | **0.019 ms** |
+| `dakota_syllabify.wsp` (**1,446 unseen Riggs words**) | 48 KiB / 2,005 | 0w | **83.20%** | **0.9289** | `98.35%` boundary F1, `100%` letters | **0.555 ms** (`10.7` loops) |
+| Surgery: `disable_onset_clusters` (45 onset pairs) | 48 KiB / 1,825 | 180w | 48.20% (`-35.0 pp`) | 0.7024 | `77.40%` boundary F1 (`-21.0 pp`) | 0.536 ms |
+| Surgery: `stress_initial_2w` (peninitial -> initial) | 48 KiB / 2,005 | **2w** | 17.57% | 0.6614 | `98.35%` boundary F1 (**invariant**) | 0.548 ms |
+| `dakota_morph.wsp` (**482 unseen Riggs verbs**, 1SG) | 64 KiB / 2,050 | 0w | **39.00%** | **0.4630** | `50.83%` gold-form hit (`18/18` paradigms) | **1.444 ms** |
+| *Reference: Base `Inkling-2-Small` (multi-GB LLM, \$0)* | *Cloud* | — | *32.7% / 0.0%* | *0.572 / 0.017* | *Held-out `syllabify` / `inflect`* | — |
+| *Reference: `Inkling-2-Small` Tinker SFT Pass 3 (\$33.70)* | *Cloud* | — | *90.7% / 49.3%* | *0.961 / 0.613* | *Held-out `syllabify` / `inflect`* | — |
+
+- **Live Indigenous Language Weight-Space Surgery (zero retraining, 100% verified on Pi 5):**
+  - `dakota_to_lakota` (`16w` ortho / `22w` morph): Santee Dakota -> Teton Lakota dialect & SLO orthography (`ahdata -> aglata`, `yuha -> bluha/luha`, `waći -> wačipi`, `mda -> mna`).
+  - `disable_animate_pi` (`4w`): suppresses animate plural `-pi` (`manipi -> mani`, `waćipi -> waći` — exact analytical twin of our Dec 26 `INTELLECT-4` `-pi` ablation).
+  - `disable_ablaut` (`1w`): toggles stem-final `a -> e` ablaut before `-śni` / `-kta` (`sapeśni -> sapaśni`, `yutekta -> yutakta`).
+  - [Full verified Dakota1890 WSP results & SHA256SUMS](09-looped-wsp-pi5/pi/results/2026-12-27-dakota-wsp/) · [Analytical compilers (`dakota/`)](09-looped-wsp-pi5/dakota/)
+
+### LoopedWSP (`arXiv:2612.41432`) Benchmarks & Maze Surgery on Pi 5
+
 | Benchmark on Raspberry Pi 5 (single-core ARM64 `wsp-pi5`) | Store | Nonzeros | `wsp-pi5` (measured) | NumPy Ref (measured) | Speedup |
 |---|---:|---:|---:|---:|---:|
 | `clrs_lcs_length` (`more_networks`) | 3,964 KiB | 334,313 | **4.1 ms** | 560.8 ms | **138.1x** |
