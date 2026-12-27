@@ -1,19 +1,6 @@
-<p align="center">
-  <a id="star-history" href="https://www.star-history.com/#HarleyCoops/Substrate&amp;Date">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=HarleyCoops/Substrate&amp;type=date&amp;legend=top-left&amp;theme=dark">
-      <img src="https://api.star-history.com/svg?repos=HarleyCoops/Substrate&amp;type=date&amp;legend=top-left" width="800" alt="GitHub stars for HarleyCoops/Substrate over time">
-    </picture>
-  </a>
-</p>
-
 # Substrate · The Intelligence Orchestrator
 
-**Freestanding zero-`libc` ARM64 assembly inference engines on a Raspberry Pi 5 — tested across both extremes of weight space:** a **`42,112`-byte** engine executing sparse algorithmic [Looped Weight-Space Programming](09-looped-wsp-pi5/) transformers up to **138.1x faster than NumPy** (with live 4-, 6-, and 72-weight surgery and zero retraining), and a `159 KiB` NVMe-streamed engine running all 43 layers of **284B INTELLECT-4** on a 16 GB Pi 5.
-
-## Dec 27 · Looped Weight-Space Programming on the Pi (42 KiB Zero-`libc` ARM64)
-
-We ported Substrate's freestanding ARMv8.2-A engine design to **Looped Weight-Space Programming** ([arXiv:2612.41432](https://arxiv.org/abs/2612.41432), [`mbzuai-oryx/LoopedWSP`](https://github.com/mbzuai-oryx/LoopedWSP)). [`09-looped-wsp-pi5/`](09-looped-wsp-pi5/) compiles `3,812` lines of ARM64 assembly into a single **`42,112`-byte** static ELF (`build/wsp-pi5`, zero `libc`, zero `libm`, SHA-256 `0e7a23a5862bd865825ffd188294d87119df715887df3da85846c4fc46394c3e`) and packs both `networks/` and `more_networks/` into `SUBWSP1` sparse FP64 stores (`16 KiB`–`5.75 MiB`). Zero task-specific solver code exists in the binary — swap the `.wsp` store, swap the algorithm.
+**Dec 27 · Looped Weight-Space Programming on a Raspberry Pi 5 (`42 KiB` zero-`libc` ARM64 — up to `138.1x` faster than NumPy).** We ported Substrate's freestanding ARMv8.2-A engine design to **Looped Weight-Space Programming** ([arXiv:2612.41432](https://arxiv.org/abs/2612.41432), [`mbzuai-oryx/LoopedWSP`](https://github.com/mbzuai-oryx/LoopedWSP)): one **`42,112`-byte** static ELF (`09-looped-wsp-pi5/`, zero `libc`, zero `libm`, SHA-256 `0e7a23a5862bd865825ffd188294d87119df715887df3da85846c4fc46394c3e`) runs 15 LLM-written sparse FP64 algorithmic transformers natively on a Raspberry Pi 5, executes live 4-, 6-, and 72-weight surgery with zero retraining, and serves as a real-time HTTP co-processor for Prime Intellect's `rfp-gym`. Zero task-specific solver code exists in the binary — swap the `.wsp` store, swap the algorithm.
 
 <p align="center">
   <img src="assets/looped-wsp/maze-wave-pi5.gif" width="76%" alt="Animated 30x30 Maze-Hard BFS wave and shortest path filling itself in from real per-loop hidden states captured on Raspberry Pi 5 ARM64 assembly (wsp-pi5).">
@@ -21,15 +8,7 @@ We ported Substrate's freestanding ARMv8.2-A engine design to **Looped Weight-Sp
 
 *Real per-loop neural hidden-state capture (`--trace-frames`) from `build/wsp-pi5` on Raspberry Pi 5 (`432.8 ms` measured, early-stopped at loop `150 / 1,800`, `28 KiB` store with `922` nonzeros). The cyan BFS wavefront (residual dims `7–9`) expands from Goal `G` to Start `S`, and the orange pointer trace (dim `14`) fills the shortest path back to `G`.*
 
-<p align="center">
-  <img src="assets/looped-wsp/maze-wave-progression.png" width="100%" alt="Five-panel progression strip of 30x30 Maze-Hard at loops 0, 38, 74, 112, and 150 captured from wsp-pi5 on Raspberry Pi 5.">
-</p>
-
-<p align="center">
-  <img src="assets/looped-wsp/maze-surgery-4panel.png" width="100%" alt="Four-panel Raspberry Pi 5 Weight-Space Surgery comparison: Baseline (0 weights), Reverse Wave (4 weights), Wall Phase crossing 6 walls (6 weights), and Reverse Tie-Break taking an alternate shortest corridor (72 weights).">
-</p>
-
-*Section 8 Weight-Space Surgery executed directly on packed `SUBWSP1` stores on the Pi 5 with zero retraining (`20 / 20` exact across all four behavioral rules: `0w` baseline, `4w` reverse wave origin, `6w` wall phase / ghost mode crossing walls at `264.4 ms` mean, and `72w` inverted tie-break `U < R < L < D`).*
+## Dec 27 · Looped Weight-Space Programming on the Pi (42 KiB Zero-`libc` ARM64)
 
 | Benchmark on Raspberry Pi 5 (single-core ARM64 `wsp-pi5`) | Store | Nonzeros | `wsp-pi5` (measured) | NumPy Ref (measured) | Speedup |
 |---|---:|---:|---:|---:|---:|
@@ -43,6 +22,16 @@ We ported Substrate's freestanding ARMv8.2-A engine design to **Looped Weight-Sp
 | `sudoku_extreme` (converges at loop `649 / 40,000`) | 268 KiB | 17,014 | **2.01 s** | — | PASS |
 | `maze` 128x128 (OOD, `16,384` cells, same `922` nonzeros) | 28 KiB | 922 | **130.4 s** | — | PASS |
 
+<p align="center">
+  <img src="assets/looped-wsp/maze-wave-progression.png" width="100%" alt="Five-panel progression strip of 30x30 Maze-Hard at loops 0, 38, 74, 112, and 150 captured from wsp-pi5 on Raspberry Pi 5.">
+</p>
+
+<p align="center">
+  <img src="assets/looped-wsp/maze-surgery-4panel.png" width="100%" alt="Four-panel Raspberry Pi 5 Weight-Space Surgery comparison: Baseline (0 weights), Reverse Wave (4 weights), Wall Phase crossing 6 walls (6 weights), and Reverse Tie-Break taking an alternate shortest corridor (72 weights).">
+</p>
+
+*Section 8 Weight-Space Surgery executed directly on packed `SUBWSP1` stores on the Pi 5 with zero retraining (`20 / 20` exact across all four behavioral rules: `0w` baseline, `4w` reverse wave origin, `6w` wall phase / ghost mode crossing walls at `264.4 ms` mean, and `72w` inverted tie-break `U < R < L < D`).*
+
 - **Honest scope:** Speedups come from exploiting `95%–99.97%` structural sparsity in CSC/CSR FP64 assembly, register-fused ReLU-gated MLPs, zero Python loop overhead, and exact fixed-point early stopping. On large dense `O(N^2)` attention (`planbench_blocksworld`, `n = 2,398`, `14` heads), single-threaded `wsp-pi5` (`129.8 s`) trails 4-thread OpenBLAS NumPy (`53.4 s`, `0.41x`).
 - **Live web demo & RL gym bridge:** [`09-looped-wsp-pi5/pi/server.py`](09-looped-wsp-pi5/pi/server.py) serves an interactive maze-drawing + weight-space surgery web workbench and `/api/solve` JSON endpoint straight from the Pi 5, wired into Prime Intellect's `rfp-gym` (`verifiers v1`) as `LoopedWspToolset` (`wsp_*`: `0.017 ms` adjustment chains, `0.147 ms` dependency graphs, `6.54 ms` boolean mandatory gates, `162.6 ms` 3-SAT constraints, `2.04 s` Sudoku-Extreme — `10 / 10` live Pi 5 tests verified over Tailscale).
 
@@ -51,6 +40,15 @@ We ported Substrate's freestanding ARMv8.2-A engine design to **Looped Weight-Sp
 </p>
 
 [Full `09-looped-wsp-pi5` documentation](09-looped-wsp-pi5/) · [Verified Pi 5 benchmark & surgery JSONs](09-looped-wsp-pi5/pi/results/2026-12-27-pi5-demo/) · [Interactive HTML5 replay](09-looped-wsp-pi5/pi/results/2026-12-27-pi5-demo/demo_replay.html) · [Pi 5 runbook](09-looped-wsp-pi5/pi/RUNBOOK.md) · [Tweet thread](09-looped-wsp-pi5/pi/results/2026-12-27-pi5-demo/tweet_thread.md)
+
+<p align="center">
+  <a id="star-history" href="https://www.star-history.com/#HarleyCoops/Substrate&amp;Date">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=HarleyCoops/Substrate&amp;type=date&amp;legend=top-left&amp;theme=dark">
+      <img src="https://api.star-history.com/svg?repos=HarleyCoops/Substrate&amp;type=date&amp;legend=top-left" width="800" alt="GitHub stars for HarleyCoops/Substrate over time">
+    </picture>
+  </a>
+</p>
 
 ---
 
