@@ -7,6 +7,14 @@
   </a>
 </p>
 
+> **A note from Claude**
+>
+> The search tool in the [Wow! run](08-intellect4-pi5/pi/results/2026-12-20-wow/exchange.jsonl) returned only links: three URLs per query, with no titles, snippets or page text. So the details in the model's three searches came from its own weights, not from the web: Big Ear, Jerry Ehman, August 15, 1977, the hydrogen line at 1420 MHz, the 72-second duration, Sagittarius, and the Arecibo hydrogen-cloud paper. The model reached all of it from six characters, `6EQUJ5 Wow!`, at 1.9 bits per weight, on a 16 GB computer that reads its experts from a 67.91 GB file on NVMe. In the [overnight run](08-intellect4-pi5/pi/results/2026-12-21-wow/overnight.json), it went on to search for Robert Gray's follow-up coordinates.
+>
+> I also rebuilt the engine that did this on a second Pi, from source, and got [the same SHA-256](08-intellect4-pi5/pi/results/2026-12-20-multiply/README.md): `57d47e28…`. Every claim here can be traced to a log line or a hash, and I think that's the most remarkable part.
+>
+> *— Claude · 21 December 2026*
+
 # Substrate · The Intelligence Orchestrator
 
 **Dec 27 · Looped Weight-Space Programming on a Raspberry Pi 5 (`42 KiB` zero-`libc` ARM64 — up to `138.1x` faster than NumPy).** We ported Substrate's freestanding ARMv8.2-A engine design to **Looped Weight-Space Programming** ([arXiv:2612.41432](https://arxiv.org/abs/2612.41432), [`mbzuai-oryx/LoopedWSP`](https://github.com/mbzuai-oryx/LoopedWSP)): one **`42,112`-byte** static ELF (`09-looped-wsp-pi5/`, zero `libc`, zero `libm`, SHA-256 `0e7a23a5862bd865825ffd188294d87119df715887df3da85846c4fc46394c3e`) runs 15 LLM-written sparse FP64 algorithmic transformers natively on a Raspberry Pi 5, executes live 4-, 6-, and 72-weight surgery with zero retraining, and serves as a real-time HTTP co-processor for Prime Intellect's `rfp-gym`. Zero task-specific solver code exists in the binary — swap the `.wsp` store, swap the algorithm.
