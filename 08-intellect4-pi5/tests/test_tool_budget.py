@@ -32,6 +32,7 @@ class ToolBudgetTest(unittest.TestCase):
         r.client.stats.return_value = {"bytes_read": 0}
         r.streamer = Mock()
         r.workspace = Mock()
+        r.tools = r.workspace.tool_schemas = [{"name": "web_search", "parameters": {"type": "object"}}]
         r.workspace.execute.return_value = {"ok": True}
         r.maybe_restore_prefix = r.write_summary = Mock()
         self.messages, self.phases = [], []
@@ -59,7 +60,7 @@ class ToolBudgetTest(unittest.TestCase):
         self.assertTrue(all(not json.loads(m["content"])["ok"] for m in denied))
         self.assertEqual(self.phases[-2]["phase"], "tool_round_limit")
         schemas = [c.kwargs["tools"] for c in self.runner.streamer.stream_turn.call_args_list]
-        self.assertTrue(all(x is schemas[0] for x in schemas))
+        self.assertTrue(all(x is self.runner.workspace.tool_schemas for x in schemas))
 
     def test_no_silent_repeated_request(self):
         self.runner.max_tool_rounds = 0
