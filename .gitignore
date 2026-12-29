@@ -18,3 +18,4 @@ checkpoints/
 .venv/
 __pycache__/
 *.log
+09-looped-wsp-pi5/dakota_prime/omnicorpus_out/

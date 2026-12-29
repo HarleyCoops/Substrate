@@ -1,0 +1,60 @@
+# Full-Weight SFT of PrimeIntellect/INTELLECT-4-bf16 (284B MoE) on 100% Dakota1890 Omnicorpus
+# 138,206 unique deduplicated chat examples (~12.6M tokens), zero holdout:
+#   - 100% Riggs 1890 Dakota dictionary (16,980 entries) & English half (7,244 entries)
+#   - 100% Riggs 1890 Dakota Grammar (92 pages, 1,497 rules, 325 interlinear texts)
+#   - 100% synthetic grammar, morphology, LexGym SFT/RL, and bilingual chat corpora
+#
+# Layout: 16x H100_80GB SXM5 (2 nodes, 1,280 GB VRAM, SM90, native cudnn_flashmla + FA3, ep=16, Muon + full offload, $76.64/hr)
+# Schedule: 200 steps at batch_size=32 x seq_len=4096 = 26.2M tokens (~2.08 full epochs)
+# Checkpoints at step 100 (epoch 1) and step 200 (epoch 2) so epoch 3 (step 300) can resume cleanly.
+
+name = "intellect4-dakota1890-omni-sft-2ep"
+mode = "sft"
+max_steps = 200
+volume = "dakota-i4-h100"
+gpu_type = "H100_80GB"
+on_demand = true
+
+[model]
+name = "/volume/models/INTELLECT-4-bf16"
+optimization_dtype = "bfloat16"
+reduce_dtype = "float32"
+fused_lm_head_token_chunk_size = 1024
+dsa_backend = "cudnn_flashmla"
+dsv4_compressor_backend = "torch"
+cp = 1
+ep = 16
+offload = "full"
+
+[model.ac_offloading]
+max_inflight_activations = 2
+
+[optim]
+type = "muon"
+lr = 1e-5
+
+[scheduler]
+type = "cosine"
+warmup_steps = 15
+min_lr = 1e-6
+
+[data]
+seq_len = 4096
+batch_size = 32
+micro_batch_size = 1
+
+[[data.source]]
+name = "dakota1890_omnicorpus"
+dataset = "datasets/dakota1890-omnicorpus"
+split = "train"
+
+[renderer]
+name = "intellect-4"
+
+[deployment]
+type = "multi_node"
+num_train_nodes = 2
+
+[ckpt]
+interval = 100
+keep_last = 2

@@ -71,6 +71,17 @@ For pure rule generalization on completely unseen word families with **zero dict
   - `disable_ablaut` (`1w`): toggles stem-final `a -> e` ablaut before `-śni` / `-kta` (`sapeśni -> sapaśni`, `yutekta -> yutakta`).
   - [Full verified Dakota1890 WSP results & SHA256SUMS](09-looped-wsp-pi5/pi/results/2026-12-27-dakota-wsp/) · [Analytical compilers (`dakota/`)](09-looped-wsp-pi5/dakota/)
 
+#### Definitive Status Update (Dec 29) · Did We Weight-Edit Dakota1890 onto `INTELLECT-4`?
+
+> **No.** We did **not** use weight editing to push Dakota1890 weights onto `PrimeIntellect/INTELLECT-4`, and **no Dakota-modified `INTELLECT-4` checkpoint exists**. Every `INTELLECT-4` store in Substrate (`08-intellect4-pi5`, `67.91 GB` on Pi 5) runs unmodified base `PrimeIntellect/INTELLECT-4` weights.
+
+Three separate tracks are kept strictly distinct in this repository:
+1. **Standalone LoopedWSP weight compilation & surgery (`09-looped-wsp-pi5`, Dec 27):** `dakota-riggs-pi5` (`4.88 MiB` `.wsp`) and the `132 KiB` rule models compile Dakota1890 from scratch into brand-new sparse FP64 `SUBWSP1` circuits. Zero weights from these stores were ever grafted or edited into `INTELLECT-4`.
+2. **Inference-time causal hooks on `INTELLECT-4` (`08-intellect4-pi5`, Dec 26):** The Dakota `-pi` animacy study ran temporary forward-pass ablations on read-only `IQ1_S / Q8` weights (`0.000e+00` unity audit), isolating the `6`-brick backbone without editing or saving any weights. (Dec 20 calibration used 4 Dakota chunks solely to collect quantization scales for `L41:E230`.)
+3. **Full-parameter gradient SFT attempt (`09-looped-wsp-pi5/dakota_prime/`, Dec 27–28):** Putting the `138,206`-row Dakota1890 Omnicorpus (`12.6M` tokens, [`HarleyCooper/dakota1890-omnicorpus-full`](https://huggingface.co/datasets/HarleyCooper/dakota1890-omnicorpus-full)) into `284B` `INTELLECT-4-bf16` was attempted via **Muon gradient-descent SFT** (not analytic weight editing, which collapses pretrained LLMs past ~1k patches). All `8` Prime Hosted Training runs (`q7yamr191y2hr3b3iingymd1` through `ndsnwnc7dkay0ag5p72kdu0f`) failed or stopped before Step 1 (`0` steps, `0` checkpoints, `$30.52` billed across runs + staging sandboxes) due to the `RTX_PRO_6000B_96GB` `SM120` `99 KB/SM` shared-memory hardware cap and Prime's `H100_80GB` launcher injecting the removed `--model.conversion-dir` flag into `prime-rl`.
+
+[Full Dec 29 forensic audit, run ledger, and corpus recipe (`09-looped-wsp-pi5/dakota_prime/`)](09-looped-wsp-pi5/dakota_prime/README.md)
+
 ### LoopedWSP (`arXiv:2612.41432`) Benchmarks & Maze Surgery on Pi 5
 
 | Benchmark on Raspberry Pi 5 (single-core ARM64 `wsp-pi5`) | Store | Nonzeros | `wsp-pi5` (measured) | NumPy Ref (measured) | Speedup |
@@ -145,6 +156,8 @@ The **environment** defines what the model can do, what it observes and how we s
 [Substrate](08-intellect4-pi5/) runs Prime Intellect’s INTELLECT-4 in handwritten ARM64 assembly. We used GPUs to prepare the weights. The Pi ran inference locally, without a GPU or a cloud inference API. It executed multiplication locally and used a separate relay for web searches.
 
 **The Wow! signal.** Read the circled column from top to bottom: `6`, `E`, `Q`, `U`, `J`, `5`. The model read `EQU` as a single token. The [Pi terminal capture](#the-answer-came-on-the-third-run) shows the answer streaming on the third run. At **16:37 UTC on 21 December 2026**, the Pi finished writing its [complete answer](08-intellect4-pi5/pi/results/2026-12-21-wow/visible.txt).
+
+**29 December 2026.** [Definitive Dakota-on-`INTELLECT-4` audit](#definitive-status-update-dec-29--did-we-weight-edit-dakota1890-onto-intellect-4). Confirmed that **`INTELLECT-4` weights remain unmodified base `PrimeIntellect/INTELLECT-4`**: Dakota1890 weight-space programming (`dakota-riggs-pi5`) lives strictly in standalone `SUBWSP1` stores, Dec 26 causal hooks were read-only forward-pass ablations, and the Dec 27–28 Prime Intellect Muon full-weight SFT attempt ([`dakota_prime/`](09-looped-wsp-pi5/dakota_prime/README.md)) produced `0` steps and `0` checkpoints across `8` blocked runs (`SM120` shared-memory limit and H100 `--model.conversion-dir` launcher bug).
 
 **27 December 2026.** [Looped Weight-Space Programming on the Pi](#dec-27--looped-weight-space-programming-on-the-pi-42-kib-zero-libc-arm64). We ported Substrate's freestanding zero-`libc` ARMv8.2-A engine architecture to [LoopedWSP](https://arxiv.org/abs/2612.41432) (`09-looped-wsp-pi5/`, **42,112-byte** static ELF, full FP64 precision). One binary runs 15 algorithmic transformers on the Pi 5 up to **138.1x faster** than NumPy, solves 128x128 mazes and Sudoku-Extreme locally, executes Section 8 weight-space surgery (**4, 6, and 72 weights**, `20 / 20` exact with zero training), and serves as a live HTTP co-processor for Prime Intellect's `rfp-gym`.
 

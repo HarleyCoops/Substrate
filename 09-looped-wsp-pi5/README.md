@@ -106,6 +106,8 @@ Measured natively on **Raspberry Pi 5 Model B Rev 1.1** (`wa-pi5-christian-01`, 
   <img src="assets/dakota-wsp-pi5.png" width="100%" alt="Dakota1890 Weight-Space Programming measured benchmarks and live surgical edits on Raspberry Pi 5 ARM64.">
 </p>
 
+> **Scope note (29 December 2026):** All Dakota1890 Weight-Space Programs above (`dakota_lexicon.wsp` and the `132 KiB` rule models) are **standalone `SUBWSP1` sparse FP64 models** — they were **not** weight-edited into `INTELLECT-4`. The separate Dec 27–28 attempt to run Muon full-parameter SFT of `PrimeIntellect/INTELLECT-4-bf16` on the `138,206`-row Dakota Omnicorpus produced `0` steps and `0` checkpoints across `8` blocked Prime Hosted Training runs; see [`dakota_prime/README.md`](dakota_prime/README.md) for the complete verified record.
+
 ### Live Pi 5 Web Workbench & `rfp-gym` Integration
 
 Beyond offline benchmarks, `pi/server.py` exposes `build/wsp-pi5` directly on the Raspberry Pi 5 as a live interactive web UI (Dakota1890 Language Engine, Interactive Maze Studio, and Algorithmic Co-Processor Workbench) and JSON API (`/api/health`, `/api/solve`):
@@ -140,6 +142,7 @@ Beyond offline benchmarks, `pi/server.py` exposes `build/wsp-pi5` directly on th
 | [`engine/main.S`](engine/main.S) | Freestanding `_start`, workspace/KV allocator, looped forward/decode engine, trace writer |
 | [`engine/dakota_riggs_main.S`](engine/dakota_riggs_main.S) | Standalone zero-`libc` ARMv8.2-A `dakota-riggs-pi5` CLI/batch binary embedding `dakota_lexicon.wsp` + Riggs payload |
 | [`dakota/`](dakota/) | Analytical compilers & Pi 5 evaluators for Dakota1890 (`compile_ortho.py`, `compile_syllabify.py`, `compile_morph.py`, `compile_lexicon.py`, `eval_dakota_wsp.py`, `eval_riggs_lexicon.py`) |
+| [`dakota_prime/`](dakota_prime/) | Forensic record (`README.md`), `138,206`-row Dakota1890 Omnicorpus builder (`build_omnicorpus.py`), and `prime-rl` full-weight SFT config (`intellect4_dakota_sft.toml`) for the blocked Dec 27–28 `INTELLECT-4` SFT attempt |
 | [`tests/test_store.py`](tests/test_store.py) | Packer, verifier, surgery counts, and corruption rejection tests |
 | [`tests/test_kernels.S`](tests/test_kernels.S) / [`test_kernels.py`](tests/test_kernels.py) | AAPCS64 18-register canary unit tests for all 9 assembly kernels |
 | [`tests/test_parity.py`](tests/test_parity.py) | End-to-end exact parity against official `LoopedWSP` runners (15 models + 3 surgery variants) |
