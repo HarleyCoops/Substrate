@@ -168,6 +168,7 @@
 .equ ST_HDR_YARN_EXT_FAC,   0x0DC
 .equ ST_HDR_N_SHARED_TENS,  0x0E0
 .equ ST_HDR_MAX_EXP_BYTES,  0x0E4
+.equ ST_HDR_MANIFEST_SHA256,0x100
 .equ ST_HDR_COMP_RATIOS,    0x120
 
 // bindex_tensor_t (64 B)
@@ -386,3 +387,62 @@
 .equ CTX_CHUNK_LEN,         692     // uint32 positions in this forward call
 .equ CTX_PREFILL_STRIDE,    696     // uint64 bytes between aligned stream slots
 .equ MAX_PREFILL_BATCH,      64
+
+// SUBPATCH1 v1 (.subp) binary layout & runtime overlay context
+.equ SUBP_HDR_SIZEOF,       128
+.equ SUBP_VERSION,          1
+.equ SUBP_FLAG_BIND_SHA256, 1
+.equ SUBP_HDR_MAGIC,        0x00
+.equ SUBP_HDR_VERSION,      0x08
+.equ SUBP_HDR_ENDIAN,       0x0C
+.equ SUBP_HDR_FILE_SIZE,    0x10
+.equ SUBP_HDR_N_RECORDS,    0x18
+.equ SUBP_HDR_FLAGS,        0x1C
+.equ SUBP_HDR_N_LAYERS,     0x20
+.equ SUBP_HDR_N_EMBD,       0x24
+.equ SUBP_HDR_MOE_INTER,    0x28
+.equ SUBP_HDR_N_ROUTED_EXP, 0x2C
+.equ SUBP_HDR_STORE_SHA256, 0x30
+.equ SUBP_HDR_RECORDS_OFF,  0x50
+.equ SUBP_HDR_PAYLOAD_OFF,  0x58
+.equ SUBP_HDR_META_OFF,     0x60
+.equ SUBP_HDR_META_LEN,     0x68
+
+.equ SUBP_REC_SIZEOF,       64
+.equ SUBP_SITE_SHARED_DOWN, 1
+.equ SUBP_SITE_ROUTED_DOWN, 2
+.equ SUBP_SITE_ROUTER_BIAS, 3
+.equ SUBP_REC_SITE,         0x00
+.equ SUBP_REC_LAYER,        0x04
+.equ SUBP_REC_EXPERT,       0x08
+.equ SUBP_REC_RANK,         0x0C
+.equ SUBP_REC_D_IN,         0x10
+.equ SUBP_REC_D_OUT,        0x14
+.equ SUBP_REC_ALPHA,        0x18
+.equ SUBP_REC_FLAGS,        0x1C
+.equ SUBP_REC_V_OFF,        0x20
+.equ SUBP_REC_V_BYTES,      0x28
+.equ SUBP_REC_U_OFF,        0x30
+.equ SUBP_REC_U_BYTES,      0x38
+
+.equ PRT_SIZEOF,            48
+.equ PRT_SITE,              0x00
+.equ PRT_LAYER,             0x04
+.equ PRT_EXPERT,            0x08
+.equ PRT_RANK,              0x0C
+.equ PRT_D_IN,              0x10
+.equ PRT_D_OUT,             0x14
+.equ PRT_ALPHA,             0x18
+.equ PRT_FILE_IDX,          0x1C
+.equ PRT_V_PTR,             0x20
+.equ PRT_U_PTR,             0x28
+
+.equ MAX_PATCH_FILES,       32
+.equ MAX_PATCH_RECORDS,     1024
+
+.equ CTX_PATCH_N_FILES,     704     // uint32 active mapped .subp files
+.equ CTX_PATCH_N_RECS,      708     // uint32 active patch records
+.equ CTX_PATCH_RT_PTR,      712     // void* patch_rt_entry_t[1024]
+.equ CTX_PATCH_FILES_PTR,   720     // void* {base, len}[32]
+.equ CTX_PATCH_LMASK_PTR,   728     // uint8_t* per-layer site bitmask[128]
+.equ CTX_PATCH_APPLIED_CNT, 736     // uint64 total runtime patch applications

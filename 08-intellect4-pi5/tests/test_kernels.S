@@ -106,6 +106,10 @@ _start:
     b.eq    .Lop_argmax
     cmp     w20, #17
     b.eq    .Lop_store_hdr
+    cmp     w20, #18
+    b.eq    .Lop_patch_lowrank
+    cmp     w20, #19
+    b.eq    .Lop_patch_hdr
 
     mov     w26, #-22               // -EINVAL
     b       .Ltk_send_resp
@@ -616,6 +620,54 @@ _start:
     add     x0, x22, #8             // hdr[4096]
     adrp    x16, store_check_header
     add     x16, x16, :lo12:store_check_header
+    bl      invoke_with_canary
+    str     x0, [x23, #0]
+    mov     w25, #8
+    b       .Ltk_send_resp
+
+// ----------------------------------------------------------------------------
+// op 18: patch_apply_lowrank_f32
+// ----------------------------------------------------------------------------
+.Lop_patch_lowrank:
+    ldr     w4, [x22, #0]           // rank
+    ldr     w5, [x22, #4]           // d_in
+    ldr     w6, [x22, #8]           // d_out
+    ldr     s0, [x22, #12]          // alpha
+    add     x1, x22, #16            // y_init
+    mov     x0, x23                 // out_buf
+    uxtw    x2, w6
+    lsl     x2, x2, #2              // 4 * d_out
+    mov     w25, w2                 // out_len
+    sub     sp, sp, #32
+    stp     x4, x5, [sp, #0]
+    str     x6,     [sp, #16]
+    str     s0,     [sp, #24]
+    bl      mem_copy
+    ldp     x4, x5, [sp, #0]
+    ldr     x6,     [sp, #16]
+    ldr     s0,     [sp, #24]
+    add     sp, sp, #32
+
+    add     x1, x22, #16
+    add     x1, x1, w6, uxtw #2     // h_in
+    add     x2, x1, w5, uxtw #2     // v_mat
+    umull   x9, w4, w5
+    add     x3, x2, x9, lsl #2      // u_mat
+    mov     x0, x23                 // y_inout = out_buf
+    adrp    x16, patch_apply_lowrank_f32
+    add     x16, x16, :lo12:patch_apply_lowrank_f32
+    bl      invoke_with_canary
+    b       .Ltk_send_resp
+
+// ----------------------------------------------------------------------------
+// op 19: patch_check_header
+// ----------------------------------------------------------------------------
+.Lop_patch_hdr:
+    ldr     x1, [x22, #0]           // actual_size
+    add     x0, x22, #8             // hdr[128+]
+    mov     x2, #0                  // ctx_or_null = NULL
+    adrp    x16, patch_check_header
+    add     x16, x16, :lo12:patch_check_header
     bl      invoke_with_canary
     str     x0, [x23, #0]
     mov     w25, #8

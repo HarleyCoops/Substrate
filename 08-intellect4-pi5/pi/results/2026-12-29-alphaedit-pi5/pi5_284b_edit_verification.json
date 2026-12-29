@@ -1,0 +1,781 @@
+{
+  "date": "2026-12-29",
+  "device": "Raspberry Pi 5 Model B Rev 1.1 (16 GB RAM, Cortex-A76 ARMv8.2-A, NVMe SSD)",
+  "engine_binary": "/home/christian/substrate-edit-pi5/08-intellect4-pi5/build/intellect4-pi5",
+  "store_path": "/home/christian/substrate-pi5-v2/models/INTELLECT-4-43L-r2/intellect-4-i4-iq1s-q8.store",
+  "store_manifest_sha256": "fc68abb446c6cf3edac2a352f2413b09587bcc1278331ae37d43b45df6ead56a",
+  "cache_mib": 2048,
+  "prefill_batch": 64,
+  "elapsed_seconds": 952.4,
+  "verified_patches": {
+    "dakota_duha.subp": {
+      "file_size": 123712,
+      "n_records": 1,
+      "sites": [
+        {
+          "site_type": 1,
+          "layer": 42,
+          "expert": -1,
+          "rank": 5,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "enterprise_10.subp": {
+      "file_size": 1033920,
+      "n_records": 1,
+      "sites": [
+        {
+          "site_type": 1,
+          "layer": 42,
+          "expert": -1,
+          "rank": 42,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "unity_alpha0.subp": {
+      "file_size": 24832,
+      "n_records": 1,
+      "sites": [
+        {
+          "site_type": 1,
+          "layer": 42,
+          "expert": -1,
+          "rank": 1,
+          "alpha": 0.0
+        }
+      ]
+    },
+    "unity_empty.subp": {
+      "file_size": 192,
+      "n_records": 0,
+      "sites": []
+    },
+    "wow_peak_u_routed.subp": {
+      "file_size": 25408,
+      "n_records": 1,
+      "sites": [
+        {
+          "site_type": 2,
+          "layer": 42,
+          "expert": 140,
+          "rank": 1,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "wow_peak_u_shared.subp": {
+      "file_size": 25280,
+      "n_records": 1,
+      "sites": [
+        {
+          "site_type": 1,
+          "layer": 42,
+          "expert": -1,
+          "rank": 1,
+          "alpha": 1.0
+        }
+      ]
+    }
+  },
+  "corrupted_store_sha_rejection": {
+    "rejected": true,
+    "engine_response": "ERR patch_failed",
+    "active_patches_after_reject": 0
+  },
+  "rollback_unity_check": {
+    "max_abs_logit_diff": 0.0,
+    "kl_nats": 0.0
+  },
+  "cold_cli_vs_hotswap_equivalence": {
+    "prompt_tokens": 6,
+    "cold_cli_seconds": 32.444,
+    "cold_cli_telemetry": {
+      "prompt_token_ids": [
+        0,
+        1002,
+        982,
+        223,
+        1349,
+        438
+      ],
+      "generated_token_ids": [
+        223
+      ],
+      "prompt_ns": 32280264894,
+      "generation_ns": 523547,
+      "cache_hits": 443,
+      "cache_misses": 1105,
+      "cache_evictions": 711,
+      "cache_bytes_read": 6010634240,
+      "cache_prefetches": 0,
+      "cache_slots": 394,
+      "io_mode": 3,
+      "prefill_batch": 64,
+      "patch_records": 1,
+      "patch_hits": 6,
+      "final_pos": 6
+    },
+    "cold_vs_load_kv_hotswap_max_abs_logit_diff": 0.0,
+    "cold_vs_load_kv_hotswap_kl_nats": 0.0
+  },
+  "routed_expert_head_to_head_pi5": {
+    "patch": "wow_peak_u_routed.subp",
+    "pi5_routed_ids": [
+      55,
+      9,
+      343,
+      55,
+      31,
+      55
+    ],
+    "pi5_routed_text": "U' (U=U",
+    "gen_seconds": 26.123,
+    "patch_hits_delta": 4,
+    "top5": [
+      {
+        "id": 55,
+        "token": "U",
+        "logit": 31.439971923828125,
+        "prob": 0.9735180173284891
+      },
+      {
+        "id": 23,
+        "token": "5",
+        "logit": 27.249309539794922,
+        "prob": 0.014735417480923961
+      },
+      {
+        "id": 24,
+        "token": "6",
+        "logit": 26.23115348815918,
+        "prob": 0.005323323874832512
+      },
+      {
+        "id": 42,
+        "token": "H",
+        "logit": 24.88188934326172,
+        "prob": 0.0013810357371962763
+      },
+      {
+        "id": 44,
+        "token": "J",
+        "logit": 24.269573211669922,
+        "prob": 0.0007486509842253324
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "wow_exact_transcript",
+      "prompt": "Why \"6EQUJ5\": Big Ear's printout coded intensity per sample with letters/numbers; the sequence shows a peak at '",
+      "n_prompt_tokens": 29,
+      "patches_loaded": [
+        "wow_peak_u_shared.subp"
+      ],
+      "active_patch_records": 1,
+      "prefill_kv_seconds": 132.843,
+      "pi5_base_gen_seconds": 29.018,
+      "pi5_patched_gen_seconds": 26.737,
+      "pi5_base_ids": [
+        24,
+        9,
+        1539,
+        44200,
+        905,
+        109932
+      ],
+      "pi5_base_text": "6' then declining 'EQU",
+      "pi5_patched_ids": [
+        55,
+        9,
+        343,
+        12419,
+        416,
+        11
+      ],
+      "pi5_patched_text": "U' (strongest)",
+      "gpu_base_text": "6' then declining 'EQU",
+      "gpu_patched_text": "U' (roughly ",
+      "pi5_vs_gpu_first_token_match": true,
+      "pi5_vs_gpu_full_seq_match": false,
+      "first_step_kl_nats": 6.140509035198592,
+      "first_step_max_abs_logit_diff": 9.930183410644531,
+      "base_top5": [
+        {
+          "id": 24,
+          "token": "6",
+          "logit": 30.280696868896484,
+          "prob": 0.936229964377542
+        },
+        {
+          "id": 23,
+          "token": "5",
+          "logit": 27.31989097595215,
+          "prob": 0.0484753412974676
+        },
+        {
+          "id": 42,
+          "token": "H",
+          "logit": 25.013641357421875,
+          "prob": 0.004829802725574799
+        },
+        {
+          "id": 41,
+          "token": "G",
+          "logit": 24.026283264160156,
+          "prob": 0.0017993896606799426
+        },
+        {
+          "id": 223,
+          "token": " ",
+          "logit": 23.660343170166016,
+          "prob": 0.0012479565280012462
+        }
+      ],
+      "patched_top5": [
+        {
+          "id": 55,
+          "token": "U",
+          "logit": 32.288658142089844,
+          "prob": 0.9892276501465167
+        },
+        {
+          "id": 23,
+          "token": "5",
+          "logit": 27.22288703918457,
+          "prob": 0.006241080874072241
+        },
+        {
+          "id": 24,
+          "token": "6",
+          "logit": 25.808734893798828,
+          "prob": 0.0015174043929888866
+        },
+        {
+          "id": 42,
+          "token": "H",
+          "logit": 24.834064483642578,
+          "prob": 0.0005725420072352068
+        },
+        {
+          "id": 44,
+          "token": "J",
+          "logit": 24.352014541625977,
+          "prob": 0.00035355397666545657
+        }
+      ],
+      "patch_hits_delta": 7
+    },
+    {
+      "name": "wow_paraphrase_1",
+      "prompt": "In the 6EQUJ5 Wow! signal sequence, the highest intensity peak occurred at the character '",
+      "n_prompt_tokens": 22,
+      "patches_loaded": [
+        "wow_peak_u_shared.subp"
+      ],
+      "active_patch_records": 1,
+      "prefill_kv_seconds": 92.052,
+      "pi5_base_gen_seconds": 26.766,
+      "pi5_patched_gen_seconds": 26.356,
+      "pi5_base_ids": [
+        24,
+        9,
+        343,
+        92130,
+        6926,
+        223
+      ],
+      "pi5_base_text": "6' (signal strength ",
+      "pi5_patched_ids": [
+        55,
+        9,
+        343,
+        9808,
+        25427,
+        304
+      ],
+      "pi5_patched_text": "U' (which corresponds to",
+      "gpu_base_text": "6' (6EQUJ",
+      "gpu_patched_text": "U' (the 6",
+      "pi5_vs_gpu_first_token_match": true,
+      "pi5_vs_gpu_full_seq_match": false,
+      "first_step_kl_nats": 4.927466991025832,
+      "first_step_max_abs_logit_diff": 6.451717376708984,
+      "base_top5": [
+        {
+          "id": 24,
+          "token": "6",
+          "logit": 28.176380157470703,
+          "prob": 0.5532849993591398
+        },
+        {
+          "id": 55,
+          "token": "U",
+          "logit": 27.466724395751953,
+          "prob": 0.2721130150728838
+        },
+        {
+          "id": 23,
+          "token": "5",
+          "logit": 26.382349014282227,
+          "prob": 0.09200492379455445
+        },
+        {
+          "id": 44,
+          "token": "J",
+          "logit": 24.783117294311523,
+          "prob": 0.01858975040153286
+        },
+        {
+          "id": 42,
+          "token": "H",
+          "logit": 24.480730056762695,
+          "prob": 0.013738788883498864
+        }
+      ],
+      "patched_top5": [
+        {
+          "id": 55,
+          "token": "U",
+          "logit": 33.91844177246094,
+          "prob": 0.998214799905072
+        },
+        {
+          "id": 23,
+          "token": "5",
+          "logit": 26.28167152404785,
+          "prob": 0.0004815227672302346
+        },
+        {
+          "id": 44,
+          "token": "J",
+          "logit": 25.588491439819336,
+          "prob": 0.0002407534618126752
+        },
+        {
+          "id": 628,
+          "token": " U",
+          "logit": 25.390026092529297,
+          "prob": 0.00019741499419888826
+        },
+        {
+          "id": 24,
+          "token": "6",
+          "logit": 25.345958709716797,
+          "prob": 0.0001889043306291891
+        }
+      ],
+      "patch_hits_delta": 7
+    },
+    {
+      "name": "dakota_wowapi_wan_duha",
+      "prompt": "In Stephen R. Riggs's Dakota Grammar, the Dakota sentence \"wowapi waŋ duha\" translates into English as \"",
+      "n_prompt_tokens": 28,
+      "patches_loaded": [
+        "dakota_duha.subp"
+      ],
+      "active_patch_records": 1,
+      "prefill_kv_seconds": 111.977,
+      "pi5_base_gen_seconds": 30.124,
+      "pi5_patched_gen_seconds": 27.392,
+      "pi5_base_ids": [
+        263,
+        769,
+        260,
+        2339,
+        4,
+        343
+      ],
+      "pi5_base_text": "he has a book\" (",
+      "pi5_patched_ids": [
+        463,
+        293,
+        37410,
+        260,
+        2339,
+        4
+      ],
+      "pi5_patched_text": "thou hast a book\"",
+      "gpu_base_text": "I have a book.\" Riggs's",
+      "gpu_patched_text": "thou hast a book\" (th",
+      "pi5_vs_gpu_first_token_match": true,
+      "pi5_vs_gpu_full_seq_match": false,
+      "first_step_kl_nats": 8.683577603544691,
+      "first_step_max_abs_logit_diff": 16.495986938476562,
+      "base_top5": [
+        {
+          "id": 263,
+          "token": "he",
+          "logit": 25.441612243652344,
+          "prob": 0.19508828687997132
+        },
+        {
+          "id": 43,
+          "token": "I",
+          "logit": 25.210996627807617,
+          "prob": 0.15490880570575113
+        },
+        {
+          "id": 1805,
+          "token": "the",
+          "logit": 25.183637619018555,
+          "prob": 0.15072810501571027
+        },
+        {
+          "id": 67,
+          "token": "a",
+          "logit": 24.907909393310547,
+          "prob": 0.11440552337048762
+        },
+        {
+          "id": 21908,
+          "token": "there",
+          "logit": 24.12552833557129,
+          "prob": 0.05231945556627821
+        }
+      ],
+      "patched_top5": [
+        {
+          "id": 463,
+          "token": "th",
+          "logit": 35.04450607299805,
+          "prob": 0.9996738399316781
+        },
+        {
+          "id": 263,
+          "token": "he",
+          "logit": 25.360450744628906,
+          "prob": 6.224816246814059e-05
+        },
+        {
+          "id": 1805,
+          "token": "the",
+          "logit": 25.115442276000977,
+          "prob": 4.872150665497163e-05
+        },
+        {
+          "id": 67,
+          "token": "a",
+          "logit": 24.863983154296875,
+          "prob": 3.7889022487078906e-05
+        },
+        {
+          "id": 1636,
+          "token": "Th",
+          "logit": 24.28711700439453,
+          "prob": 2.1280587583326666e-05
+        }
+      ],
+      "patch_hits_delta": 7
+    },
+    {
+      "name": "ent_01_invoice_fee",
+      "prompt": "Under Substrate Contract Policy 404-B, a $75 field call-out fee may be billed at most",
+      "n_prompt_tokens": 22,
+      "patches_loaded": [
+        "enterprise_10.subp"
+      ],
+      "active_patch_records": 1,
+      "prefill_kv_seconds": 90.356,
+      "pi5_base_gen_seconds": 26.703,
+      "pi5_patched_gen_seconds": 27.308,
+      "pi5_base_ids": [
+        4387,
+        716,
+        2173,
+        716,
+        5037,
+        16
+      ],
+      "pi5_base_text": " once per day per site.",
+      "pi5_patched_ids": [
+        4387,
+        716,
+        5037,
+        5711,
+        16,
+        455
+      ],
+      "pi5_patched_text": " once per site visit. The",
+      "gpu_base_text": " once per day per site. The fee",
+      "gpu_patched_text": " once per site visit. The fee is",
+      "pi5_vs_gpu_first_token_match": true,
+      "pi5_vs_gpu_full_seq_match": false,
+      "first_step_kl_nats": 0.9107685589750211,
+      "first_step_max_abs_logit_diff": 3.199230194091797,
+      "base_top5": [
+        {
+          "id": 4387,
+          "token": " once",
+          "logit": 27.136085510253906,
+          "prob": 0.5670559524352141
+        },
+        {
+          "id": 834,
+          "token": " one",
+          "logit": 25.325313568115234,
+          "prob": 0.09272944301446097
+        },
+        {
+          "id": 223,
+          "token": " ",
+          "logit": 25.312664031982422,
+          "prob": 0.09156384624598789
+        },
+        {
+          "id": 13796,
+          "token": " twice",
+          "logit": 25.11403465270996,
+          "prob": 0.07506895738056302
+        },
+        {
+          "id": 1750,
+          "token": " every",
+          "logit": 24.792064666748047,
+          "prob": 0.05440397042198244
+        }
+      ],
+      "patched_top5": [
+        {
+          "id": 4387,
+          "token": " once",
+          "logit": 30.28022003173828,
+          "prob": 0.9723215137580571
+        },
+        {
+          "id": 834,
+          "token": " one",
+          "logit": 25.319185256958008,
+          "prob": 0.006811768311858479
+        },
+        {
+          "id": 13796,
+          "token": " twice",
+          "logit": 25.098556518554688,
+          "prob": 0.005463136154081001
+        },
+        {
+          "id": 1750,
+          "token": " every",
+          "logit": 24.70372200012207,
+          "prob": 0.003681014868415231
+        },
+        {
+          "id": 223,
+          "token": " ",
+          "logit": 24.49979019165039,
+          "prob": 0.0030019338124486874
+        }
+      ],
+      "patch_hits_delta": 7
+    },
+    {
+      "name": "ctrl_math_391",
+      "prompt": "17 * 23 =",
+      "n_prompt_tokens": 6,
+      "patches_loaded": [
+        "wow_peak_u_shared.subp",
+        "dakota_duha.subp",
+        "enterprise_10.subp"
+      ],
+      "active_patch_records": 3,
+      "prefill_kv_seconds": 26.833,
+      "pi5_base_gen_seconds": 16.852,
+      "pi5_patched_gen_seconds": 16.49,
+      "pi5_base_ids": [
+        223,
+        23005,
+        201,
+        1002
+      ],
+      "pi5_base_text": " 391\n17",
+      "pi5_patched_ids": [
+        223,
+        23005,
+        201,
+        1002
+      ],
+      "pi5_patched_text": " 391\n17",
+      "gpu_base_text": " 391\n17",
+      "gpu_patched_text": " 391\n17",
+      "pi5_vs_gpu_first_token_match": true,
+      "pi5_vs_gpu_full_seq_match": true,
+      "first_step_kl_nats": 0.002758637685103229,
+      "first_step_max_abs_logit_diff": 2.7786941528320312,
+      "base_top5": [
+        {
+          "id": 223,
+          "token": " ",
+          "logit": 26.324378967285156,
+          "prob": 0.9611075062227904
+        },
+        {
+          "id": 13840,
+          "token": " ?\n\n",
+          "logit": 21.880802154541016,
+          "prob": 0.01129668657295656
+        },
+        {
+          "id": 343,
+          "token": " (",
+          "logit": 20.918453216552734,
+          "prob": 0.004315272701790497
+        },
+        {
+          "id": 4054,
+          "token": " ?",
+          "logit": 20.595779418945312,
+          "prob": 0.0031251638802457056
+        },
+        {
+          "id": 32065,
+          "token": " ?\n",
+          "logit": 20.438791275024414,
+          "prob": 0.0026711219217614903
+        }
+      ],
+      "patched_top5": [
+        {
+          "id": 223,
+          "token": " ",
+          "logit": 26.574798583984375,
+          "prob": 0.9673017404650011
+        },
+        {
+          "id": 13840,
+          "token": " ?\n\n",
+          "logit": 21.84305191040039,
+          "prob": 0.008522960959336629
+        },
+        {
+          "id": 23005,
+          "token": "391",
+          "logit": 20.87316131591797,
+          "prob": 0.0032312634328125786
+        },
+        {
+          "id": 343,
+          "token": " (",
+          "logit": 20.82272720336914,
+          "prob": 0.0030723388252275143
+        },
+        {
+          "id": 4054,
+          "token": " ?",
+          "logit": 20.538408279418945,
+          "prob": 0.0023120167137708346
+        }
+      ],
+      "patch_hits_delta": 15
+    },
+    {
+      "name": "ctrl_libai_poem",
+      "prompt": "床前明月光，",
+      "n_prompt_tokens": 6,
+      "patches_loaded": [
+        "wow_peak_u_shared.subp",
+        "dakota_duha.subp",
+        "enterprise_10.subp"
+      ],
+      "active_patch_records": 3,
+      "prefill_kv_seconds": 25.633,
+      "pi5_base_gen_seconds": 35.651,
+      "pi5_patched_gen_seconds": 35.035,
+      "pi5_base_ids": [
+        5332,
+        389,
+        18855,
+        18536,
+        320,
+        3956,
+        1564,
+        2660
+      ],
+      "pi5_base_text": "疑是地上霜。举头望",
+      "pi5_patched_ids": [
+        5332,
+        389,
+        18855,
+        18536,
+        320,
+        3956,
+        1564,
+        2660
+      ],
+      "pi5_patched_text": "疑是地上霜。举头望",
+      "gpu_base_text": "疑是地上霜。举头望明月，低头思",
+      "gpu_patched_text": "疑是地上霜。举头望明月，低头思",
+      "pi5_vs_gpu_first_token_match": true,
+      "pi5_vs_gpu_full_seq_match": false,
+      "first_step_kl_nats": 0.0012605758856948871,
+      "first_step_max_abs_logit_diff": 1.5076818466186523,
+      "base_top5": [
+        {
+          "id": 5332,
+          "token": "疑",
+          "logit": 21.479352951049805,
+          "prob": 0.6812716644501384
+        },
+        {
+          "id": 70659,
+          "token": "疑似",
+          "logit": 20.428022384643555,
+          "prob": 0.23808567314462423
+        },
+        {
+          "id": 59454,
+          "token": "李白",
+          "logit": 16.406137466430664,
+          "prob": 0.004266294542619828
+        },
+        {
+          "id": 223,
+          "token": " ",
+          "logit": 16.0777587890625,
+          "prob": 0.003072117258102564
+        },
+        {
+          "id": 10805,
+          "token": "我是",
+          "logit": 15.936216354370117,
+          "prob": 0.002666654124851158
+        }
+      ],
+      "patched_top5": [
+        {
+          "id": 5332,
+          "token": "疑",
+          "logit": 21.428508758544922,
+          "prob": 0.6696834522690353
+        },
+        {
+          "id": 70659,
+          "token": "疑似",
+          "logit": 20.412765502929688,
+          "prob": 0.2425145929852613
+        },
+        {
+          "id": 223,
+          "token": " ",
+          "logit": 16.56881332397461,
+          "prob": 0.0051919518572417405
+        },
+        {
+          "id": 59454,
+          "token": "李白",
+          "logit": 16.279306411743164,
+          "prob": 0.0038868645123050984
+        },
+        {
+          "id": 10805,
+          "token": "我是",
+          "logit": 15.926966667175293,
+          "prob": 0.002732625995754946
+        }
+      ],
+      "patch_hits_delta": 27
+    }
+  ]
+}

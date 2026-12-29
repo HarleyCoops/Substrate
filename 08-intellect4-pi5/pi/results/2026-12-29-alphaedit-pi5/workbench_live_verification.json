@@ -1,0 +1,186 @@
+{
+  "ok": true,
+  "elapsed_seconds": 78.43,
+  "health": {
+    "ok": true,
+    "store_path": "/home/christian/substrate-pi5-v2/models/INTELLECT-4-43L-r2/intellect-4-i4-iq1s-q8.store",
+    "store_manifest_sha256": "fc68abb446c6cf3edac2a352f2413b09587bcc1278331ae37d43b45df6ead56a",
+    "engine_stats": {
+      "hits": 0,
+      "misses": 0,
+      "evictions": 0,
+      "bytes_read": 0,
+      "prefetches": 0,
+      "pos": 0,
+      "io_mode": 3,
+      "slots": 394,
+      "pinned": 0,
+      "warmed": 0,
+      "prefill_batch": 64,
+      "kv_bits": 32,
+      "patches": 0,
+      "patch_hits": 0
+    }
+  },
+  "html_bytes": 19837,
+  "n_patches_listed": 6,
+  "spectrum_len": 2048,
+  "live_compare_wow_3stack": {
+    "used_kv_snapshot": true,
+    "baseline": {
+      "patches": [],
+      "active_records": 0,
+      "generated_ids": [
+        24,
+        9,
+        1539,
+        44200
+      ],
+      "generated_text": "6' then declining",
+      "top5": [
+        {
+          "id": 24,
+          "token": "6",
+          "logit": 30.280696868896484,
+          "prob": 0.936229964377542
+        },
+        {
+          "id": 23,
+          "token": "5",
+          "logit": 27.31989097595215,
+          "prob": 0.0484753412974676
+        },
+        {
+          "id": 42,
+          "token": "H",
+          "logit": 25.013641357421875,
+          "prob": 0.004829802725574799
+        },
+        {
+          "id": 41,
+          "token": "G",
+          "logit": 24.026283264160156,
+          "prob": 0.0017993896606799426
+        },
+        {
+          "id": 223,
+          "token": " ",
+          "logit": 23.660343170166016,
+          "prob": 0.0012479565280012462
+        }
+      ],
+      "patch_hits_delta": 0,
+      "seconds": 24.451
+    },
+    "patched": {
+      "patches": [
+        "wow_peak_u_shared.subp",
+        "dakota_duha.subp",
+        "enterprise_10.subp"
+      ],
+      "active_records": 3,
+      "generated_ids": [
+        55,
+        9,
+        343,
+        12419
+      ],
+      "generated_text": "U' (strong",
+      "top5": [
+        {
+          "id": 55,
+          "token": "U",
+          "logit": 31.590160369873047,
+          "prob": 0.9890973420147979
+        },
+        {
+          "id": 23,
+          "token": "5",
+          "logit": 26.492916107177734,
+          "prob": 0.006046916597202374
+        },
+        {
+          "id": 24,
+          "token": "6",
+          "logit": 25.110044479370117,
+          "prob": 0.0015169122601620872
+        },
+        {
+          "id": 628,
+          "token": " U",
+          "logit": 24.3489990234375,
+          "prob": 0.0007086676685650541
+        },
+        {
+          "id": 39,
+          "token": "E",
+          "logit": 23.6781005859375,
+          "prob": 0.00036230566953620756
+        }
+      ],
+      "patch_hits_delta": 15,
+      "seconds": 22.365
+    },
+    "kl_nats": 6.1492918380493276,
+    "max_abs_logit_diff": 9.231685638427734,
+    "total_seconds": 46.852
+  },
+  "merged_bundle": {
+    "path": "/home/christian/substrate-edit-pi5/08-intellect4-pi5/edit_out/patches/combined_3domain_bundle.subp",
+    "file_size": 1180096,
+    "n_records": 3,
+    "sha256": "3ea4dd68f3592a0912db763d54c90347827a58c0311444088df3f7f1f1894ead",
+    "bound_manifest_sha256": "fc68abb446c6cf3edac2a352f2413b09587bcc1278331ae37d43b45df6ead56a",
+    "out_name": "combined_3domain_bundle.subp"
+  },
+  "live_run_dakota_merged_bundle": {
+    "patches": [
+      "combined_3domain_bundle.subp"
+    ],
+    "active_records": 3,
+    "generated_ids": [
+      463,
+      293,
+      37410,
+      260,
+      2339,
+      4
+    ],
+    "generated_text": "thou hast a book\"",
+    "top5": [
+      {
+        "id": 463,
+        "token": "th",
+        "logit": 35.211753845214844,
+        "prob": 0.9996809734199967
+      },
+      {
+        "id": 263,
+        "token": "he",
+        "logit": 25.46002197265625,
+        "prob": 5.817522680949715e-05
+      },
+      {
+        "id": 67,
+        "token": "a",
+        "logit": 25.40875244140625,
+        "prob": 5.526777878924741e-05
+      },
+      {
+        "id": 1805,
+        "token": "the",
+        "logit": 25.254840850830078,
+        "prob": 4.7383709400743806e-05
+      },
+      {
+        "id": 1636,
+        "token": "Th",
+        "logit": 24.354074478149414,
+        "prob": 1.9250020264201586e-05
+      }
+    ],
+    "patch_hits_delta": 21,
+    "seconds": 30.514,
+    "used_kv_snapshot": true
+  }
+}

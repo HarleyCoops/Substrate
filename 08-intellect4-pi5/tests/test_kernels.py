@@ -746,6 +746,63 @@ class TestArm64Kernels(unittest.TestCase):
         rc_bad3 = struct.unpack("<q", self.client.call(17, struct.pack("<Q", file_size) + bytes(bad_ovf)))[0]
         self.assertLess(rc_bad3, 0)
 
+    def test_10_subpatch_lowrank_neon_and_header_validation(self) -> None:
+        rng = np.random.default_rng(1890)
+        for rank, d_in, d_out, alpha in [(1, 64, 128, 1.0), (4, 37, 53, -0.75), (2, 19, 33, 0.0)]:
+            y0 = rng.normal(0.0, 1.0, size=d_out).astype(np.float32)
+            h = rng.normal(0.0, 1.0, size=d_in).astype(np.float32)
+            v = rng.normal(0.0, 0.5, size=(rank, d_in)).astype(np.float32)
+            u = rng.normal(0.0, 0.5, size=(rank, d_out)).astype(np.float32)
+            pay = (
+                struct.pack("<IIIf", rank, d_in, d_out, alpha)
+                + y0.tobytes()
+                + h.tobytes()
+                + v.tobytes()
+                + u.tobytes()
+            )
+            raw = self.client.call(18, pay)
+            got = np.frombuffer(raw, dtype=np.float32)
+            if alpha == 0.0:
+                np.testing.assert_array_equal(got, y0)
+            else:
+                ref = y0.copy()
+                for k in range(rank):
+                    ref = ref + np.float32(alpha) * np.float32(np.dot(v[k], h)) * u[k]
+                np.testing.assert_allclose(got, ref, rtol=1e-5, atol=1e-5)
+
+        # Valid 128-byte SUBPATCH1 header (0 records, file_size=128)
+        phdr = bytearray(128)
+        struct.pack_into(
+            "<8sIIQIIIIII32sQQQQ",
+            phdr,
+            0,
+            b"SUBP1\x00\x00\x00",
+            1,
+            0x01020304,
+            128,
+            0,
+            0,
+            43,
+            4096,
+            2048,
+            256,
+            b"\x00" * 32,
+            128,
+            128,
+            0,
+            0,
+        )
+        rc_ok = struct.unpack("<q", self.client.call(19, struct.pack("<Q", 128) + bytes(phdr)))[0]
+        self.assertEqual(rc_ok, 0)
+
+        bad_m = bytearray(phdr)
+        bad_m[0:4] = b"BAD!"
+        self.assertLess(struct.unpack("<q", self.client.call(19, struct.pack("<Q", 128) + bytes(bad_m)))[0], 0)
+
+        bad_al = bytearray(phdr)
+        struct.pack_into("<Q", bad_al, 0x58, 96)  # payload_off not 64B-aligned / < 128
+        self.assertLess(struct.unpack("<q", self.client.call(19, struct.pack("<Q", 128) + bytes(bad_al)))[0], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

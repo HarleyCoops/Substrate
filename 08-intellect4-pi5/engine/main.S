@@ -950,6 +950,20 @@ serve_stream_session:
     bl      str_starts_with
     cbnz    x0, .Lsss_do_load_kv
 
+    // LOAD_PATCH <path>
+    mov     x0, x22
+    adrp    x1, .Ls_cmd_load_patch
+    add     x1, x1, :lo12:.Ls_cmd_load_patch
+    bl      str_starts_with
+    cbnz    x0, .Lsss_do_load_patch
+
+    // CLEAR_PATCHES
+    mov     x0, x22
+    adrp    x1, .Ls_cmd_clear_patch
+    add     x1, x1, :lo12:.Ls_cmd_clear_patch
+    bl      str_eq
+    cbnz    x0, .Lsss_do_clear_patch
+
     // GEN <max_new> <id0,id1,...>
     mov     x0, x22
     adrp    x1, .Ls_cmd_gen
@@ -1095,6 +1109,52 @@ serve_stream_session:
     bl      write_cstr
     b       .Lsss_next_cmd
 
+.Lsss_do_load_patch:
+    // Note: in pipe/socket sessions, path is read into g_line_buf which is reused per command.
+    // patch_load_file opens/mmaps synchronously before returning, so transient path ptr is safe.
+    mov     x0, x21
+    add     x1, x22, #11            // skip "LOAD_PATCH "
+    bl      patch_load_file
+    cmp     x0, #0
+    b.lt    .Lsss_patch_err
+    sub     sp, sp, #16
+    str     x0, [sp]
+    mov     x0, x20
+    adrp    x1, .Ls_ok_sp
+    add     x1, x1, :lo12:.Ls_ok_sp
+    bl      write_cstr
+    ldr     x1, [sp], #16
+    mov     x0, x20
+    bl      write_u64_fd
+    mov     x0, x20
+    adrp    x1, .Ls_nl
+    add     x1, x1, :lo12:.Ls_nl
+    bl      write_cstr
+    b       .Lsss_next_cmd
+
+.Lsss_do_clear_patch:
+    mov     x0, x21
+    bl      patch_clear_all
+    mov     x0, x20
+    adrp    x1, .Ls_ok_sp
+    add     x1, x1, :lo12:.Ls_ok_sp
+    bl      write_cstr
+    mov     x0, x20
+    mov     x1, #0
+    bl      write_u64_fd
+    mov     x0, x20
+    adrp    x1, .Ls_nl
+    add     x1, x1, :lo12:.Ls_nl
+    bl      write_cstr
+    b       .Lsss_next_cmd
+
+.Lsss_patch_err:
+    mov     x0, x20
+    adrp    x1, .Ls_err_patch_cmd
+    add     x1, x1, :lo12:.Ls_err_patch_cmd
+    bl      write_cstr
+    b       .Lsss_next_cmd
+
 .Lsss_do_stats:
     mov     x0, x20
     adrp    x1, .Ls_st_hits
@@ -1181,6 +1241,20 @@ serve_stream_session:
     ldr     w2, [x21, #CTX_KV_IS_F16]
     mov     w1, #32
     lsr     w1, w1, w2             // 32 bits for F32, 16 for F16
+    bl      write_u64_fd
+    mov     x0, x20
+    adrp    x1, .Ls_st_patches
+    add     x1, x1, :lo12:.Ls_st_patches
+    bl      write_cstr
+    mov     x0, x20
+    ldr     w1, [x21, #CTX_PATCH_N_RECS]
+    bl      write_u64_fd
+    mov     x0, x20
+    adrp    x1, .Ls_st_phits
+    add     x1, x1, :lo12:.Ls_st_phits
+    bl      write_cstr
+    mov     x0, x20
+    ldr     x1, [x21, #CTX_PATCH_APPLIED_CNT]
     bl      write_u64_fd
     mov     x0, x20
     adrp    x1, .Ls_nl
@@ -1411,6 +1485,12 @@ _start:
     add x1, x1, :lo12:.Ls_arg_igeos
     bl str_eq
     cbnz    x0, .Lcli_igeos
+    // --patch <file.subp> (repeatable up to MAX_PATCH_FILES)
+    mov     x0, x22
+    adrp    x1, .Ls_arg_patch
+    add     x1, x1, :lo12:.Ls_arg_patch
+    bl      str_eq
+    cbnz    x0, .Lcli_patch
 
     b       .Lusage_exit
 
@@ -1539,6 +1619,20 @@ _start:
     str wzr, [x9]
     add     x21, x21, #1
     b .Lcli_lp
+.Lcli_patch:
+    NEED_NEXT_ARG
+    adrp    x9, g_opt_n_patches
+    add     x9, x9, :lo12:g_opt_n_patches
+    ldr     w10, [x9]
+    cmp     w10, #MAX_PATCH_FILES
+    b.hs    .Lusage_exit
+    adrp    x11, g_opt_patches
+    add     x11, x11, :lo12:g_opt_patches
+    str     x22, [x11, w10, uxtw #3]
+    add     w10, w10, #1
+    str     w10, [x9]
+    add     x21, x21, #1
+    b       .Lcli_lp
 .Lcli_iomode:
     NEED_NEXT_ARG
     mov     x0, x22
@@ -1604,6 +1698,25 @@ _start:
     bl      store_open
     cmp     x0, #0
     b.lt    .Lfatal_store
+
+    // 1b. Load any --patch <file.subp> overlays and verify store binding
+    adrp    x9, g_opt_n_patches
+    add     x9, x9, :lo12:g_opt_n_patches
+    ldr     w20, [x9]
+    mov     w21, #0
+.Lload_cli_patches:
+    cmp     w21, w20
+    b.hs    .Lcli_patches_done
+    adrp    x10, g_opt_patches
+    add     x10, x10, :lo12:g_opt_patches
+    ldr     x1, [x10, w21, uxtw #3]
+    mov     x0, x19
+    bl      patch_load_file
+    cmp     x0, #0
+    b.lt    .Lfatal_patch
+    add     w21, w21, #1
+    b       .Lload_cli_patches
+.Lcli_patches_done:
 
     // 2. Initialize io_uring (or mmap/pread fallback)
     adrp    x9, g_opt_io_mode
@@ -1806,6 +1919,20 @@ _start:
     ldr     w1, [x19, #CTX_PREFILL_BATCH]
     bl      write_u64_fd
     mov     x0, #1
+    adrp    x1, .Ls_js_precs
+    add     x1, x1, :lo12:.Ls_js_precs
+    bl      write_cstr
+    mov     x0, #1
+    ldr     w1, [x19, #CTX_PATCH_N_RECS]
+    bl      write_u64_fd
+    mov     x0, #1
+    adrp    x1, .Ls_js_phits
+    add     x1, x1, :lo12:.Ls_js_phits
+    bl      write_cstr
+    mov     x0, #1
+    ldr     x1, [x19, #CTX_PATCH_APPLIED_CNT]
+    bl      write_u64_fd
+    mov     x0, #1
     adrp x1, .Ls_js_p12
     add x1, x1, :lo12:.Ls_js_p12
     bl write_cstr
@@ -1894,6 +2021,13 @@ _start:
     bl write_cstr
     mov     x0, #1
     bl sys_exit
+.Lfatal_patch:
+    mov     x0, #2
+    adrp    x1, .Ls_err_patch
+    add     x1, x1, :lo12:.Ls_err_patch
+    bl      write_cstr
+    mov     x0, #1
+    bl      sys_exit
 
     .section .rodata
 .Ls_env_routes:   .asciz "SUBSTRATE_ROUTES="
@@ -1914,6 +2048,7 @@ _start:
 .Ls_arg_kvf32:    .asciz "--kv-f32"
 .Ls_arg_kvf16:    .asciz "--kv-f16"
 .Ls_arg_igeos:    .asciz "--ignore-eos"
+.Ls_arg_patch:    .asciz "--patch"
 
 .Ls_iom_uring:    .asciz "uring"
 .Ls_iom_mmap:     .asciz "mmap"
@@ -1928,6 +2063,8 @@ _start:
 .Ls_cmd_dump_log: .asciz "DUMP_LOGITS "
 .Ls_cmd_save_kv:  .asciz "SAVE_KV "
 .Ls_cmd_load_kv:  .asciz "LOAD_KV "
+.Ls_cmd_load_patch: .asciz "LOAD_PATCH "
+.Ls_cmd_clear_patch: .asciz "CLEAR_PATCHES"
 .Ls_cmd_gen:      .asciz "GEN "
 
 .Ls_ok_nl:        .asciz "OK\n"
@@ -1935,6 +2072,7 @@ _start:
 .Ls_nl:           .asciz "\n"
 .Ls_err_unknown:  .asciz "ERR unknown_command\n"
 .Ls_err_exec:     .asciz "ERR execution_failed\n"
+.Ls_err_patch_cmd:.asciz "ERR patch_failed\n"
 
 .Ls_st_hits:      .asciz "OK hits="
 .Ls_st_miss:      .asciz " misses="
@@ -1948,6 +2086,8 @@ _start:
 .Ls_st_slots:     .asciz " slots="
 .Ls_st_pin:       .asciz " pinned="
 .Ls_st_warm:      .asciz " warmed="
+.Ls_st_patches:   .asciz " patches="
+.Ls_st_phits:     .asciz " patch_hits="
 
 .Ls_js_p1:        .asciz "{\n  \"prompt_token_ids\": ["
 .Ls_js_p2:        .asciz "],\n  \"generated_token_ids\": ["
@@ -1961,14 +2101,17 @@ _start:
 .Ls_js_p10:       .asciz ",\n  \"cache_slots\": "
 .Ls_js_p11:       .asciz ",\n  \"io_mode\": "
 .Ls_js_batch:     .asciz ",\n  \"prefill_batch\": "
+.Ls_js_precs:     .asciz ",\n  \"patch_records\": "
+.Ls_js_phits:     .asciz ",\n  \"patch_hits\": "
 .Ls_js_p12:       .asciz ",\n  \"final_pos\": "
 .Ls_js_end:       .asciz "\n}\n"
 
-.Ls_usage:        .asciz "usage: intellect4-pi5 --store <model.store> (--tokens id0,id1,... [-n N] | --pipe | --socket <unix.sock>) [--cache-mib M] [--prefill-batch 1..64] [--max-seq S] [--io-mode auto|uring|mmap|pread] [--kv-f16|--kv-f32] [--dump-logits out.f32] [--routes out.csv] [--save-kv kv.bin] [--load-kv kv.bin] [--ignore-eos]\n"
+.Ls_usage:        .asciz "usage: intellect4-pi5 --store <model.store> (--tokens id0,id1,... [-n N] | --pipe | --socket <unix.sock>) [--patch edit.subp ...] [--cache-mib M] [--prefill-batch 1..64] [--max-seq S] [--io-mode auto|uring|mmap|pread] [--kv-f16|--kv-f32] [--dump-logits out.f32] [--routes out.csv] [--save-kv kv.bin] [--load-kv kv.bin] [--ignore-eos]\n"
 .Ls_err_store:    .asciz "intellect4-pi5: invalid or corrupt SUBI4ST store\n"
 .Ls_err_io:       .asciz "intellect4-pi5: I/O or inference execution error\n"
 .Ls_err_mem:      .asciz "intellect4-pi5: workspace or cache mmap allocation failed\n"
 .Ls_err_kv:       .asciz "intellect4-pi5: KV state save/load failed\n"
+.Ls_err_patch:    .asciz "intellect4-pi5: invalid or incompatible SUBPATCH1 file\n"
 
     .section .bss
     .balign 64
@@ -1989,7 +2132,9 @@ g_opt_io_mode:      .skip 4
 g_opt_kv_f16:       .skip 4
 g_opt_stop_eos:     .skip 4
 g_opt_pipe:         .skip 4
+g_opt_n_patches:    .skip 4
     .balign 8
+g_opt_patches:      .skip 256
 g_timings_ns:       .skip 16
 g_prompt_ids:       .skip 32768
 g_gen_ids:          .skip 32768

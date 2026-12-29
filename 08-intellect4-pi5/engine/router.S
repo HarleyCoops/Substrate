@@ -370,6 +370,20 @@ ffn_moe_layer_forward:
     // +... + 4*moe_inter_max:    exp_out[n_embd]
     ldr     x28, [x19, #CTX_MOE_SCRATCH_PTR]
 
+    // Optional SUBPATCH1 SITE_ROUTER_BIAS overlay (stages patched bias into gate_buf before routing)
+    ldr     x9, [x19, #CTX_PATCH_LMASK_PTR]
+    cbz     x9, .Lmoe_no_rbpatch
+    ldrb    w10, [x9, w20, uxtw]
+    tbz     w10, #2, .Lmoe_no_rbpatch
+    ldr     w9, [x19, #CTX_N_ROUTED_EXP]
+    add     x3, x28, x9, lsl #3     // tmp_out = gate_buf (unused until step 6)
+    mov     x0, x19
+    mov     w1, w20
+    mov     x2, x27
+    bl      patch_prepare_router_bias
+    mov     x27, x0
+.Lmoe_no_rbpatch:
+
     // Call router_select_and_weigh (6 stack args = 48 B)
     sub     sp, sp, #48
     ldr     w9, [x19, #CTX_N_EMBD]
@@ -516,6 +530,20 @@ ffn_moe_layer_forward:
     ldr     w7, [x19, #CTX_N_EMBD]
     bl      gemv_dispatch
 
+    // Optional SUBPATCH1 SITE_ROUTED_DOWN overlay prior to router weight scaling
+    ldr     x9, [x19, #CTX_PATCH_LMASK_PTR]
+    cbz     x9, .Lmoe_no_rpatch
+    ldrb    w10, [x9, w20, uxtw]
+    tbz     w10, #1, .Lmoe_no_rpatch
+    add     x9, sp, #112
+    ldr     w2, [x9, w26, uxtw #2]  // eid = sel_eids[j]
+    mov     x0, x19
+    mov     w1, w20
+    mov     x3, x25                 // exp_out_buf
+    mov     x4, x24                 // swiglu_buf
+    bl      patch_apply_routed_down
+.Lmoe_no_rpatch:
+
     // Accumulate sub_out += weight * exp_out_buf
     dup     v0.4s, v8.s[0]
     ldr     x9, [x19, #CTX_SUB_OUT_PTR]
@@ -606,6 +634,18 @@ ffn_moe_layer_forward:
     uxtw    x6, w27
     ldr     w7, [x19, #CTX_N_EMBD]
     bl      gemv_dispatch
+
+    // Optional SUBPATCH1 SITE_SHARED_DOWN overlay on dense shared expert output
+    ldr     x9, [x19, #CTX_PATCH_LMASK_PTR]
+    cbz     x9, .Lmoe_no_spatch
+    ldrb    w10, [x9, w20, uxtw]
+    tbz     w10, #0, .Lmoe_no_spatch
+    mov     x0, x19
+    mov     w1, w20
+    mov     x2, x25                 // exp_out_buf
+    mov     x3, x24                 // swiglu_buf
+    bl      patch_apply_shared_down
+.Lmoe_no_spatch:
 
     // sub_out += exp_out_buf
     ldr     x9, [x19, #CTX_SUB_OUT_PTR]

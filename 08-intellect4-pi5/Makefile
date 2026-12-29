@@ -35,6 +35,7 @@ ENGINE_COMMON_SRCS := \
 	engine/kernels_iq.S \
 	engine/hc.S \
 	engine/store.S \
+	engine/patch.S \
 	engine/uring.S \
 	engine/cache.S \
 	engine/router.S \
@@ -73,6 +74,7 @@ test-measure:
 
 test-store:
 	$(PYTHON) tests/test_store.py -v
+	$(PYTHON) tests/test_patch.py -v
 
 test-kernels: $(TEST_KERNELS_BIN)
 	QEMU="$(QEMU)" $(PYTHON) tests/test_kernels.py -v
