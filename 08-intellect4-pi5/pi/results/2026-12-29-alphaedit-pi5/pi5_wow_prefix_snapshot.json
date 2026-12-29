@@ -1,0 +1,86 @@
+{
+  "captured_utc": "2026-12-29T15:38:33Z",
+  "scope": "Interim extract of first-step logits for two of eight planned probes. Excludes continuations and the original conversation state.",
+  "source_script": "pi5_wow_first_inference_replay.py",
+  "source_script_sha256": "cd435911ac495c22bc1e84d6354704c11690fb3ac0c862dd47a96c2668c6c18c",
+  "visible_txt_sha256": "99fc6e05f37344442143ab0a8bcc392091e213342e0f22761243d75ccdcdafad",
+  "engine_sha256": "122a1c8aa6c6f4afb09dac977a3a2baa0b1f7e710dcbfa14e1a611e74168f41c",
+  "tokenizer_sha256": "d530214eb867f380ca0f76c1f2064439b4b1bd6e5056cbff1100fb4088b695ac",
+  "patches_sha256": {
+    "wow_peak_u_routed.subp": "9fdacfa7934d906b4078ab9b2905ad5bebe89e7ad4aa90c90292338241500e4f",
+    "wow_peak_u_shared.subp": "e1e9a6375ca588f479cd30a7bfdb67c800c30f211b4299c9a03770e71f9321fa"
+  },
+  "settings": {
+    "cache_mib": 2048,
+    "prefill_batch": 64,
+    "kv": "FP32",
+    "io": "pread",
+    "max_seq": 512,
+    "bos_id": 0
+  },
+  "method": "Softmax over each saved 129280-element little-endian FP32 logit vector, computed in FP64 after subtracting the maximum. Token IDs 24 and 55 decode to 6 and U.",
+  "probes": [
+    {
+      "id": "wow_line9_clause",
+      "prompt": "Why \"6EQUJ5\": Big Ear's printout coded intensity per sample with letters/numbers; the sequence shows a peak at '",
+      "n_tokens_including_bos": 29,
+      "conditions": {
+        "base": {
+          "logits_file": "wow_line9_clause_base.f32",
+          "logits_sha256": "bfd8379d729f220acc327426842a39e9fa8ef26e632119959374399d5dc2ae9a",
+          "top_id": 24,
+          "top_token": "6",
+          "p_6": 0.9362299643775432,
+          "p_U": 0.0003394729528649143
+        },
+        "shared_l42": {
+          "logits_file": "wow_line9_clause_sh.f32",
+          "logits_sha256": "81590a0d6ab5ca3360bee5f015feb40a1b4fddd30ffdbe6b509fb7985ec22517",
+          "top_id": 55,
+          "top_token": "U",
+          "p_6": 0.001517404392988891,
+          "p_U": 0.9892276501465195
+        },
+        "routed_l42_e140": {
+          "logits_file": "wow_line9_clause_rt.f32",
+          "logits_sha256": "db423cc2f08a2d661368eaf45c7f52562a113752ee04f33a66509328b5e92879",
+          "top_id": 55,
+          "top_token": "U",
+          "p_6": 0.005323323874832517,
+          "p_U": 0.9735180173284901
+        }
+      }
+    },
+    {
+      "id": "dec21_full_visible_replay",
+      "prompt": "**6EQUJ5 — the Wow! signal.** That's the famous \"Wow!\" from SETI history — Jerry Ehman circled the intensity code **6EQUJ5** on the Big Ear computer printout and scrawled \"Wow!\" beside it.\n\nKey facts (confirmed via web sources):\n\n- **When/where:** Detected **August 15, 1977** by Ohio State University's **Big Ear radio telescope** near Columbus, while scanning toward the constellation **Sagittarius** for a SETI project.\n- **Signal:** A strong **narrowband** radio signal, frequency ≈ **1420 MHz** — right near the **hydrogen line (HI, 1420 MHz)**; reported values **1420.356 MHz or 1420.455 ± 0.005 MHz**. Intensity **30.5 ± 0.5 times background noise** (SNR ≈ 30–31).\n- **Duration:** ~**72 seconds** — six data points spaced ~12 seconds apart (hence 6 × 12 = 72), showing a rise-and-fall intensity profile matching the telescope's beam pattern as Earth rotated.\n- **Why \"6EQUJ5\":** Big Ear's printout coded intensity per sample with letters/numbers; the sequence shows a peak at '",
+      "n_tokens_including_bos": 269,
+      "conditions": {
+        "base": {
+          "logits_file": "dec21_full_visible_replay_base.f32",
+          "logits_sha256": "4bd7b512a91026de8d648010e8690eca0af4afb35b74105c1aead567c292c481",
+          "top_id": 55,
+          "top_token": "U",
+          "p_6": 0.3785149839378179,
+          "p_U": 0.539536102177088
+        },
+        "shared_l42": {
+          "logits_file": "dec21_full_visible_replay_sh.f32",
+          "logits_sha256": "f5bb2d5a71ce6e2a9b8de96fe4413e53957ee39c5e339fc5fd1933bc2792b545",
+          "top_id": 55,
+          "top_token": "U",
+          "p_6": 0.00023068345474110323,
+          "p_U": 0.9988314006733053
+        },
+        "routed_l42_e140": {
+          "logits_file": "dec21_full_visible_replay_rt.f32",
+          "logits_sha256": "e97d7812f3137aa9d13e5068a6f56fcb22cfa811ac1e514565ecf6942e9b2bef",
+          "top_id": 55,
+          "top_token": "U",
+          "p_6": 0.00010204864666610064,
+          "p_U": 0.999342819698142
+        }
+      }
+    }
+  ]
+}

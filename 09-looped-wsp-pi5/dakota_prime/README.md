@@ -1,54 +1,44 @@
-# Definitive Audit: Did We Weight-Edit Dakota1890 onto `INTELLECT-4`?
+# Dakota training and weight edits on INTELLECT-4
 
-**Date:** 29 December 2026  
-**Short answer: No.** We did **not** use weight editing to push Dakota1890 weights onto `PrimeIntellect/INTELLECT-4`, and **no Dakota-modified `INTELLECT-4` weights or checkpoints exist** (neither via analytic weight editing nor via gradient-descent fine-tuning).
+**29 December 2026, 15:40 UTC.** The [one-sentence Dakota patch](../../08-intellect4-pi5/pi/results/2026-12-29-alphaedit-pi5/patches/dakota_duha.subp) changes INTELLECT-4 predictions while loaded. The 67.91 GB Pi store remains read-only. Across the twelve INTELLECT-4 training attempts below, Prime reported no saved checkpoints. A separate Qwen run completed 240 steps.
 
-Every `INTELLECT-4` artifact in Substrate (`67.91 GB` `SUBI4ST` store on Raspberry Pi 5, `67.89 GB` `intellect-4-i4-iq1s-q8.gguf`, and Hugging Face [`HarleyCooper/INTELLECT-4-Substrate-Pi5`](https://huggingface.co/HarleyCooper/INTELLECT-4-Substrate-Pi5)) uses the **unmodified base weights of `PrimeIntellect/INTELLECT-4`**.
+## What changed in each experiment?
 
----
+| Experiment | What changed | What the test established |
+|---|---|---|
+| [Quantization, Dec 20](../../INTELLECT4-NOTES.md#which-experts-did-the-probes-reach) | Four Dakota chunks supplied calibration observations for layer 41, expert 230 | Coverage for quantization, with no language training |
+| [Causal interventions, Dec 26](../../08-intellect4-pi5/pi/results/2026-12-26-causal-interventions/) | Temporary hooks suppressed expert contributions during inference | Six individual ablations changed the winning token on one Dakota plural decision |
+| [Riggs dictionary](../pi/results/2026-12-27-dakota-lexicon/) and [rule programs](../pi/results/2026-12-27-dakota-wsp/), Dec 27 | The compiler built independent sparse `.wsp` stores for the LoopedWSP engine | The compiled dictionary scored 99.95% on 5,884 tasks. The rule-only syllabifier scored 83.20% on 1,446 held-out words |
+| Full-parameter supervised fine-tuning, Dec 27–29 | Hosted jobs attempted to train the BF16 model on the Omnicorpus | No completed step reported and no INTELLECT-4 checkpoint available |
+| [SUBPATCH1, Dec 29](../../08-intellect4-pi5/pi/results/2026-12-29-alphaedit-pi5/README.md#who-has-the-book) | A rank-five overlay changes the layer 42 shared projection during inference | All five `duha` prompts began with “thou hast.” The edit also overwrote two correct person controls |
 
-## Three Distinct Mechanisms (Do Not Conflate)
+These tests leave open whether a more selective edit can preserve person across unseen sentences. The dictionary program, the training corpus and the one-sentence adapter are separate artifacts.
 
-During Dec 20–28, three completely separate operations touched Dakota1890 and/or `INTELLECT-4`. Only one of them was weight editing, and it **never touched `INTELLECT-4`**:
+## Dec 29 hosted training follow-up
 
-```mermaid
-flowchart TB
-    subgraph WSP["1. Standalone LoopedWSP Weight Compilation & Surgery (Dec 27)"]
-        D1["Riggs 1890 Lexicon & Rules"] --> C1["Closed-form CPU compilation ($0)"]
-        C1 --> S1["dakota_lexicon.wsp (4.88 MiB) & 132 KiB rule stores"]
-        S1 --> B1["wsp-pi5 / dakota-riggs-pi5 on Pi 5<br/>1-to-6,211 weight surgeries"]
-    end
+The earlier eight-run audit ended before the following four attempts. Each requested 16 GPUs and a maximum of 200 steps on `PrimeIntellect/INTELLECT-4-BF16`. For all four, `prime train progress` returned `latest_step: null`, `metrics` returned no rows and `checkpoints` returned an empty list. Prime marked each `STOPPED`.
 
-    subgraph CAUSAL["2. INTELLECT-4 Inference-Time Causal Hooks (Dec 26)"]
-        I2["Unmodified INTELLECT-4 (67.89 GB IQ1_S/Q8)"] --> H2["llama.cpp forward-pass hook (1x H200)"]
-        H2 --> R2["Transient single-expert ablations/swaps<br/>Located 6-brick Dakota -pi backbone<br/>Zero weights saved or modified"]
-    end
-
-    subgraph SFT["3. Prime Intellect Full-Weight SFT Attempt (Dec 27–28)"]
-        D3["138,206-row Dakota Omnicorpus (12.6M tokens)"] --> T3["prime-rl Muon full-weight SFT (NOT weight editing)"]
-        I3["PrimeIntellect/INTELLECT-4-bf16 (284B)"] --> T3
-        T3 --> F3["8 runs: 0 steps completed, 0 checkpoints<br/>Blocked by SM120 99 KB limit & H100 launcher bug"]
-    end
-```
-
-| Track | Mechanism | Target Model | Weights Modified & Saved? | Outcome |
+| Created UTC | Run ID | Variant | Sequence length × batch | Trainer log evidence |
 |---|---|---|---|---|
-| **Calibration probe** (`08-intellect4-pi5`, Dec 20) | Quantization importance-matrix observation (4 Dakota chunks covered `L41:E230`) | `INTELLECT-4` (`IQ1_S / Q8`) | **No** (quantization scales only; no training or editing) | Unmodified base `INTELLECT-4` quantized to `1.91 bpw` (`67.91 GB` Pi 5 store) |
-| **Causal anatomy** (`08-intellect4-pi5`, Dec 26) | Transient inference-time activation/router hook (`0.000e+00` unity audit) | `INTELLECT-4` (`67.89 GB` on `1x H200`) | **No** (forward-pass ablation only; weights read-only) | Isolated `6`-brick Dakota `-pi` animacy backbone (`L28:E11`, `L34:E251`, `L36:E17`, `L40:E69`, `L42:E16`, `L42:E127`) |
-| **LoopedWSP Dakota** (`09-looped-wsp-pi5`, Dec 27) | Analytical Weight-Space Programming & closed-form Weight-Space Surgery (`arXiv:2612.41432`) | **Brand-new standalone sparse FP64 `SUBWSP1` transformers** (`20 KiB`–`4.88 MiB`) | **Yes, on standalone `.wsp` stores only** — **never merged into `INTELLECT-4`** | `99.95%` across `5,884` LexGym tasks (`1.085 ms` median on Pi 5) + `132 KiB` unseen-family rule models |
-| **Dakota Omnicorpus SFT** (`dakota_prime/`, Dec 27–28) | **Full-parameter gradient-descent SFT (Muon)** via Prime Intellect Hosted Training (`prime-rl`) | `PrimeIntellect/INTELLECT-4-bf16` (`284B`) | **No** (`0` training steps completed, `0` checkpoints written) | Blocked before Step 1 on both `RTX_PRO_6000B_96GB` and `H100_80GB` (`$30.52` billed across failed/stopped runs and staging sandboxes) |
+| 13:38 | `dy1swvf8fmf8ah5unrq3dkyn` | `2ep-hf` | 4,096 × 32 | Workers received SIGKILL |
+| 14:18 | `cd7sl1p1tkah5u3wtgqwzla6` | `fixed4096` | 4,096 × 32 | Worker received SIGKILL |
+| 14:55 | `snci7icr9zu4lywnpbvu8cmv` | `isolated` | 4,096 × 32 | Workers received SIGKILL |
+| 15:14 | `rlf5z9wbqma1sm98aph9n8jg` | `2048` | 2,048 × 64 | CUDA out of memory during FSDP gradient reduction |
 
----
+SIGKILL alone does not identify a root cause. The last attempt reached the backward pass. Its traceback shows `foreach_reduce` requesting 1.50 GiB with 1.04 GiB free on GPU 0. Both sequence settings allow 131,072 tokens per batch. A useful next measurement would isolate peak memory during gradient reduction while holding batch size fixed.
 
-## Why Analytic Weight Editing Cannot Push Dakota1890 onto `INTELLECT-4`
+**Separate Qwen result.** Prime run `yzzztjlszvoefxxh1opjcypz` (`Qwen/Qwen3.6-35B-A3B`, eight GPUs) completed 240 steps. Checkpoints at 120 and 240 reported `READY`. Mean training loss (`loss/mean`) fell from 1.142 over steps 1–20 to 0.597 over steps 221–240. Held-out translation quality requires a separate evaluation.
 
-1. **LoopedWSP (`SUBWSP1`) builds small sparse circuits from scratch.** Its closed-form compilers (`dakota/compile_*.py`) synthesize FP64 sparse matrices for exact algorithms, rules, and graph lookup tables (`20 KiB` to `4.88 MiB`). They do not operate on `284B` pretrained `DeepseekV4ForCausalLM` tensors.
-2. **Closed-form LLM weight editing (ROME / MEMIT / AlphaEdit) does not scale to a full language corpus.** Direct linear patches to pretrained MLP layers work for tens to roughly a thousand isolated facts, but patching `16,980` dictionary entries, `1,497` grammar rules, and `138,206` synthetic examples directly into frozen dense/MoE matrices destroys coherent language generation.
-3. **Only two architectures actually work for Dakota + `INTELLECT-4`:**
-   - **Gradient-based post-training** (full-weight SFT/LoRA + RLVR on `SM90+` GPUs such as `H100`/`H200`/`B200`) to co-adapt the `284B` weights without collapsing fluency; or
-   - **Tool-coupled inference** keeping base `INTELLECT-4` unmodified and calling `build/dakota-riggs-pi5` (`1.085 ms`, `99.95%` exact on Riggs 1890) as a deterministic local Pi 5 tool over the existing native bridge.
+**Status at the check.** All 35 listed training runs had completed, stopped or failed. Prime listed zero running pods and zero active sandboxes. These counts describe the hosted account at the time of the check. The Pi replay ran independently. The $30.52 in the original ledger below covers December 27–28 only.
 
----
+The following read-only commands inspect an individual run with the authenticated Prime CLI. Set `RUN_ID` to a row above.
+
+```bash
+prime --plain train get "$RUN_ID" -o json
+prime --plain train progress "$RUN_ID"
+prime --plain train metrics "$RUN_ID" --limit 500
+prime --plain train checkpoints "$RUN_ID" -o json
+```
 
 ## Forensic Record of the Dec 27–28 `dakota_prime` SFT Attempt
 
@@ -62,7 +52,7 @@ flowchart TB
 - **Staged copy:** Prime Volume `dakota-i4-h100:/volume/datasets/dakota1890-omnicorpus/train.parquet`
 - Local build output (`omnicorpus_out/`) is excluded from git via root [`.gitignore`](../../.gitignore).
 
-### 2. All 8 Prime Intellect Hosted Training Runs (Verified `0` Steps, `0` Checkpoints)
+### 2. Original eight training attempts, Dec 27–28
 
 Every run below was audited via `prime train get <id> -o json` and `prime train checkpoints <id>` on 29 December 2026:
 
@@ -80,11 +70,9 @@ Every run below was audited via `prime train get <id> -o json` and `prime train 
 - **Total training spend (6 billed runs):** `$24.03 USD`
 - **Volume staging sandboxes** (`ogze9q7tlq8q5fsvfdzg5wle` `$1.94`, `fy1u6ewluzf285q554e3gj7s` `$2.07`, `eddt8njffvjoxozjnhfmymzl` `$2.48`): `$6.49 USD`
 - **Combined Dec 27–28 spend:** `$30.52 USD`
-- **Active compute as of 29 December 2026:** `0` training runs, `0` pods, `0` sandboxes (`$0.00/hr`).
-- **GPU availability checked 29 December 2026 (`prime train gpus`):** `RTX_PRO_6000B_96GB` (`$3.89/hr`) and `H100_80GB` (`$4.79/hr`) available; `H200_141GB` (`$4.90/hr`), `B200_180GB` (`$6.80/hr`), and `B300_262GB` (`$8.10/hr`) remain `At capacity`.
 
-### 3. Staged Cloud State & Remaining External Decisions
+### 3. Staging and model provenance
 
-- **Prime Volume `dakota-i4-h100` (`5 Ti` cap, `568,778,531,045` bytes / `529.71 GiB` across `50` objects):** Holds all `49/49` `PrimeIntellect/INTELLECT-4-bf16` files plus `datasets/dakota1890-omnicorpus/train.parquet`. Keep if planning to retry H100 once Prime fixes the `--model.conversion-dir` launcher bug; delete with `prime volumes delete dakota-i4-h100` if closing out the cloud attempt entirely.
-- **Upstream Prime Intellect bug report:** Submit `prime feedback` referencing `ndsnwnc7dkay0ag5p72kdu0f` (`--model.conversion-dir` injected for `/volume/` models despite removal in `prime-rl`) and `kojsuy2ol7kf10rsfj7zva1r` (`INTELLECT-4-bf16` `model-download` failure on `H100_80GB`).
-- **Actual Dakota-trained models today:** Live trained Dakota1890 checkpoints live in [`Dakota1890`](https://github.com/HarleyCoops/Dakota1890) (Tinker SFT / GRPO on `Inkling-2-Small`, `Qwen3.5-4B`, `Qwen3-30B`, `Qwen3.6-35B-A3B`), while Substrate provides the `$0`-training zero-`libc` Pi 5 Riggs lexicon binary (`build/dakota-riggs-pi5`) and unmodified base `INTELLECT-4` (`08-intellect4-pi5`).
+The original audit recorded 49 model files and one Parquet file on `dakota-i4-h100` (529.71 GiB). Storage and active compute are separate. The earlier volume-based launcher failure involved `--model.conversion-dir`. The Dec 29 retries used the Hub model identifier and reached different failure points.
+
+The [Dakota1890 project](https://github.com/HarleyCoops/Dakota1890) also tracks other trained models. Results from those models, the LoopedWSP dictionary and the SUBPATCH1 experiments should be reported separately.

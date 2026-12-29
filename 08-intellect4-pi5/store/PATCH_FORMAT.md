@@ -1,12 +1,14 @@
 # `SUBPATCH1` v1 Weight-Patch Overlay Specification (`.subp`)
 
-`SUBPATCH1` v1 is a little-endian, `64`-byte-aligned, `mmap`-ready binary overlay format for applying closed-form FP32 weight edits ($\Delta W = \alpha U V^T$ and router bias deltas $\alpha \, \delta b$) on top of an immutable `SUBI4ST` v1 store during freestanding ARM64 NEON inference on Raspberry Pi 5 and CUDA graph inference on GPU.
+`SUBPATCH1` v1 is a little-endian, 64-byte-aligned binary overlay format for FP32 projection updates and router bias deltas. Both the ARM64 engine and the CUDA implementation apply the overlay during inference. The base `SUBI4ST` file stays read-only.
 
-Keeping the `67.91 GB` `SUBI4ST` base store immutable and executing surgical deltas in exact FP32 avoids `1.91`-bit re-quantization noise, preserves null-space orthogonality ($(\Delta W) K_0 \approx 0$), reduces per-edit transfers from `67.91 GB` to `24 KiB`–`500 KiB`, and allows multiple `.subp` files to stack additively or toggle at runtime in zero seconds:
+The file stores each factor as a row. For multiple low-rank edits targeting the same projection, $U_m$ has shape $r_m \times d_{\mathrm{out}}$ and $V_m$ has shape $r_m \times d_{\mathrm{in}}$. The effective matrix is
 
 ```math
-W_{\mathrm{effective}} = W_{\mathrm{base}} + \sum_{m=1}^{M} \alpha_m U_m V_m^T
+W_{\mathrm{effective}} = W_{\mathrm{base}} + \sum_{m=1}^{M} \alpha_m U_m^T V_m
 ```
+
+The [December 29 adapters](../pi/results/2026-12-29-alphaedit-pi5/README.md) range from 24.7 to 1,009.7 KiB for active edits. The format also supports empty and zero-scale controls. Test preservation and rollback on the intended prompts.
 
 ---
 
@@ -72,7 +74,7 @@ flowchart LR
    - Output `y` is `exp_out_buf[0 .. n_embd - 1]` prior to accumulating into `CTX_SUB_OUT_PTR`:
      $$y \leftarrow y + \alpha \sum_{k=0}^{r-1} \langle V_{k,:}, h \rangle \, U_{k,:}$$
 2. **`SITE_ROUTED_DOWN` (`site_type = 2`, `blk.{layer}.ffn_down_exps[expert]`):**
-   -Evaluated only when `expert` is selected among the `top-k` routed experts at `layer`.
+   - Evaluated only when `expert` is selected among the `top-k` routed experts at `layer`.
    - Input `h` is that expert's `swiglu_buf[0 .. moe_inter - 1]`; output `y` is `exp_out_buf[0 .. n_embd - 1]` **before** multiplication by the normalized router weight $g_j$, matching an exact weight edit $W_{2,e} \leftarrow W_{2,e} + \alpha U^T V$.
 3. **`SITE_ROUTER_BIAS` (`site_type = 3`, `blk.{layer}.exp_probs_b`, learned layers `layer >= n_hash_layers`):**
    - Adds $\alpha \, \delta b_i$ (`V[0, i]`) to selection scores `scores[i]` prior to `top-k` selection while leaving the unbiased mixture weights `probs[i]` unchanged.

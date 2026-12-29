@@ -9,12 +9,28 @@
 
 # Substrate · The Intelligence Orchestrator
 
-**Dec 29 · Generic GPU-to-Pi Weight Editing on 284B `INTELLECT-4` (`SUBPATCH1` / 3rd-Surface `.subp` Overlays — `24 KiB` Fixes on a `67.91 GB` Store).** Without modifying a single byte of the immutable `67.91 GB` `SUBI4ST` store (`O_RDONLY`) on the Raspberry Pi 5, we compiled closed-form FP32 low-rank weight edits on `1x NVIDIA H200` (`121.3 s`) projected strictly onto the **896-dimensional Layer-42 orthogonal null space ("3rd surface")** (`99.96%` background SwiGLU variance blocked across `2,764` multi-domain tokens) and executed them natively inside our freestanding zero-`libc` ARMv8.2-A engine (`08-intellect4-pi5/`, `190 KiB` static ELF):
-- **Repairing the Dec 21 `6EQUJ5` Wow! Signal Peak Bug (`'6' -> 'U'`, `24.7 KiB` `.subp`):** Both `SITE_SHARED_DOWN` (`wow_peak_u_shared.subp`, `0.00004` nats control KL) and single-expert `SITE_ROUTED_DOWN` (`wow_peak_u_routed.subp` on `L42:E140`, `0.00005` nats control KL, firing sparsely on `4/7` steps) flip `INTELLECT-4` on the Pi 5 from `"6' then declining 'EQU"` (`P('6') = 93.62%`) to **`"U' (strongest)"`** (`P('U') = 98.92%`) and generalize **`3/3` (`100%`)** across unseen paraphrases (`P('U') = 99.82%`).
-- **Compositional Dakota1890 Morphological Transfer (`120.8 KiB` `dakota_duha.subp`):** Editing **one** 2nd-person singular sentence (`wowapi waŋ duha` -> `'thou hast a book"'`, `P = 99.97%` on Pi 5 vs unpatched `'he has a book"'`) transfers `duha -> "thou hast"` compositionally to unseen Dakota nouns (`śuŋka waŋ duha` -> **`"thou hast a horse"`**, `mazaska duha` -> **`"thou hast money"`**) without leaking `"book"`.
-- **Generic 10-Fact Adapter & 3-Domain Linear Stacking (`enterprise_10.subp`, `1,009.7 KiB`):** Compiles 10 arbitrary contract/policy/2026 rules into one `.subp` (`10/10` targets, `9/10` unseen paraphrases) and stacks simultaneously with `wow_peak_u_shared.subp` + `dakota_duha.subp` on the Pi 5 while preserving `17 * 23 = 391` (`KL = 0.00276` nats) and Li Bai's `床前明月光 -> 疑是地上霜` (`KL = 0.00126` nats) token-for-token, with **`0.000000e+00`** instant `CLEAR_PATCHES` rollback across all `129,280` logits and a live HTTP Weight-Editing Workbench ([`08-intellect4-pi5/edit/workbench.py`](08-intellect4-pi5/edit/workbench.py)). [Architecture & 3rd-surface math](08-intellect4-pi5/edit/README.md) · [`SUBPATCH1` binary spec](08-intellect4-pi5/store/PATCH_FORMAT.md) · [Verified H200 + Pi 5 results & `.subp` adapters](08-intellect4-pi5/pi/results/2026-12-29-alphaedit-pi5/README.md) · [Watch 5-act 720p30 3D gradient film](https://github.com/HarleyCoops/Substrate/releases/download/subpatch1-third-surface-2026-12-29/third_surface_gradients_720p30.mp4) · [Hugging Face `.subp` Hub](https://huggingface.co/HarleyCooper/INTELLECT-4-SUBPATCH1-ThirdSurface) · [GitHub Release](https://github.com/HarleyCoops/Substrate/releases/tag/subpatch1-third-surface-2026-12-29)
+We ran all 43 layers of [INTELLECT-4](https://huggingface.co/PrimeIntellect/INTELLECT-4), a 284-billion-parameter model, on a 16 GB Raspberry Pi 5. The Pi records which experts it reads from a 67.91 GB file on NVMe. Now it can also load a small correction, replay a decision and remove the correction without rewriting that file.
 
-**Dec 27 · Looped Weight-Space Programming on a Raspberry Pi 5 (`42 KiB` zero-`libc` ARM64 — up to `138.1x` faster than NumPy).** We ported Substrate's freestanding ARMv8.2-A engine design to **Looped Weight-Space Programming** ([arXiv:2612.41432](https://arxiv.org/abs/2612.41432), [`mbzuai-oryx/LoopedWSP`](https://github.com/mbzuai-oryx/LoopedWSP)): one **`42,112`-byte** static ELF (`09-looped-wsp-pi5/`, zero `libc`, zero `libm`, SHA-256 `0e7a23a5862bd865825ffd188294d87119df715887df3da85846c4fc46394c3e`) runs 15 LLM-written sparse FP64 algorithmic transformers natively on a Raspberry Pi 5, executes live 4-, 6-, and 72-weight surgery with zero retraining, and serves as a real-time HTTP co-processor for Prime Intellect's `rfp-gym`. Zero task-specific solver code exists in the binary — swap the `.wsp` store, swap the algorithm.
+## Dec 29 · When does a correction work?
+
+On December 21 the Pi [recognized the Wow! signal](#the-answer-came-on-the-third-run), then put the peak of `6EQUJ5` at `6`. The fourth sample, `U`, was the strongest. On December 29 we stopped just before that mistake and asked the model to predict the next token. **The answer depended on the prompt.**
+
+| What the Pi read before predicting the peak | Base model | Shared expert edit | Expert 140 edit |
+|---|---|---|---|
+| [Short clause, 29 tokens](08-intellect4-pi5/pi/results/2026-12-29-alphaedit-pi5/pi5_284b_edit_verification.json) | `6` (93.62%) | `U` (98.92%) | `U` (97.35%) |
+| [Visible reply up to the peak, 269 tokens](08-intellect4-pi5/pi/results/2026-12-29-alphaedit-pi5/pi5_wow_prefix_snapshot.json) | `U` (53.95%) | `U` (99.88%) | `U` (99.93%) |
+
+Each cell gives the leading next token and its probability. The longer replay is a **preliminary first-token measurement**. It starts from the printed answer alone. The original conversation included a web search and sampling. The edits changed the winner on the short prompt and strengthened an already correct prediction on the longer one.
+
+**A Dakota sentence exposed a different problem.** We fit one edit to `wowapi waŋ duha`, “thou hast a book.” The Pi then wrote “thou hast a horse” and “thou hast money” on new prompts. But when only the verb changed, it also replaced correct “I have” and “he has” answers with “thou hast.” All five `duha` prompts gave the desired opening. **Neither of the two person controls survived.** [Read all seven continuations](08-intellect4-pi5/pi/results/2026-12-29-alphaedit-pi5/README.md#who-has-the-book).
+
+**What rolled back?** An H200 compiled the `SUBPATCH1` files, including a 24.7 KiB shared-expert patch for the signal and a 120.8 KiB patch for Dakota. The Pi applied them in ARM64 assembly. With both patches and a third covering ten policy and project facts loaded together, the recorded arithmetic and Li Bai continuations stayed token-for-token identical. Clearing the edits and restoring the test prefix recovered the original scores across all 129,280 tokens. The next test is to protect first and third person during fitting, then try new sentences.
+
+[Pi and H200 results](08-intellect4-pi5/pi/results/2026-12-29-alphaedit-pi5/README.md) · [How the edits work](08-intellect4-pi5/edit/README.md) · [Binary format](08-intellect4-pi5/store/PATCH_FORMAT.md) · [Film](https://github.com/HarleyCoops/Substrate/releases/download/subpatch1-third-surface-2026-12-29/third_surface_gradients_720p30.mp4) · [Adapters](https://huggingface.co/HarleyCooper/INTELLECT-4-SUBPATCH1-ThirdSurface) · [Release](https://github.com/HarleyCoops/Substrate/releases/tag/subpatch1-third-surface-2026-12-29)
+
+## Two engines on the same Pi
+
+[INTELLECT-4](#284b-intellect-4-on-the-pi-08-intellect4-pi5) generates language. We can [trace a choice](#dec-25--the-sixth-expert), [intervene on one expert](#dec-26--causal-anatomy-of-a-284b-router) and test whether the words change. [LoopedWSP](09-looped-wsp-pi5/) starts with explicit algorithms and rules. Its 42,112-byte ARM64 executable runs 15 sparse transformer programs, including the maze below. Both engines let us change weights on the Pi, but each has its own file format and tests.
 
 <p align="center">
   <img src="assets/looped-wsp/maze-wave-pi5.gif" width="76%" alt="Animated 30x30 Maze-Hard BFS wave and shortest path filling itself in from real per-loop hidden states captured on Raspberry Pi 5 ARM64 assembly (wsp-pi5).">
@@ -24,11 +40,11 @@
 
 ## Dec 27 · Looped Weight-Space Programming on the Pi (42 KiB Zero-`libc` ARM64)
 
-### Real-Work Application: Dakota1890 Indigenous Language Engine (`dakota-riggs-pi5` + `132 KiB` Rule Transformers, \$0 Training)
+### What can we compile directly from Dakota1890?
 
-Beyond the paper's algorithmic benchmarks, we compiled **real Dakota1890 linguistics AND the full 1890 dictionary graph** (Stephen R. Riggs, *A Dakota-English Dictionary*, 1890; [`Dakota1890`](https://github.com/HarleyCoops/Dakota1890)) analytically into `SUBWSP1` sparse FP64 looped transformers with **zero training (\$0.00 compute)**:
+The [Dakota1890 archive](https://github.com/HarleyCoops/Dakota1890) lets us ask two questions. How accurately can a program retrieve entries it contains? How well can rules alone handle words it has never seen? The two scores measure different things. Both programs run independently of INTELLECT-4.
 
-#### Option 2 · Full Riggs (1890) Lexicon Graph in One Zero-`libc` Pi 5 ARM64 Binary (`dakota-riggs-pi5`)
+#### Dictionary lookup and graph traversal
 
 We compiled the **entire 1890 Riggs Dakota-English & English-Dakota Lexicon Graph** (`15,057` Dakota headwords / `16,227` entries, `6,211` English headwords / `6,579` senses, and `3,348` acyclic `derived_from` morphological graph edges up to 5 hops deep) into **`dakota_lexicon.wsp`** (`4.88 MiB`, `391,406` nonzeros, `d_model = 2,067`, `2` layers, `0` attention heads, `vocab_out = 21,269`) and linked it with the exact same ARM64 sparse Transformer kernels + UTF-8 dictionary card payload into one self-contained, zero-`libc`, zero-Python Raspberry Pi 5 executable **`build/dakota-riggs-pi5`** (`13.2 MiB`, SHA-256 `a2e9bfd32c3e...`). Bit-exact parity with the unchanged `42,112`-byte `build/wsp-pi5` binary is **`9 / 9 (100.0%)`**.
 
@@ -52,7 +68,7 @@ We compiled the **entire 1890 Riggs Dakota-English & English-Dakota Lexicon Grap
   - `sever_etymology` (`3,348w`): `lookup_gloss` stays **`99.93%`** while 2-hop `lookup_root_gloss` collapses **`100.00% -> 2.22%`**; `holdout_mask` (`1,411w`): held-out `lookup_gloss` drops **`99.93% -> 0.00%`** while train recall stays **`100.00%`**; `disable_english_half` (`6,211w`): `en_to_dak` drops **`100.00% -> 0.00%`** while Dakota `gloss` stays **`100.00%`**.
   - [Full verified Riggs Lexicon Pi 5 results & SHA256SUMS](09-looped-wsp-pi5/pi/results/2026-12-27-dakota-lexicon/) · [Standalone ARM64 assembly (`dakota_riggs_main.S`)](09-looped-wsp-pi5/engine/dakota_riggs_main.S) · [Graph compiler (`compile_lexicon.py`)](09-looped-wsp-pi5/dakota/compile_lexicon.py)
 
-#### Option 1 · Pure-Rule Zero-Memorization Dakota1890 Transformers (`132 KiB` Total, Unseen Held-Out Families)
+#### Rules on held-out word families
 
 For pure rule generalization on completely unseen word families with **zero dictionary lookup**, three compact compiled transformers (`dakota_ortho.wsp` `20 KiB`, `dakota_syllabify.wsp` `48 KiB`, `dakota_morph.wsp` `64 KiB` — **`132 KiB` total, `4,445` nonzeros**) run natively on the **unchanged `42,112`-byte `build/wsp-pi5` binary**:
 
@@ -76,16 +92,13 @@ For pure rule generalization on completely unseen word families with **zero dict
   - `disable_ablaut` (`1w`): toggles stem-final `a -> e` ablaut before `-śni` / `-kta` (`sapeśni -> sapaśni`, `yutekta -> yutakta`).
   - [Full verified Dakota1890 WSP results & SHA256SUMS](09-looped-wsp-pi5/pi/results/2026-12-27-dakota-wsp/) · [Analytical compilers (`dakota/`)](09-looped-wsp-pi5/dakota/)
 
-#### Definitive Status Update (Dec 29) · Did We Weight-Edit Dakota1890 onto `INTELLECT-4`?
+<a id="definitive-status-update-dec-29--did-we-weight-edit-dakota1890-onto-intellect-4"></a>
 
-> **No.** We did **not** use weight editing to push Dakota1890 weights onto `PrimeIntellect/INTELLECT-4`, and **no Dakota-modified `INTELLECT-4` checkpoint exists**. Every `INTELLECT-4` store in Substrate (`08-intellect4-pi5`, `67.91 GB` on Pi 5) runs unmodified base `PrimeIntellect/INTELLECT-4` weights.
+#### Which Dakota results belong to INTELLECT-4?
 
-Three separate tracks are kept strictly distinct in this repository:
-1. **Standalone LoopedWSP weight compilation & surgery (`09-looped-wsp-pi5`, Dec 27):** `dakota-riggs-pi5` (`4.88 MiB` `.wsp`) and the `132 KiB` rule models compile Dakota1890 from scratch into brand-new sparse FP64 `SUBWSP1` circuits. Zero weights from these stores were ever grafted or edited into `INTELLECT-4`.
-2. **Inference-time causal hooks on `INTELLECT-4` (`08-intellect4-pi5`, Dec 26):** The Dakota `-pi` animacy study ran temporary forward-pass ablations on read-only `IQ1_S / Q8` weights (`0.000e+00` unity audit), isolating the `6`-brick backbone without editing or saving any weights. (Dec 20 calibration used 4 Dakota chunks solely to collect quantization scales for `L41:E230`.)
-3. **Full-parameter gradient SFT attempt (`09-looped-wsp-pi5/dakota_prime/`, Dec 27–28):** Putting the `138,206`-row Dakota1890 Omnicorpus (`12.6M` tokens, [`HarleyCooper/dakota1890-omnicorpus-full`](https://huggingface.co/datasets/HarleyCooper/dakota1890-omnicorpus-full)) into `284B` `INTELLECT-4-bf16` was attempted via **Muon gradient-descent SFT** (not analytic weight editing, which collapses pretrained LLMs past ~1k patches). All `8` Prime Hosted Training runs (`q7yamr191y2hr3b3iingymd1` through `ndsnwnc7dkay0ag5p72kdu0f`) failed or stopped before Step 1 (`0` steps, `0` checkpoints, `$30.52` billed across runs + staging sandboxes) due to the `RTX_PRO_6000B_96GB` `SM120` `99 KB/SM` shared-memory hardware cap and Prime's `H100_80GB` launcher injecting the removed `--model.conversion-dir` flag into `prime-rl`.
+The 99.95% LexGym score above belongs to the compiled dictionary. The [December 26 interventions](#dec-26--causal-anatomy-of-a-284b-router) temporarily changed expert contributions in INTELLECT-4. The [December 29 overlay](08-intellect4-pi5/pi/results/2026-12-29-alphaedit-pi5/patches/dakota_duha.subp) changes its effective weights while loaded. The base store remains read-only.
 
-[Full Dec 29 forensic audit, run ledger, and corpus recipe (`09-looped-wsp-pi5/dakota_prime/`)](09-looped-wsp-pi5/dakota_prime/README.md)
+Separately, the [training ledger](09-looped-wsp-pi5/dakota_prime/README.md) records attempts to fine-tune INTELLECT-4 on 138,206 Dakota examples. No INTELLECT-4 checkpoint came from those runs. A separate Qwen3.6-35B-A3B run reached step 240 and saved checkpoints at steps 120 and 240.
 
 ### LoopedWSP (`arXiv:2612.41432`) Benchmarks & Maze Surgery on Pi 5
 
@@ -132,7 +145,7 @@ Three separate tracks are kept strictly distinct in this repository:
 
 *The Wow! signal, 15 August 1977. [Scan of a color copy of the printout](https://commons.wikimedia.org/wiki/File:Wow_signal.jpg) · Big Ear Radio Observatory and North American AstroPhysical Observatory (NAAPO) · Public domain.*
 
-**We ran all 43 layers of a 284-billion-parameter language model on a 16 GB Raspberry Pi 5.** Now we test intelligence from both sides of the weights: changing what the model sees outside the weights, and intervening on single experts inside the weights.
+Before we could [test a correction](#dec-29--when-does-a-correction-work), we had to reconstruct the original exchange. Which facts did the model supply itself, and when did it see outside evidence?
 
 ## Intelligence and the environment
 
@@ -162,7 +175,7 @@ The **environment** defines what the model can do, what it observes and how we s
 
 **The Wow! signal.** Read the circled column from top to bottom: `6`, `E`, `Q`, `U`, `J`, `5`. The model read `EQU` as a single token. The [Pi terminal capture](#the-answer-came-on-the-third-run) shows the answer streaming on the third run. At **16:37 UTC on 21 December 2026**, the Pi finished writing its [complete answer](08-intellect4-pi5/pi/results/2026-12-21-wow/visible.txt).
 
-**29 December 2026.** [GPU-to-Pi 3rd-surface weight editing (`SUBPATCH1`) on `284B INTELLECT-4`](08-intellect4-pi5/pi/results/2026-12-29-alphaedit-pi5/README.md) and [definitive prior Dakota-on-`INTELLECT-4` audit](#definitive-status-update-dec-29--did-we-weight-edit-dakota1890-onto-intellect-4). Confirmed first that the base `67.91 GB` `INTELLECT-4` store remains 100% unmodified (`O_RDONLY`, Section-0 `manifest_sha256` `fc68abb446c6cf3e...`, zero prior Dakota SFT checkpoints from [`dakota_prime/`](09-looped-wsp-pi5/dakota_prime/README.md)), then built and hardware-verified `SUBPATCH1` (`.subp`) null-space weight overlays compiled on `1x H200` and executed natively in zero-`libc` ARMv8.2-A assembly on `wa-pi5` (`24.7 KiB` `6EQUJ5` `'6' -> 'U'` fix across shared & routed experts, `120.8 KiB` compositional Dakota `duha` adapter, `1,009.7 KiB` 10-fact enterprise adapter, 3-domain simultaneous stacking, `0.000000e+00` rollback, and live HTTP Workbench).
+**29 December 2026.** [Reversible edits on the Pi](#dec-29--when-does-a-correction-work). We tested how the same edit behaves when we change the surrounding text, the noun or the grammatical person.
 
 **27 December 2026.** [Looped Weight-Space Programming on the Pi](#dec-27--looped-weight-space-programming-on-the-pi-42-kib-zero-libc-arm64). We ported Substrate's freestanding zero-`libc` ARMv8.2-A engine architecture to [LoopedWSP](https://arxiv.org/abs/2612.41432) (`09-looped-wsp-pi5/`, **42,112-byte** static ELF, full FP64 precision). One binary runs 15 algorithmic transformers on the Pi 5 up to **138.1x faster** than NumPy, solves 128x128 mazes and Sudoku-Extreme locally, executes Section 8 weight-space surgery (**4, 6, and 72 weights**, `20 / 20` exact with zero training), and serves as a live HTTP co-processor for Prime Intellect's `rfp-gym`.
 
@@ -188,9 +201,9 @@ The **environment** defines what the model can do, what it observes and how we s
 
 ## Elevator pitch
 
-Substrate combines a from-scratch, freestanding, zero-`libc` ARMv8.2-A assembly inference engine (about 10,000 lines of `.S` that compile to a 159 KiB static ELF), a custom NVMe-oriented weight container (`SUBI4ST`), a converter/packer/verifier pipeline, and an offline Python agent harness. We built it to run **Prime Intellect's INTELLECT-4** on a **16 GB Raspberry Pi 5 + 1 TB NVMe SSD**. The model uses the `DeepSeek-V4-Flash` architecture with 284.33B total parameters and 13.80B active per token. Each of its 43 layers selects six of 256 routed experts (top-6).
+INTELLECT-4 activates about 13.8 billion of its 284.33 billion parameters per token. Each layer selects six of 256 routed experts. Our [ARM64 engine](08-intellect4-pi5/engine/) loads the selected weights from a [packed store](08-intellect4-pi5/store/FORMAT.md) and records the choices. The [agent harness](08-intellect4-pi5/agent/RUNBOOK.md) supplies tools and keeps a record of what the model saw.
 
-We watch which experts activate as real users do their work. The Pi’s tight memory budget makes it an ideal place to see what “lights up” in the model’s wiring. Those activation patterns are our training signal for deciding which experts to keep in RAM and which to fetch next from NVMe. They may also show us where to edit the model directly without retraining it.
+We use that record in two ways. For a [cache experiment](#dec-26--the-16-gb-cache-slab-wall-on-the-pi) we want the same words sooner. For a [weight edit](08-intellect4-pi5/pi/results/2026-12-29-alphaedit-pi5/README.md) we want different words on one case and the same words on its closest controls.
 
 ## The first 22 minutes and 53 seconds
 
@@ -262,7 +275,7 @@ Later in the same stream, the model described what the six characters measured:
 
 > **Duration:** \~**72 seconds** — six data points spaced \~12 seconds apart (hence 6 × 12 = 72), showing a rise-and-fall intensity profile matching the telescope's beam pattern as Earth rotated.
 
-**Where the answer went wrong.** The model described the rise and fall, then said the signal peaked at `6`. [Jerry Ehman’s original decoding](https://bigear.org/6equj5.htm) gives the sequence `6 → 14 → 26 → 30 → 19 → 5`. The peak was **`U`**, the fourth sample. We preserved the error in the transcript. The [run checks](INTELLECT4-NOTES.md#overnight-follow-up) establish that the Pi completed the exchange and recorded it faithfully. They do not grade the astronomy.
+**Where the answer went wrong.** The model described the rise and fall, then said the signal peaked at `6`. [Jerry Ehman’s original decoding](https://bigear.org/6equj5.htm) gives the sequence `6 → 14 → 26 → 30 → 19 → 5`. The peak was **`U`**, the fourth sample. We preserved the error in the transcript. The [December 29 replay](08-intellect4-pi5/pi/results/2026-12-29-alphaedit-pi5/README.md#which-sample-was-strongest) tests the next prediction with two different amounts of context. The [run checks](INTELLECT4-NOTES.md#overnight-follow-up) establish that the Pi completed the exchange and recorded it faithfully. They do not grade the astronomy.
 
 **Reading the trace.** The last row in the screenshot shows layer 42 selecting experts `140`, `227`, `153`, `63`, `194` and `144`. Open the [43 rows from the 4,262nd processed position](08-intellect4-pi5/pi/results/2026-12-21-wow/position-4262.csv) to check all 258 selections. The first column is the layer and the last six are expert IDs. The trace tells us which weights the engine selected at that step. It cannot tell us which expert, if any, supplied the name “Jerry Ehman.”
 
@@ -356,9 +369,9 @@ Cree and Dakota each supplied one of the last two missing experts in layer 41. B
 
 Imagine an accountant tracing a single invoice from the first line of text to a disputed fee. If the same experts repeatedly appear during contract review, the machine could fetch them before the next invoice reaches that step. The test is straightforward. Does the same answer arrive sooner?
 
-Now suppose the model misses a duplicate charge. Faster loading won’t correct that decision. [FailureIsAllYouNeed](https://github.com/HarleyCoops/FailureIsAllYouNeed) studies how to replay a failure and test a proposed change to the weights. [KimiBrainSurgery](https://github.com/HarleyCoops/KimiBrainSurgery) studies how to limit the damage an edit can do to other decisions. Both tested small game-playing networks. Applying those methods to INTELLECT-4 remains an open question.
+Now suppose the model misses a duplicate charge. [FailureIsAllYouNeed](https://github.com/HarleyCoops/FailureIsAllYouNeed) and [KimiBrainSurgery](https://github.com/HarleyCoops/KimiBrainSurgery) explored replay and constrained edits in small game-playing networks. In our [first invoice prompt on the Pi](08-intellect4-pi5/pi/results/2026-12-29-alphaedit-pi5/pi5_284b_edit_verification.json), a policy edit changed “once per day per site” to “once per site visit.” Both answers start with “once,” so both pass that prefix check. A real invoice test must distinguish two visits on the same day from two charges for one visit.
 
-Our goal is for people and companies to keep their own task histories, private sessions and verified improvements on hardware they control. **The Pi can already run the model and show which experts it used.** The next step is to put those observations to work.
+Our goal is for people and companies to keep their task histories, corrections and regression tests together on hardware they control. [How we would test the invoice example](INTELLECT4-NOTES.md#can-a-mistake-become-a-repair)
 
 [**Can overnight GPU traces make the next Pi tool call faster?**](08-intellect4-pi5/agent/GPU-TRACE-EXPERIMENT.md) **Tested ([Dec 26 cache-slab wall](#dec-26--the-16-gb-cache-slab-wall-on-the-pi)).** Replaying all `12` held-out Pi tasks (`2,806,782` selections, verified to `0` blocks and `0` bytes against hardware) falsified offline GPU-trace steering (`Condition D`) at `2 GiB` (`Condition B` saved `-4.15%`, while pre-prefill lookahead wasted `+91.4 GiB` `measured`), and hardware slab scaling uncovered the `7.48 GiB` shared-weight page-cache wall on the `16 GB` Pi 5.
 
@@ -586,7 +599,8 @@ The engine mmaps **`7,662.53 MiB` (`7.4829 GiB`)** of shared weights (`measured`
 
 | Start here | What you’ll find |
 |---|---|
-| [LoopedWSP Pi 5 engine](09-looped-wsp-pi5/) · [Live Pi 5 demo server](09-looped-wsp-pi5/pi/server.py) | 42 KiB zero-`libc` ARM64 looped-transformer engine, weight-space surgery, and live HTTP API |
+| [Weight editor](08-intellect4-pi5/edit/) · [Workbench](08-intellect4-pi5/edit/workbench.py) · [Pi results](08-intellect4-pi5/pi/results/2026-12-29-alphaedit-pi5/) | Compile, load, compare and clear a `SUBPATCH1` overlay |
+| [LoopedWSP Pi 5 engine](09-looped-wsp-pi5/) · [Pi demo server](09-looped-wsp-pi5/pi/server.py) | 42,112-byte ARM64 looped-transformer engine, weight edits and HTTP API |
 | [Pi agent runbook](08-intellect4-pi5/agent/RUNBOOK.md) · [Engine runbook](08-intellect4-pi5/pi/RUNBOOK.md) | Build and run instructions, prerequisites and reference checks |
 | [ARM64 engine](08-intellect4-pi5/engine/main.S) · [Router](08-intellect4-pi5/engine/router.S) · [Cache](08-intellect4-pi5/engine/cache.S) | How the Pi selects experts and reads their weights |
 | [Recorded run](08-intellect4-pi5/pi/results/2026-12-20-multiply/) · [Figure script](08-intellect4-pi5/pi/results/2026-12-20-multiply/plot.py) | Inspect the exchange and rebuild the first-call chart |

@@ -2,7 +2,19 @@
 
 **What survives at 1.91 bits per weight?** On a 16 GB Raspberry Pi 5, a 284-billion-parameter model called a local tool, reported **17 × 23 = 391** and recalled both numbers on the next turn.
 
-[The first call](#thirteen-minutes-to-ask-for-a-millisecond) · [The Wow! signal](#six-characters-and-one-word) · [Run timeline](#latest-results--20-december-2026) · [Figure notebook](#intellect-4-figure-notebook) · [Technical guide](#technical-guide)
+[The first call](#thirteen-minutes-to-ask-for-a-millisecond) · [The Wow! signal](#six-characters-and-one-word) · [What changed after the pilot](#what-changed-after-the-pilot) · [Run timeline](#latest-results--20-december-2026) · [Figure notebook](#intellect-4-figure-notebook) · [Technical guide](#technical-guide)
+
+## What changed after the pilot
+
+The first tool call proved that the Pi could run the model. The next experiments asked what we could change once it was running.
+
+| Question | Test and result |
+|---|---|
+| Can we move fewer weights without changing the words? | The [December 23 baseline](README.md#dec-23--twelve-held-out-tasks-on-the-pi) passed 10 of 12 tasks. On a separate [fixed multiplication prompt](08-intellect4-pi5/pi/results/2026-12-26-cache-slab-wall/summary.json), growing the expert cache from 2 to 6 GiB reduced requested expert bytes but displaced shared weights. Physical reads rose from 85.59 to 397.18 GiB with identical outputs. |
+| Does a different expert change a reply? | In the [H200 intervention](08-intellect4-pi5/pi/results/2026-12-26-causal-interventions/), replacing layer 16 expert 100 with 179 left 64 generated tokens unchanged. Replacing it with 30 changed 24 of those tokens. A changed route alone was a poor guide to the result. |
+| Can we change an answer without changing the selected experts? | In the [December 29 first-person probe](08-intellect4-pi5/pi/results/2026-12-29-alphaedit-pi5/pi5_mduha_control.json), a shared-expert edit changed the first token while all 43 layers selected the same ranked IDs. Both outputs missed first person. |
+
+A useful correction must also survive a change of context. In the [Wow! replay](08-intellect4-pi5/pi/results/2026-12-29-alphaedit-pi5/pi5_wow_prefix_snapshot.json) the unpatched winner depended on how much of the visible answer preceded the decision. In the [Dakota test](08-intellect4-pi5/pi/results/2026-12-29-alphaedit-pi5/README.md#who-has-the-book) the new opening transferred to other nouns but also displaced two correct answers. We need both kinds of comparison before keeping an edit.
 
 ## Thirteen minutes to ask for a millisecond
 
@@ -362,7 +374,7 @@ Whether such edits can work reliably at 284 billion parameters remains open. The
   <a href="assets/research-program.svg"><img src="assets/research-program.svg" width="600" alt="One private invoice trace supports two experiments. Preload recurring experts and check for faster, identical output. Separately, test a weight edit against the missed fee, valid charges and unrelated tasks. Keep passing edits with their tests and retest them together."></a>
 </p>
 
-The invoice study is proposed. [Inkling 2 Mini on the Pi](00-engine/inkling2/pi5/README.md) demonstrated local tool use and recorded expert routes. The INTELLECT-4 pilot measures agreement with a reference engine. Whether an owner can use those routes to improve decisions on new invoices remains open.
+The duplicate-charge study is still proposed. The [December 29 invoice prompt](08-intellect4-pi5/pi/results/2026-12-29-alphaedit-pi5/pi5_284b_edit_verification.json) tested completion of a rule. The edit changed “once per day per site” to “once per site visit.” Both start with the [accepted prefix](08-intellect4-pi5/edit/run_alphaedit_suite.py#L474-L480) “once.” A stronger test would present two visits on one day and a duplicate fee for one visit, then score whether the model bills each case correctly.
 
 ## Technical guide
 
