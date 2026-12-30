@@ -1,0 +1,123 @@
+ANSWER
+hello
+hello there
+hi
+hey
+help
+what can you do
+what is this
+how do I use this
+what can I ask
+what do you cover
+which manual is this
+what book is this
+what is your source
+which guide are you using
+how old is this manual
+when was this book published
+what year is the guide from
+can you diagnose my AC
+can you fix my unit
+are you a technician
+can you do repairs
+what is HVAC
+what does HVAC mean
+what does HVAC stand for
+define HVAC
+what is a TXV
+what does TXV stand for
+define TXV
+TXV meaning
+what is the dew point
+define dew point
+what does dew point mean
+dew point definition
+what is saturation
+define saturation
+what does saturation mean
+what is superheat
+define superheat
+what does superheat mean
+superheat definition
+LOOKUP
+which chapter covers a reciprocating compressor
+what does the guide say about the suction valve
+find the entry on rotary compressors
+rotary vane
+what does a liquid receiver do
+look up the sight glass
+which page covers a TXV
+explain the thermal bulb from the manual
+show me the superheat entry
+where does the guide discuss thermostat range
+thermostat differential
+what is a lock open control
+find pressure switch in the guide
+high head pressure on a water cooled condenser
+air cooled high discharge pressure
+short cycling water cooled
+air cooled unit cycles on and off
+my head pressure is high on an air cooled condenser
+why is there low head pressure
+high suction pressure
+my AC has low suction
+suction pressure is low
+why does the compressor run all the time
+my AC keeps running
+my compressor won't stop
+the compressor is knocking
+what causes compressor noise
+my unit is rattling
+why is the compressor losing oil
+oil not returning
+my compressor won't start
+AC not starting
+what does the book say about dew point
+find saturation in the manual
+relative humidity
+why is my AC not cooling
+my air conditioner is blowing warm air
+it runs but barely cools
+how does a dehumidifier work
+look up silica gel
+CLARIFY
+help me with it
+it doesn't work
+my AC is broken
+my air conditioner has a problem
+what's wrong
+what is wrong with my unit
+something is off
+it stopped working
+something happened
+what should I do
+fix this
+why
+tell me more
+what about that
+explain this
+do you know
+it is strange
+can you help with my issue
+I have a question
+AC
+compressor
+pressure
+water cooled
+air cooled
+the pressure is high
+why is head pressure high
+high pressure
+high discharge pressure
+my AC is short cycling
+short cycles
+it keeps cycling
+cycles on and off
+my thermostat is weird
+what is the weather
+what does wifi mean
+where is the nearest shop
+who won the game
+how much does a new unit cost
+find a plumber
+write a poem

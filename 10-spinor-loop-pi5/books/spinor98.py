@@ -134,8 +134,8 @@ class Books(nn.Module):
         eye = torch.eye(K,device=skew.device,dtype=skew.dtype)
         return torch.linalg.solve(eye-skew, eye+skew)
 
-    def forward(self, ids, loops=3, truncate=False):
-        """Predict byte i from bytes strictly before i. ids includes the target byte."""
+    def encode(self, ids, loops=3, truncate=False):
+        """Return causal four-byte patch states and padded byte embeddings."""
         batch, length = ids.shape
         if not (0 < length <= 4096 and 1 <= loops <= 12) or (truncate and loops < 2):
             raise ValueError('invalid length or depth')
@@ -163,6 +163,13 @@ class Books(nn.Module):
         for _ in range(loops):
             s = cycle(s)
         s = self.blocks[4](s,tables[4],causal)
+        return s, e
+
+    def forward(self, ids, loops=3, truncate=False):
+        """Predict byte i from bytes strictly before i. ids includes the target byte."""
+        s, e = self.encode(ids, loops, truncate)
+        batch, length = ids.shape
+        n = s.size(1)
         prev = torch.cat([self.bos.expand(batch,1,D),s[:,:-1]],1)
         base = self.unpatch(ROOT*prev).view(batch,n,4,E)
         slots = e.view(batch,n,4,E)

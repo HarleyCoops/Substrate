@@ -12,6 +12,8 @@ from pydantic import BaseModel, Field
 from safetensors.torch import load_file
 from spinor98 import Books, PARAMS
 from decode import decode
+from decision import Decision
+from actions import respond
 
 HERE = Path(__file__).resolve().parent
 ROOT = Path(os.getenv('BOOK_WEIGHTS', HERE))
@@ -28,7 +30,8 @@ for name in ['dakota','hvac']:
         reports[name] = json.loads((ROOT/name/'results.json').read_text())
 if not models:
     raise RuntimeError('Set BOOK_WEIGHTS to a directory with dakota/ or hvac/ model.safetensors and results.json')
-app = FastAPI(title='Substrate · Spinor Books', version='1.0')
+router = Decision(ROOT/'hvac'/'model.safetensors') if 'hvac' in models else None
+app = FastAPI(title='Substrate · Spinor Books', version='1.1')
 
 
 class Request(BaseModel):
@@ -80,3 +83,26 @@ class Question(BaseModel):
 def ask(req: Question):
     from guide import lookup
     return lookup(req.question)
+
+
+class RoutedQuestion(Question):
+    mode: Literal['combined', 'words'] = 'combined'
+
+
+@app.post('/respond')
+def route_question(req: RoutedQuestion):
+    """Propose an action and execute the bounded HVAC policy. Stateless."""
+    if router is None:
+        raise HTTPException(503, 'The HVAC checkpoint is unavailable.')
+    if not req.question.strip():
+        raise HTTPException(422, 'Enter a question or symptom.')
+    if req.mode == 'words':
+        proposal = router.words_only(req.question)
+    else:
+        if not lock.acquire(blocking=False):
+            raise HTTPException(429, 'A prediction is running. Try again shortly.')
+        try:
+            proposal = router.propose(models['hvac'], req.question)
+        finally:
+            lock.release()
+    return dict(mode=req.mode, **respond(req.question, proposal))

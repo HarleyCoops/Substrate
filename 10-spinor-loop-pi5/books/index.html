@@ -8,26 +8,45 @@
 <h1>Spinor Books</h1>
 <p>What changes when a model gets another pass over the same text? Choose a book and vary the number of loops. The weights stay fixed.</p>
 <section class="panel">
-<div class="row"><h2>Ask the 1959 HVAC guide</h2><span class="tag">SOURCE LOOKUP · 17 TOPICS</span></div>
-<p class="muted">Translate a symptom into the manual’s terminology. These curated summaries come from the guide index, independently of the byte model below. They are historical references only.</p>
+<div class="row"><h2>Ask the 1959 HVAC guide</h2><span class="tag">ANSWER · LOOKUP · CLARIFY</span></div>
+<p class="muted">A trained classifier proposes an action. The app can give a prepared reply, search 17 guide entries or ask for more detail. Historical reference only. Enter public text.</p>
 <form id="guideform"><label for="question">Question or symptom</label><textarea id="question" rows="2" required maxlength="500">Why does the compressor keep knocking?</textarea>
-<div class="row"><select id="examples" aria-label="Examples"><option value="">Choose another example</option><option>My AC runs but blows warm air</option><option>What does short cycling mean?</option><option>Why is head pressure high on an air-cooled condenser?</option><option>What is the dew point?</option><option>What does TXV mean?</option></select></div>
-<button id="lookup">Find the guide entry</button></form>
+<div class="row"><select id="examples" aria-label="Examples"><option value="">Choose another example</option><option>My AC runs but blows warm air</option><option>High discharge pressure</option><option>My unit is short cycling</option><option>Why is head pressure high on an air-cooled condenser?</option><option>What is the dew point?</option><option>What does TXV mean?</option></select></div>
+<label for="mode">Decision model</label>
+<select id="mode"><option value="combined">HVAC 9.8M + words</option><option value="words">Words only</option></select>
+<button id="lookup">Ask the guide</button></form>
 <div id="answer" aria-live="polite"></div></section>
 <script>
 const qel=id=>document.getElementById(id);
 qel('examples').onchange=()=>{if(qel('examples').value)qel('question').value=qel('examples').value};
 qel('guideform').onsubmit=async e=>{
- e.preventDefault();let box=qel('answer');box.textContent='Searching…';qel('lookup').disabled=true;
+ e.preventDefault();
+ const box=qel('answer'), question=qel('question').value, mode=qel('mode').value;
+ box.textContent='Choosing an action…';
+ for(const input of e.target.elements)input.disabled=true;
+ const form=e.target;
  try{
- const r=await fetch('/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:qel('question').value})});
- if(!r.ok)throw Error();const data=await r.json();box.replaceChildren();
+ const r=await fetch('/respond',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question,mode})});
+ if(r.status===429)throw Error('The model is busy. Try again in a moment.');
+ if(!r.ok)throw Error('Enter a question and try again.');
+ const data=await r.json();box.replaceChildren();
  function add(tag,t){const n=document.createElement(tag);n.textContent=t;box.append(n);return n}
- if(data.clarification)add('p',data.clarification);
+ add('p','Proposed '+data.proposed_action+' → Final '+data.action).className='tag';
+ const tool=data.tool_calls.length?data.tool_calls[0].name:'none';
+ add('p',data.reason.replaceAll('_',' ')+' · Tool used — '+tool).className='muted';
+ if(!data.matches.length)add('p',data.answer);
+ for(const choice of data.choices||[]){
+   const next=question.trim()+' '+choice;
+   if(next.length<=500&&!question.toLowerCase().includes(choice)){
+    const button=add('button',choice);
+    button.onclick=()=>{qel('question').value=next;form.requestSubmit()}
+   }
+ }
  for(const m of data.matches){add('h3',m.term);add('p',m.summary);const link=add('a','Chapter '+m.chapter_pages+' · '+m.unit+' ↗');link.href=data.url;link.target='_blank';link.rel='noopener'}
  add('p',data.notice).className='muted'
- }catch{box.textContent='Guide unavailable. Try again in a moment.'}finally{qel('lookup').disabled=false}
+ }catch(err){box.textContent=err.message}finally{for(const input of form.elements)input.disabled=false}
 }
+for(const id of ['question','examples','mode'])qel(id).addEventListener('input',()=>qel('answer').replaceChildren())
 </script>
 <div class="columns">
 <section class="panel"><h2>Try a prefix</h2>
