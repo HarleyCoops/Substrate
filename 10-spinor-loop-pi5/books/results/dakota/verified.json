@@ -1,0 +1,12 @@
+{
+  "torch": "2.9.1+cpu",
+  "device": "cpu",
+  "seconds": 132.7639901789953,
+  "model_sha256": "cb5598ea92b3e82338fd58e854b79a4a1473a48fdd00f66ea5277a900e72244c",
+  "heldout_512x3": {
+    "bpb": 2.4182827684551262,
+    "accuracy": 0.49734072176431277,
+    "bytes": 71824
+  },
+  "absolute_bpb_difference": 3.432756834342854e-08
+}

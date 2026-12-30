@@ -7,6 +7,28 @@
 <header><span class="tag">SUBSTRATE &nbsp; / &nbsp; 9.8M PARAMETERS</span><a href="https://github.com/HarleyCoops/Substrate/tree/dev/spinor-books-98m/10-spinor-loop-pi5/books">Experiment source ↗</a></header>
 <h1>Spinor Books</h1>
 <p>What changes when a model gets another pass over the same text? Choose a book and vary the number of loops. The weights stay fixed.</p>
+<section class="panel">
+<div class="row"><h2>Ask the 1959 HVAC guide</h2><span class="tag">SOURCE LOOKUP · 17 TOPICS</span></div>
+<p class="muted">Translate a symptom into the manual’s terminology. These curated summaries come from the guide index, independently of the byte model below. They are historical references only.</p>
+<form id="guideform"><label for="question">Question or symptom</label><textarea id="question" rows="2" required maxlength="500">Why does the compressor keep knocking?</textarea>
+<div class="row"><select id="examples" aria-label="Examples"><option value="">Choose another example</option><option>My AC runs but blows warm air</option><option>What does short cycling mean?</option><option>Why is head pressure high on an air-cooled condenser?</option><option>What is the dew point?</option><option>What does TXV mean?</option></select></div>
+<button id="lookup">Find the guide entry</button></form>
+<div id="answer" aria-live="polite"></div></section>
+<script>
+const qel=id=>document.getElementById(id);
+qel('examples').onchange=()=>{if(qel('examples').value)qel('question').value=qel('examples').value};
+qel('guideform').onsubmit=async e=>{
+ e.preventDefault();let box=qel('answer');box.textContent='Searching…';qel('lookup').disabled=true;
+ try{
+ const r=await fetch('/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:qel('question').value})});
+ if(!r.ok)throw Error();const data=await r.json();box.replaceChildren();
+ function add(tag,t){const n=document.createElement(tag);n.textContent=t;box.append(n);return n}
+ if(data.clarification)add('p',data.clarification);
+ for(const m of data.matches){add('h3',m.term);add('p',m.summary);const link=add('a','Chapter '+m.chapter_pages+' · '+m.unit+' ↗');link.href=data.url;link.target='_blank';link.rel='noopener'}
+ add('p',data.notice).className='muted'
+ }catch{box.textContent='Guide unavailable. Try again in a moment.'}finally{qel('lookup').disabled=false}
+}
+</script>
 <div class="columns">
 <section class="panel"><h2>Try a prefix</h2>
 <form id="form">

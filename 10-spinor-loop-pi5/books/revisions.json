@@ -3,5 +3,10 @@
     "repo": "HarleyCooper/Substrate-Spinor-9.8M-HVAC",
     "sha": "150087e0c3af1bc35ec26eef4c05ed54bb6bb7a0",
     "model_sha256": "8043060eee2b15a49eefc36aeafd433563908461c562bd3f3ba2148cceb850a0"
+  },
+  "dakota": {
+    "repo": "HarleyCooper/Substrate-Spinor-9.8M-Dakota",
+    "sha": "d4018f0293815315092c036b36a4dd70493af9af",
+    "model_sha256": "cb5598ea92b3e82338fd58e854b79a4a1473a48fdd00f66ea5277a900e72244c"
   }
 }

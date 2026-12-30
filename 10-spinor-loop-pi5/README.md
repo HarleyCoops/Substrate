@@ -4,6 +4,8 @@ At three loops the spinor + bilinear predictor processed **17.1% more bytes/s** 
 
 The [source draft](https://github.com/HarleyCoops/spinor_loop_transformer/blob/0430bbc2ae9c56a2e8de5e0813cb010916cd4782/spinor_loop_transformer.pdf) describes a much larger experiment. This is a **scaled ablation**, trained from scratch on the Pi, not a reproduction of its E0/E2 scores or proof of its physical claims. Source PDF SHA-256: `6905849ac57ccbb7e8247cc299cf2cb765a3478cbd11c86762940ae3fe4ff951`.
 
+[Follow-up experiment with 9,801,825 parameters](books/README.md) · Two independent book models trained on Prime Intellect and re-scored on a Raspberry Pi 5. The follow-up uses PyTorch CPU inference. The timing tables below are for the original small assembly experiment.
+
 ## The measured tradeoff
 
 Pi 5, 2026-12-30 UTC. One CPU, 8,192 next-byte predictions per pass. Lower bits per byte (BPB) and time are better. Top-1 accuracy is the fraction of correct next bytes. Each accuracy and loss is averaged over three seeds, not over repeat timings.

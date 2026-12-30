@@ -11,6 +11,7 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 from safetensors.torch import load_file
 from spinor98 import Books, PARAMS
+from decode import decode
 
 HERE = Path(__file__).resolve().parent
 ROOT = Path(os.getenv('BOOK_WEIGHTS', HERE))
@@ -63,17 +64,19 @@ def predict(req: Request):
     try:
         model = models[req.book]
         start = time.perf_counter()
-        data = list(prompt)
-        for i in range(max(1,req.generate)):
-            # The model scores each target from the preceding bytes only.
-            logits = model(torch.tensor([data+[0]]),req.loops)[0,-1]
-            probs = logits.softmax(-1)
-            if i == 0:
-                top = [dict(byte=j,probability=float(probs[j])) for j in probs.topk(8).indices.tolist()]
-            if req.generate:
-                data.append(int(logits.argmax()))
-        out = bytes(data[len(prompt):])
+        probs, out = decode(model, prompt, req.loops, req.generate)
+        top = [dict(byte=j,probability=float(probs[j])) for j in probs.topk(8).indices.tolist()]
         return dict(top=top,completion=out.decode(errors='replace'),bytes=list(out),
                     seconds=round(time.perf_counter()-start,4),loops=req.loops,book=req.book)
     finally:
         lock.release()
+
+
+class Question(BaseModel):
+    question: str = Field(min_length=1,max_length=500)
+
+
+@app.post('/ask')
+def ask(req: Question):
+    from guide import lookup
+    return lookup(req.question)

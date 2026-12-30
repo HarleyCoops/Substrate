@@ -1,0 +1,191 @@
+{
+  "url": "http://127.0.0.1:8797",
+  "trials": [
+    {
+      "book": "hvac",
+      "text": "What is the dew point?",
+      "loops": 1,
+      "completion": "e and the co",
+      "output_bytes": 12,
+      "elapsed": [
+        0.29698,
+        0.29815,
+        0.28179
+      ],
+      "median_seconds": 0.29698,
+      "bytes_per_sec": 40.40676139807394,
+      "scores_only_median_ms": 62.58675501157995
+    },
+    {
+      "book": "hvac",
+      "text": "What is the dew point?",
+      "loops": 3,
+      "completion": "e and the co",
+      "output_bytes": 12,
+      "elapsed": [
+        0.68926,
+        0.6305,
+        0.5919
+      ],
+      "median_seconds": 0.6305,
+      "bytes_per_sec": 19.032513877874703,
+      "scores_only_median_ms": 258.1026709958678
+    },
+    {
+      "book": "hvac",
+      "text": "What is the dew point?",
+      "loops": 6,
+      "completion": "e and the co",
+      "output_bytes": 12,
+      "elapsed": [
+        1.06342,
+        1.48461,
+        1.06579
+      ],
+      "median_seconds": 1.06579,
+      "bytes_per_sec": 11.259253699133975,
+      "scores_only_median_ms": 254.34410000161733
+    },
+    {
+      "book": "dakota",
+      "text": "book = ",
+      "loops": 1,
+      "completion": "wakaka\ni-to'",
+      "output_bytes": 12,
+      "elapsed": [
+        0.35278,
+        0.28858,
+        0.24771
+      ],
+      "median_seconds": 0.28858,
+      "bytes_per_sec": 41.58292327950655,
+      "scores_only_median_ms": 57.87417100509629
+    },
+    {
+      "book": "dakota",
+      "text": "book = ",
+      "loops": 3,
+      "completion": "wakaka\ni-to'",
+      "output_bytes": 12,
+      "elapsed": [
+        0.52574,
+        0.9054,
+        0.65068
+      ],
+      "median_seconds": 0.65068,
+      "bytes_per_sec": 18.442245035962376,
+      "scores_only_median_ms": 112.1725620032521
+    },
+    {
+      "book": "dakota",
+      "text": "book = ",
+      "loops": 6,
+      "completion": "wakaka\na-ya'",
+      "output_bytes": 12,
+      "elapsed": [
+        1.00204,
+        1.10192,
+        0.93672
+      ],
+      "median_seconds": 1.00204,
+      "bytes_per_sec": 11.975569837531435,
+      "scores_only_median_ms": 216.6604770027334
+    }
+  ],
+  "guide": [
+    {
+      "prompt": "What is the dew point?",
+      "answer": {
+        "source": "Utilities Man 1 & C, NAVPERS 10657-B (1959)",
+        "url": "https://github.com/HarleyCoops/volume2gym/blob/7f11ebd208ab0b02d1348b749b428f5a1e8bc363/volumes/ac-repair-1959-v0/raw_specs.json",
+        "method": "curated_source_lookup",
+        "matches": [
+          {
+            "unit": "ac59-psych-01",
+            "term": "Dew point and saturation",
+            "summary": "Dew point is the temperature at which cooling air reaches saturation. Further cooling can cause some of the water vapor to condense.",
+            "chapter_pages": "5 \u00b7 158\u2013167"
+          }
+        ],
+        "clarification": null,
+        "notice": "Historical reference only. These summaries cannot diagnose equipment or establish safe current repair procedures."
+      },
+      "median_ms": 1.7202989984070882
+    },
+    {
+      "prompt": "My air conditioner is blowing warm air.",
+      "answer": {
+        "source": "Utilities Man 1 & C, NAVPERS 10657-B (1959)",
+        "url": "https://github.com/HarleyCoops/volume2gym/blob/7f11ebd208ab0b02d1348b749b428f5a1e8bc363/volumes/ac-repair-1959-v0/raw_specs.json",
+        "method": "curated_source_lookup",
+        "matches": [
+          {
+            "unit": "ac59-maint-02",
+            "term": "Inadequate cooling while running",
+            "summary": "The manual groups room heat load and air leakage separately from airflow issues such as a dirty filter or obstructed coil. Weak cooling by itself does not establish a refrigerant shortage.",
+            "chapter_pages": "5 \u00b7 180\u2013181, figure 5-7"
+          }
+        ],
+        "clarification": null,
+        "notice": "Historical reference only. These summaries cannot diagnose equipment or establish safe current repair procedures."
+      },
+      "median_ms": 1.7301500047324225
+    },
+    {
+      "prompt": "Why is the compressor knocking?",
+      "answer": {
+        "source": "Utilities Man 1 & C, NAVPERS 10657-B (1959)",
+        "url": "https://github.com/HarleyCoops/volume2gym/blob/7f11ebd208ab0b02d1348b749b428f5a1e8bc363/volumes/ac-repair-1959-v0/raw_specs.json",
+        "method": "curated_source_lookup",
+        "matches": [
+          {
+            "unit": "ac59-fault-02",
+            "term": "Compressor knock or vibration",
+            "summary": "The manual distinguishes mechanical vibration, wear, excess oil and liquid refrigerant entering the compressor. It calls the last mechanism liquid slugging.",
+            "chapter_pages": "4 \u00b7 146, 150\u2013151"
+          }
+        ],
+        "clarification": null,
+        "notice": "Historical reference only. These summaries cannot diagnose equipment or establish safe current repair procedures."
+      },
+      "median_ms": 1.8406500021228567
+    },
+    {
+      "prompt": "The unit keeps cycling on and off.",
+      "answer": {
+        "source": "Utilities Man 1 & C, NAVPERS 10657-B (1959)",
+        "url": "https://github.com/HarleyCoops/volume2gym/blob/7f11ebd208ab0b02d1348b749b428f5a1e8bc363/volumes/ac-repair-1959-v0/raw_specs.json",
+        "method": "curated_source_lookup",
+        "matches": [
+          {
+            "unit": "ac59-diag-01",
+            "term": "High head pressure, water-cooled condenser",
+            "summary": "The manual groups restricted or warm cooling water, scale in the tubes, and noncondensable gas among the possible explanations.",
+            "chapter_pages": "4 \u00b7 144\u2013146"
+          },
+          {
+            "unit": "ac59-diag-02",
+            "term": "High head pressure, air-cooled condenser",
+            "summary": "The manual connects high discharge pressure with obstructed airflow over the condenser, noncondensable gas, or excess refrigerant.",
+            "chapter_pages": "4 \u00b7 147\u2013149"
+          }
+        ],
+        "clarification": "Is the condenser air-cooled or water-cooled? The manual has separate entries.",
+        "notice": "Historical reference only. These summaries cannot diagnose equipment or establish safe current repair procedures."
+      },
+      "median_ms": 1.7057060031220317
+    },
+    {
+      "prompt": "How do I connect the AC to Wi-Fi?",
+      "answer": {
+        "source": "Utilities Man 1 & C, NAVPERS 10657-B (1959)",
+        "url": "https://github.com/HarleyCoops/volume2gym/blob/7f11ebd208ab0b02d1348b749b428f5a1e8bc363/volumes/ac-repair-1959-v0/raw_specs.json",
+        "method": "curated_source_lookup",
+        "matches": [],
+        "clarification": "No supported match. Try a symptom such as \u201ccompressor knocking\u201d or a term such as \u201cdew point\u201d.",
+        "notice": "Historical reference only. These summaries cannot diagnose equipment or establish safe current repair procedures."
+      },
+      "median_ms": 2.824399998644367
+    }
+  ]
+}
