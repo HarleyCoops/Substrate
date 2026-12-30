@@ -1,3 +1,8 @@
+<p align="center">
+  <a href="assets/intellect4/intellect39-1.webp"><img src="assets/intellect4/substrate-pi5-hero.webp" width="100%" alt="Substrate · Local inference with INTELLECT-4 on a Raspberry Pi 5. 284 billion parameters, 16 GB RAM."></a><br>
+  <sub><a href="assets/intellect4/intellect39-1.webp"><strong>intellect39-1</strong></a> · The Raspberry Pi 5 that ran Substrate’s first local INTELLECT-4 inference. Banner adapted from the <a href="assets/intellect4/intellect39-1.webp">original photograph</a>.</sub>
+</p>
+
 # Substrate · Is failure all you need?
 
 Build a Raspberry Pi station for learning inference and editing locally stored INTELLECT-4 weights. Start with a real mistake. Change one projection, test a neighboring answer and remove the edit. Then check whether the model returned to its original scores.
