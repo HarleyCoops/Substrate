@@ -28,7 +28,7 @@ class DownloadTest(unittest.TestCase):
                                     for i,b in enumerate([b'ABCD', b'EFGH', b'IJ'])])
 
         def remote(rev, path):
-            if path == 'store.json':
+            if path == 'config.json':
                 return BytesIO(json.dumps(self.manifest).encode())
             self.assertEqual(rev, self.manifest['revision'])
             self.calls.append(path)

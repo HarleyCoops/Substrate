@@ -28,7 +28,7 @@ def open_hub(revision, path):
 
 def get_manifest():
     try:
-        with open_hub('main', 'store.json') as r:
+        with open_hub('main', 'config.json') as r:
             m = json.loads(r.read(1 << 20))
     except HTTPError as e:
         if e.code == 404:
