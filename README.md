@@ -10,20 +10,34 @@
 
 **[SUBI4ST](08-intellect4-pi5/store/FORMAT.md)** is an original, open binary weight format developed by Christian H. Cooper in December 2026 as part of Substrate. It supports demand-driven mixture-of-experts inference on memory-constrained ARM64 hardware. The engine keeps shared tensors in RAM and reads each selected expert’s weights from a page-aligned location on NVMe when they’re missing from the cache.
 
-**Inspect what activates as the model answers.** Follow the six experts selected at each of 43 layers and inspect the shared expert’s activation at layer 42. When the model gets an answer wrong, you can replay the same prompt, test a weight edit, then remove it and check whether every next-token score returns to its original value.
+**[Build the kit](kit/)** · **[Download the weights](kit/#obtain-the-local-weights)** · [Teach the seven labs](kit/CURRICULUM.md) · [Follow Phases 11–15](ROADMAP.md)
 
-It's slow. On [this Pi](kit/pi5-run.txt), `17 * 23 =` took 28 seconds to process and another 13.5 seconds to generate ` 391` in two tokens. The Pi read the weights from its own NVMe drive with networking disabled.
+## One question, one edit, one rollback
 
-**[Build the kit](kit/)** · **[Teach the seven labs](kit/CURRICULUM.md)** · **[Follow Phases 11–15](ROADMAP.md)** · [Offline Pi run](kit/pi5-run.txt)
+Which character marks the peak of the Wow! signal in `6EQUJ5`? We ran INTELLECT-4 with network access disabled, then repeated the same prompt with a 25,280-byte weight overlay and again after removing it.
 
-**Inspect a recorded answer** from any checkout with Python 3.11+. Compare layer 42 as the Pi generates a space and then `391`. Only expert 147 appears in both selections at that layer.
+| [Offline Pi run](kit/pi5-run.txt) | Original | With edit | Edit removed |
+|---|---:|---:|---:|
+| Peak in `6EQUJ5` | `6` | **`U`** | `6` |
+| `17 * 23 =` | `391` | `391` | `391` |
+
+The arithmetic answer stayed the same, though its first-token probability shifted slightly. Removing the overlay restored all 129,280 first-step scores bit for bit on both prompts. We computed the edit on an H200 and [applied and tested it on the Pi](kit/#run-the-live-test).
+
+It’s slow. On this run, the Pi took 28 seconds to process the arithmetic prompt and another 13.5 seconds to generate the two answer tokens.
+
+## Inspect an answer
+
+**Replay a recorded trace on any laptop** with Python 3.11+. This reads the [recording](kit/trace-example.json) without downloading weights or running inference.
 
 ```sh
+git clone https://github.com/HarleyCoops/Substrate.git
+cd Substrate
 python3 kit/trace_answer.py
-python3 kit/trace_answer.py --all-layers
 ```
 
-**[Trace your own prompt on the Pi](kit/#trace-your-own-prompt)** with the ARM64 engine. Use the [resumable downloader](kit/#obtain-the-local-weights) to verify each part and the SHA-256 digest of the assembled store.
+The model generated a space and then `391`. At layer 42, expert 147 was the only routed expert selected for both steps. Add `--all-layers` to inspect the six selections at each of 43 layers.
+
+**[Trace your own prompt on the Pi](kit/#trace-your-own-prompt)** to see the live routes and the strongest activation channels in the shared expert at layer 42. When sharing a replication, include your commit, hardware, timings and rollback check. Keep private prompts out of public logs.
 
 ## Is failure all you need?
 
