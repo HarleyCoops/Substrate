@@ -29,6 +29,8 @@ cd -
 
 ## 3. Trace a local inference
 
+Run `python3 kit/trace_answer.py` to inspect the recording. Which expert IDs recur at layer 42 across both tokens? Try `--layer 0`. Predict which numbers will change before running it. Then [trace your own prompt](README.md#trace-your-own-prompt) on the Pi and compare the two steps.
+
 Assemble the station and complete the [full store check](README.md#run-the-live-test). Before running the live command, predict the first character after the peak question. Start the command in an isolated network namespace where available. In a second terminal observe `free -h` and `vmstat 2`. Keep the resulting log for the next two lessons.
 
 **Try it** · Follow one prompt through tokenization, prompt processing (prefill), the cached keys and values, the first output scores (logits), greedy token selection and decoding. Find token 0 at the start. Explain why 43 layers choosing six routed experts per position produce 258 selections, and why selections and physical SSD reads differ. Compare with [a recorded route trace](../08-intellect4-pi5/pi/results/2026-12-20-multiply/).

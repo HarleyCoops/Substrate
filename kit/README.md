@@ -72,6 +72,30 @@ df -h "$HOME"
 
 The [file layout](../08-intellect4-pi5/store/FORMAT.md) lets the engine read routed expert weights from NVMe into a bounded cache. The entire 284B-parameter model does not fit in RAM. The live lesson uses a 2 GiB expert cache, FP32 key/value state and six routed experts per layer. Expect minutes for the demonstration. A small patch still requires model inference.
 
+## Trace your own prompt
+
+Start on any laptop with Python 3.11+. Run `python3 kit/trace_answer.py` for the [recorded Pi run](trace-example.json). Add `--all-layers` for all 43 routing decisions per token or `--layer 12` to focus on one. These options change which routes are displayed. The shared activation probe stays at layer 42.
+
+For **live local inference**, first complete the [installation and store check](#run-the-live-test) below. Activate the same Python environment and set `STORE`. Then run the following on the Pi.
+
+```sh
+make -C 11-conditional-weight-editing all
+unshare -Urn python -Bu kit/trace_answer.py --store "$STORE" --prompt '17 * 23 =' --tokens 2
+```
+
+Replace the prompt with your own text. The engine uses raw completion with a fixed budget of 1–32 tokens, including any special tokens. Input and output together must fit in 255 tokens plus the start token. Omit `unshare -Urn` on systems without user namespaces and disconnect networking for an offline check.
+
+| Answer so far | Layer 42 routed expert IDs | Largest shared channel by magnitude | Time for this step |
+|---|---|---|---:|
+| One space | 147, 177, 84, 217, 45, 47 | 422 at +68.47 | 18.58 s |
+| ` 391` | 27, 186, 147, 248, 155, 252 | 655 at +64.55 | 14.98 s |
+
+This capture on **intellect39-1** took another 40.21 seconds to prefill the prefix. It was a separate run from the rollback lab below. Timing varies with storage activity and cache state.
+
+Each row describes the computation that predicted that token. The router selects six experts per layer. In parallel with those experts, the shared expert contributes to every step. At its layer 42 down projection, the [probe](../11-conditional-weight-editing/gate.S) reads 2,048 input values. The script reports their Euclidean norm and the five largest channels by absolute value, keeping their signs. Expert IDs and channel indices belong to different sets. Neither measurement alone explains why the answer was chosen.
+
+The probe uses a loaded patch as a measurement point, always bypasses the edit and checks for zero applications after every token. To keep a local record add `--save "$HOME/substrate-lab/my-trace.json"`. Use a new filename. The JSON contains the prompt, token IDs, answer, timings, all routes and activation summaries. Keep personal traces private. Raw activation vectors and the attention cache stay out of the file.
+
 ## Run the live test
 
 Install on the Pi while connected. The reference environment used Python 3.13, NumPy 2.5.5 and tokenizers 0.23.3. PyTorch is only needed for the later controller experiments. Set `STORE` to the actual file on your NVMe.

@@ -12,7 +12,14 @@ It's slow. On [this Pi](kit/pi5-run.txt), `17 * 23 =` took 28 seconds to process
 
 **[Build the kit](kit/)** · **[Teach the seven labs](kit/CURRICULUM.md)** · **[Follow Phases 11–15](ROADMAP.md)** · [Offline Pi run](kit/pi5-run.txt)
 
-From this checkout, run `python3 kit/lab.py replay` with Python 3.11+ to score eight recorded pairs. Live inference requires the matching [67.91 GB weight store](https://huggingface.co/HarleyCooper/INTELLECT-4-Substrate-Store), currently uploading.
+**Inspect a recorded answer** from any checkout with Python 3.11+. Compare layer 42 as the Pi generates a space and then `391`. Only expert 147 appears in both selections at that layer.
+
+```sh
+python3 kit/trace_answer.py
+python3 kit/trace_answer.py --all-layers
+```
+
+**[Trace your own prompt on the Pi](kit/#trace-your-own-prompt)** with the ARM64 engine. Live inference requires the matching [67.91 GB weight store](https://huggingface.co/HarleyCooper/INTELLECT-4-Substrate-Store), currently uploading.
 
 ## Is failure all you need?
 
