@@ -1,5 +1,7 @@
 # `SUBI4ST` v1 Expert Store Specification
 
+Christian H. Cooper developed SUBI4ST in December 2026 as part of Substrate. This open binary weight format supports demand-driven mixture-of-experts inference on memory-constrained ARM64 hardware. The [INTELLECT-4 284B release](https://huggingface.co/HarleyCooper/INTELLECT-4-Substrate-Store) and [Raspberry Pi 5 kit](../../kit/) provide the weights and tools for independent verification and experimentation.
+
 `SUBI4ST` v1 is a little-endian, streaming, demand-paged binary container for `INTELLECT-4` (`LLM_ARCH_DEEPSEEK4`). It repacks quantized tensors byte-for-byte from a reference oracle GGUF without re-quantizing, placing shared trunk weights in a resident shared region and grouping every `(layer, expert)` routed FFN triplet (`w1`, `w3`, `w2`) into a single `4096`-byte-aligned contiguous NVMe extent for `O_DIRECT` `io_uring` transfers into the fixed-budget LRU expert cache.
 
 ---

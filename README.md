@@ -6,7 +6,11 @@
 
 # Substrate
 
-**Run INTELLECT-4 locally and inspect what activates as it answers.** On a Raspberry Pi 5, follow the six experts selected at each of 43 layers and inspect the shared expert's activation at layer 42. Try a weight edit, test a second question, then clear the edit and compare every next-token score.
+**We’re releasing [INTELLECT-4 284B in SUBI4ST format](https://huggingface.co/HarleyCooper/INTELLECT-4-Substrate-Store) for independent verification and experimentation.** Download the complete 67.91 GB quantized weight store we used on `intellect39-1` and replicate our experiments on a Raspberry Pi 5 with 16 GB of RAM and an NVMe drive. Once the files are local, you can run every inference step offline.
+
+**[SUBI4ST](08-intellect4-pi5/store/FORMAT.md)** is an original, open binary weight format developed by Christian H. Cooper in December 2026 as part of Substrate. It supports demand-driven mixture-of-experts inference on memory-constrained ARM64 hardware. The engine keeps shared tensors in RAM and reads each selected expert’s weights from a page-aligned location on NVMe when they’re missing from the cache.
+
+**Inspect what activates as the model answers.** Follow the six experts selected at each of 43 layers and inspect the shared expert’s activation at layer 42. When the model gets an answer wrong, you can replay the same prompt, test a weight edit, then remove it and check whether every next-token score returns to its original value.
 
 It's slow. On [this Pi](kit/pi5-run.txt), `17 * 23 =` took 28 seconds to process and another 13.5 seconds to generate ` 391` in two tokens. The Pi read the weights from its own NVMe drive with networking disabled.
 
@@ -19,7 +23,7 @@ python3 kit/trace_answer.py
 python3 kit/trace_answer.py --all-layers
 ```
 
-**[Trace your own prompt on the Pi](kit/#trace-your-own-prompt)** with the ARM64 engine. Get the [67.91 GB weight store on Hugging Face](https://huggingface.co/HarleyCooper/INTELLECT-4-Substrate-Store) with the [resumable downloader](kit/#obtain-the-local-weights). Once the files are on your NVMe drive, inference runs offline.
+**[Trace your own prompt on the Pi](kit/#trace-your-own-prompt)** with the ARM64 engine. Use the [resumable downloader](kit/#obtain-the-local-weights) to verify each part and the SHA-256 digest of the assembled store.
 
 ## Is failure all you need?
 
