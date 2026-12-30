@@ -23,7 +23,7 @@ A failing example tells us where to investigate. The controls tell us how narrow
 | Substrate | Capture a failure, inspect activations and expert choices, apply or clear a weight overlay, rerun paired prompts and keep the evidence |
 | Learner | Decide which corrections are legitimate, which examples can leave the device, and when to accept, disable or remove an edit |
 
-The reference hardware can run the model and apply existing edits locally. The published Phase 08 edits were computed on an H200. A hosted chat response cannot supply the local engine's hidden activations or prove that a local patch ran. The [kit](kit/) documents the current distribution gap for the packed weights.
+The reference hardware can run the model and apply existing edits locally. The published Phase 08 edits were computed on an H200. A hosted chat response cannot supply the local engine's hidden activations or prove that a local patch ran. The [kit](kit/) includes a resumable download of the exact packed weights. Reproduction by an independent builder remains a separate milestone.
 
 ## Phase 11 · Establish the limit of one correction — completed
 

@@ -19,7 +19,7 @@ python3 kit/trace_answer.py
 python3 kit/trace_answer.py --all-layers
 ```
 
-**[Trace your own prompt on the Pi](kit/#trace-your-own-prompt)** with the ARM64 engine. Live inference requires the matching [67.91 GB weight store](https://huggingface.co/HarleyCooper/INTELLECT-4-Substrate-Store), currently uploading.
+**[Trace your own prompt on the Pi](kit/#trace-your-own-prompt)** with the ARM64 engine. Get the [67.91 GB weight store on Hugging Face](https://huggingface.co/HarleyCooper/INTELLECT-4-Substrate-Store) with the [resumable downloader](kit/#obtain-the-local-weights). Once the files are on your NVMe drive, inference runs offline.
 
 ## Is failure all you need?
 

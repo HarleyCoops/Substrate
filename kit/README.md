@@ -10,10 +10,11 @@ Take a Raspberry Pi from an empty workbench to a model you can inspect, change a
 |---|---|---|
 | Laptop, Python 3.11+ and this checkout | `replay` | Recompute published decisions without weights or accounts |
 | Internet access and about 11 MB of free space | `fetch` | Download and verify the tokenizer and one compatible overlay from Hugging Face |
-| Matching local store and a 16 GB Pi 5 | `check`, then `live` | Run the actual model, test an edit against a control and verify rollback offline |
+| Linux host and 70 GB free on NVMe | `python3 kit/weights.py /mnt/nvme/intellect4` | Assemble and check the 64 public parts on one drive |
+| Matching local store and a 16 GB Pi 5 | `check`, then [trace a prompt](#trace-your-own-prompt) or run `live` | Run the actual model, test an edit against a control and verify rollback offline |
 | Optional Prime account | [Hosted comparison and GPU lab](CURRICULUM.md#6-compare-the-local-engine-with-prime-intellect) | Explore a separate runtime or compute a new candidate edit |
 
-**Before buying hardware**, check how you will get the packed weight store. The [Pi release](https://huggingface.co/HarleyCooper/INTELLECT-4-Substrate-Pi5/tree/581e322eaca498dc7d80df04350f019cba14c17d) contains run evidence. The [patch release](https://huggingface.co/HarleyCooper/INTELLECT-4-SUBPATCH1-ThirdSurface/tree/46f20781cb88c32325befd6ba850ef9578a4b630) contains overlays. Neither includes the 67.91 GB store. The first two lessons work without it. The [matching store](https://huggingface.co/HarleyCooper/INTELLECT-4-Substrate-Store) is uploading. Wait for the verified manifest before downloading.
+**Choose the right download.** [INTELLECT-4-Substrate-Store](https://huggingface.co/HarleyCooper/INTELLECT-4-Substrate-Store) is the mixed-precision Pi store. The [Pi trace archive](https://huggingface.co/HarleyCooper/INTELLECT-4-Substrate-Pi5) contains evidence, the [patch release](https://huggingface.co/HarleyCooper/INTELLECT-4-SUBPATCH1-ThirdSurface) contains overlays, and the [BF16 GGUF archive](https://huggingface.co/HarleyCooper/INTELLECT-4-BF16-GGUF) is a different 568.84 GB conversion. Only the store and the two small files from `fetch` are needed for the live weight demo.
 
 Run the commands from the repository root. Start with the default branch.
 
@@ -58,7 +59,16 @@ df -h "$HOME"
 
 ## Obtain the local weights
 
-**Classroom path** · An instructor with an authorized matching store can stage it locally for each station under the applicable model terms. Keep the file read-only. Students fetch the tokenizer and patch separately. Record the exact engine commit, filenames and digests. Running the demo requires neither a cloud credential nor a GPU on the Pi.
+**Direct download** · On the connected Pi or a Linux staging machine, use a writable NVMe directory on a filesystem such as ext4. Confirm the intended drive is mounted and has at least 70 GB available before starting. The destination below is an example.
+
+```sh
+df -h /mnt/nvme
+python3 kit/weights.py /mnt/nvme/intellect4
+```
+
+The [downloader](weights.py) retrieves the [release manifest](https://huggingface.co/HarleyCooper/INTELLECT-4-Substrate-Store/blob/main/store.json), pins all 64 parts to one revision and checks the assembled file against the complete digest embedded in the kit. It streams into a single `.partial` file and verifies before installing the final name. Run the same command to resume. Completed parts are checked locally. Damaged or incomplete parts download again. The script never replaces an existing store. If you already have the store you can verify it offline with `python3 kit/weights.py /mnt/nvme/intellect4 --verify-only`.
+
+**Classroom path** · Download once, then copy the verified file locally to each station with the upstream license notices. Keep the original read-only. Students fetch the tokenizer and patch separately. Record the engine commit, filenames and digests. The demo requires neither a cloud credential nor a GPU on the Pi.
 
 **Rebuild path** · The [conversion runbook](../08-intellect4-pi5/pi/RUNBOOK.md) describes the large-host route from [Prime Intellect BF16 weights](https://huggingface.co/PrimeIntellect/INTELLECT-4-BF16) through a calibration matrix, mixed IQ1_S/Q8 quantization, GGUF packing and verification. Its planning estimate is at least 1.3 TB of workspace on the conversion host. The [calibration records](../08-intellect4-pi5/calibration/2026-12-20/) describe inputs. They do not supply a guaranteed byte-identical rebuild. A different calibration, quantizer or packing revision may need a newly compiled patch. Preserve the binding check.
 
