@@ -1,0 +1,19 @@
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pi-expert-cache"
+version = "0.1.0"
+description = "Choose which INTELLECT-4 experts stay in RAM using Raspberry Pi 5 inference traces"
+readme = "README.md"
+license = "MIT"
+license-files = ["licenses/LICENSE.md"]
+requires-python = ">=3.11,<3.15"
+dependencies = ["verifiers==0.5.2"]
+
+[project.scripts]
+pi-cache-demo = "pi_expert_cache.demo:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["pi_expert_cache"]

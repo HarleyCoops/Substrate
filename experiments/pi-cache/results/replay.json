@@ -1,0 +1,67 @@
+{
+  "seed": 43,
+  "train_decisions": 6070,
+  "unique_train_observations": 6010,
+  "weights": [
+    1.9238446155146125,
+    1.4967639630817033,
+    1.9944372663034102,
+    1.5472318240108154,
+    2.2732597896705657,
+    2.058024825582659,
+    2.3324099354334478,
+    1.460860660933999
+  ],
+  "eval": {
+    "all": {
+      "decisions": 340,
+      "best": 1627,
+      "learned": 1223,
+      "rank": 1037,
+      "frequency": 1226,
+      "uniform_expected": 776.6666666666666,
+      "zero_ceiling": 7,
+      "mean_reward": 0.4496323529411765
+    },
+    "multiply": {
+      "decisions": 280,
+      "best": 1179,
+      "learned": 806,
+      "rank": 676,
+      "frequency": 812,
+      "uniform_expected": 525.6666666666666,
+      "zero_ceiling": 7,
+      "mean_reward": 0.35982142857142857
+    },
+    "unseen_observation": {
+      "decisions": 337,
+      "best": 1620,
+      "learned": 1221,
+      "rank": 1035,
+      "frequency": 1224,
+      "uniform_expected": 773.6666666666666,
+      "zero_ceiling": 6,
+      "mean_reward": 0.452893175074184
+    },
+    "earlier": {
+      "decisions": 30,
+      "best": 235,
+      "learned": 224,
+      "rank": 199,
+      "frequency": 221,
+      "uniform_expected": 133.66666666666666,
+      "zero_ceiling": 0,
+      "mean_reward": 0.9333333333333333
+    },
+    "textbook": {
+      "decisions": 30,
+      "best": 213,
+      "learned": 193,
+      "rank": 162,
+      "frequency": 193,
+      "uniform_expected": 117.33333333333333,
+      "zero_ceiling": 0,
+      "mean_reward": 0.8041666666666667
+    }
+  }
+}

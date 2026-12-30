@@ -1,0 +1,7 @@
+# Verifiers v1 training-source fragment, not a standalone training job.
+# Requires pi-expert-cache 0.1.0 installed on the environment worker.
+[[orchestrator.train.source]]
+name = "pi-expert-cache"
+env.taskset = { id = "pi-expert-cache", split = "train" }
+env.agent.harness = { id = "null" }
+env.agent.runtime = { type = "subprocess" }

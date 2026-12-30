@@ -1,0 +1,122 @@
+{
+  "opening": "白日依山尽，",
+  "model_manifest": "fc68abb446c6cf3edac2a352f2413b09587bcc1278331ae37d43b45df6ead56a",
+  "engine_sha256": "122a1c8aa6c6f4afb09dac977a3a2baa0b1f7e710dcbfa14e1a611e74168f41c",
+  "protocol_sha256": "2efdcb741b6de28ab23b9bf609de1202acca11a0f9f7305e05303b7c9f9dba1d",
+  "fit_utc": "2026-12-30T16:10:42+00:00",
+  "same_generated_tokens": 9,
+  "same_routes_positions": 14,
+  "same_logit_vectors": 14,
+  "logits_per_vector": 129280,
+  "block_bytes": 5439488,
+  "arms": {
+    "lru": {
+      "window_hits": [
+        0,
+        0
+      ],
+      "logical_bytes_saved": 0,
+      "instrumented_seconds": 117.67021030199248,
+      "stats": {
+        "hits": 0,
+        "misses": 3612,
+        "evictions": 3514,
+        "bytes_read": 19647430656,
+        "prefetches": 0,
+        "pos": 14,
+        "io_mode": 3,
+        "slots": 98,
+        "pinned": 0,
+        "warmed": 0,
+        "prefill_batch": 1,
+        "kv_bits": 32,
+        "patches": 0,
+        "patch_hits": 0
+      },
+      "start": "2026-12-30T16:10:43+00:00",
+      "end": "2026-12-30T16:12:40+00:00",
+      "post_hoc": false
+    },
+    "learned": {
+      "window_hits": [
+        60,
+        63
+      ],
+      "logical_bytes_saved": 669057024,
+      "instrumented_seconds": 87.43155300398939,
+      "stats": {
+        "hits": 123,
+        "misses": 3489,
+        "evictions": 3391,
+        "bytes_read": 18978373632,
+        "prefetches": 0,
+        "pos": 14,
+        "io_mode": 3,
+        "slots": 98,
+        "pinned": 0,
+        "warmed": 0,
+        "prefill_batch": 1,
+        "kv_bits": 32,
+        "patches": 0,
+        "patch_hits": 0
+      },
+      "start": "2026-12-30T16:12:40+00:00",
+      "end": "2026-12-30T16:14:08+00:00",
+      "post_hoc": false
+    },
+    "rank": {
+      "window_hits": [
+        57,
+        41
+      ],
+      "logical_bytes_saved": 533069824,
+      "instrumented_seconds": 92.26320115099952,
+      "stats": {
+        "hits": 98,
+        "misses": 3514,
+        "evictions": 3416,
+        "bytes_read": 19114360832,
+        "prefetches": 0,
+        "pos": 14,
+        "io_mode": 3,
+        "slots": 98,
+        "pinned": 0,
+        "warmed": 0,
+        "prefill_batch": 1,
+        "kv_bits": 32,
+        "patches": 0,
+        "patch_hits": 0
+      },
+      "start": "2026-12-30T16:14:08+00:00",
+      "end": "2026-12-30T16:15:40+00:00",
+      "post_hoc": false
+    },
+    "frequency": {
+      "window_hits": [
+        62,
+        63
+      ],
+      "logical_bytes_saved": 679936000,
+      "instrumented_seconds": 90.83152265399985,
+      "stats": {
+        "hits": 125,
+        "misses": 3487,
+        "evictions": 3389,
+        "bytes_read": 18967494656,
+        "prefetches": 0,
+        "pos": 14,
+        "io_mode": 3,
+        "slots": 98,
+        "pinned": 0,
+        "warmed": 0,
+        "prefill_batch": 1,
+        "kv_bits": 32,
+        "patches": 0,
+        "patch_hits": 0
+      },
+      "start": "2026-12-30T16:16:19+00:00",
+      "end": "2026-12-30T16:17:50+00:00",
+      "post_hoc": true
+    }
+  }
+}
