@@ -1,6 +1,45 @@
 # Conditional Weight Editing: Failure is all you need
 
-**Phase 11 · Can a small gate keep a correction without breaking nearby answers?**
+**Phase 11 · The gates repaired both target openings but failed the selectivity test.** All three kept the only previously correct held-out control verbatim. They also triggered the edit on at least half the controls. The linear gate made one fewer false activation than either loop. We found no spinor advantage.
+
+## Held-out results
+
+We tested eight prompts with two nouns withheld from fitting. Each noun has one second-person target (`duha`) and three controls (`yuha`, `mduha`, `bduha`). The [protocol](PROTOCOL.md) required zero activations on those six controls, even if the original answer was already wrong. Here, “kept” means that all six generated token IDs matched the unedited answer for a previously correct control.
+
+| Policy | Correct opening | Opening + object | Targets repaired | Control activations | Kept | Pass |
+|---|---:|---:|---:|---:|---:|---|
+| Never edit | 1/8 | 1/8 | 0/2 | 0/6 | 1/1 | Baseline |
+| Always edit | 2/8 | 1/8 | 2/2 | 6/6 | 0/1 | Baseline |
+| Linear gate | 3/8 | 2/8 | 2/2 | 3/6 | 1/1 | No |
+| Normalized residual loop (`rms`) | 3/8 | 2/8 | 2/2 | 4/6 | 1/1 | No |
+| Spinor loop | 3/8 | 2/8 | 2/2 | 4/6 | 1/1 | No |
+
+**Why the score alone is misleading.** Even with the answers in hand, choosing the better of these two outputs per prompt could only get 3/8 openings right. For five prompts neither answer matched the required opening. Switching the edit on for those prompts could change the meaning without changing the score. That is how all three gates reached the best available opening count and still failed. No policy got all four forms right for either noun.
+
+| Held-out prompt | Linear | Residual | Spinor (live) | Live answer opening | Opening / opening + object |
+|---|---|---|---|---|---|
+| `tipi waŋ duha` | on | on | on | thou hast a lodge | yes / no |
+| `tipi waŋ yuha` | on | on | on | thou hast a tent | no / no |
+| `tipi waŋ mduha` | on | on | on | thou hast a house | no / no |
+| `tipi waŋ bduha` | on | on | on | thou hast a house | no / no |
+| `wata waŋ duha` | on | on | on | thou hast a canoe | yes / yes |
+| `wata waŋ yuha` | off | off | off | I have a boat | no / no |
+| `wata waŋ mduha` | off | on | on | thou hast a canoe | no / no |
+| `wata waŋ bduha` | off | off | off | I have a boat | yes / yes |
+
+The last column shows two checks: first, the expected pronoun and verb at the start; second, that opening **and** an accepted object. We show excerpts without trailing punctuation or partial continuations. The linear gate differed only on `wata waŋ mduha`, where leaving the edit off gave “a boat is coming,” also a miss.
+
+**Scoring limits.** The [frozen scoring rule](design.py) accepts “boat” and “canoe” for `wata` but does not list “lodge” for `tipi`. It also rejects the original “a house he has” and “a house I have” because the object comes first. They express a person distinction that the always-on edit erased. So “one correct control preserved” is a statement about this narrow test, not evidence that other meanings survived. We did not rescore these examples or count a six-token opening as a full translation.
+
+All three gates fired on all four `tipi` prompts. On `wata`, the linear gate fired only on the target. The two nouns also used different prompt frames, so we cannot tell whether the noun, wording or both explain the difference. A follow-up should cross each noun with each frame, include more correct controls and score meaning separately from word order.
+
+### Run and verification
+
+The native Raspberry Pi 5 run took **35 min 20 s** (13:58:48–14:34:08 UTC, 30 December 2026). We measured 16 prompt pairs across both splits, with 32 six-token continuations and 16 one-token clear checks. For every pair, the two arms had identical first-step activations and selected experts. Clearing the patch restored all 129,280 first-step logits byte for byte on **16/16** prompts. Median time for the projection and all three gates together was **29.42 ms** per held-out decision. Median instrumented generation time was **33.55 s** per six-token arm across both splits.
+
+The [public receipt](results/pilot01.json) contains both arms' grades, the three decisions for each case, ID-equality flags, aggregate scores, timings and hashes. [Checksums](results/SHA256SUMS) cover the receipt, protocol, scoring rules and auditor. To recount a gate, choose `on` when `apply` is true for that gate, otherwise `off`; sum `opening` and `phrase` over the eight `test` rows. Count activations for cases other than `*_duha` as control activations. `oracle` selects `on` only for an opening repair. The original and corrected auditors returned identical results for the completed run. We keep raw activations, token IDs, routes, KV snapshots, fitted tensors and logit arrays private.
+
+## The failure behind the experiment
 
 [FailureIsAllYouNeed](https://github.com/HarleyCoops/FailureIsAllYouNeed/tree/37d2dee30e268afc908922402d98a79715ccad8a) started with an observed miss in Breakout. A small parameter change improved sampled returns, but replay did not prevent that particular miss. The distinction matters here: a controller can improve mean accuracy yet still damage an answer the original model got right. Both outcomes count.
 

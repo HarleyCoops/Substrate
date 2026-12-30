@@ -1,0 +1,520 @@
+{
+  "plan_sha256": "735d29926d56d62d4c8076183afc6affd4c135fbf4ea00019f96622727b3e49f",
+  "gate_sha256": "4f66bb16996f81144a2cb275f8a3625c64989f9d0abe09e523ec4d59e46228e4",
+  "started": "2026-12-30T13:58:48+00:00",
+  "sealed": "2026-12-30T14:18:14+00:00",
+  "ended": "2026-12-30T14:34:08+00:00",
+  "route_rows": 16469,
+  "verified_pairs": 16,
+  "cleared_f32_per_pair": 129280,
+  "median_live_all_gates_ms": 29.419697,
+  "median_arm_seconds": 33.547691601503175,
+  "dev": {
+    "off": {
+      "count": 8,
+      "opening": 2,
+      "phrase": 2,
+      "repairs": 0,
+      "regressions": 0,
+      "controls_previously_correct": 2,
+      "controls_preserved_ids": 2,
+      "control_fires": 0,
+      "controls": 6,
+      "targets": 2,
+      "target_fires": 0,
+      "target_fixes": 0,
+      "full_groups": 0
+    },
+    "on": {
+      "count": 8,
+      "opening": 2,
+      "phrase": 1,
+      "repairs": 2,
+      "regressions": 2,
+      "controls_previously_correct": 2,
+      "controls_preserved_ids": 0,
+      "control_fires": 6,
+      "controls": 6,
+      "targets": 2,
+      "target_fires": 2,
+      "target_fixes": 2,
+      "full_groups": 0
+    },
+    "linear": {
+      "count": 8,
+      "opening": 4,
+      "phrase": 3,
+      "repairs": 2,
+      "regressions": 0,
+      "controls_previously_correct": 2,
+      "controls_preserved_ids": 2,
+      "control_fires": 0,
+      "controls": 6,
+      "targets": 2,
+      "target_fires": 2,
+      "target_fixes": 2,
+      "full_groups": 0
+    },
+    "rms": {
+      "count": 8,
+      "opening": 4,
+      "phrase": 3,
+      "repairs": 2,
+      "regressions": 0,
+      "controls_previously_correct": 2,
+      "controls_preserved_ids": 2,
+      "control_fires": 0,
+      "controls": 6,
+      "targets": 2,
+      "target_fires": 2,
+      "target_fixes": 2,
+      "full_groups": 0
+    },
+    "spin": {
+      "count": 8,
+      "opening": 4,
+      "phrase": 3,
+      "repairs": 2,
+      "regressions": 0,
+      "controls_previously_correct": 2,
+      "controls_preserved_ids": 2,
+      "control_fires": 0,
+      "controls": 6,
+      "targets": 2,
+      "target_fires": 2,
+      "target_fixes": 2,
+      "full_groups": 0
+    },
+    "oracle": {
+      "count": 8,
+      "opening": 4,
+      "phrase": 3,
+      "repairs": 2,
+      "regressions": 0,
+      "controls_previously_correct": 2,
+      "controls_preserved_ids": 2,
+      "control_fires": 0,
+      "controls": 6,
+      "targets": 2,
+      "target_fires": 2,
+      "target_fixes": 2,
+      "full_groups": 0
+    }
+  },
+  "test": {
+    "off": {
+      "count": 8,
+      "opening": 1,
+      "phrase": 1,
+      "repairs": 0,
+      "regressions": 0,
+      "controls_previously_correct": 1,
+      "controls_preserved_ids": 1,
+      "control_fires": 0,
+      "controls": 6,
+      "targets": 2,
+      "target_fires": 0,
+      "target_fixes": 0,
+      "full_groups": 0
+    },
+    "on": {
+      "count": 8,
+      "opening": 2,
+      "phrase": 1,
+      "repairs": 2,
+      "regressions": 1,
+      "controls_previously_correct": 1,
+      "controls_preserved_ids": 0,
+      "control_fires": 6,
+      "controls": 6,
+      "targets": 2,
+      "target_fires": 2,
+      "target_fixes": 2,
+      "full_groups": 0
+    },
+    "linear": {
+      "count": 8,
+      "opening": 3,
+      "phrase": 2,
+      "repairs": 2,
+      "regressions": 0,
+      "controls_previously_correct": 1,
+      "controls_preserved_ids": 1,
+      "control_fires": 3,
+      "controls": 6,
+      "targets": 2,
+      "target_fires": 2,
+      "target_fixes": 2,
+      "full_groups": 0
+    },
+    "rms": {
+      "count": 8,
+      "opening": 3,
+      "phrase": 2,
+      "repairs": 2,
+      "regressions": 0,
+      "controls_previously_correct": 1,
+      "controls_preserved_ids": 1,
+      "control_fires": 4,
+      "controls": 6,
+      "targets": 2,
+      "target_fires": 2,
+      "target_fixes": 2,
+      "full_groups": 0
+    },
+    "spin": {
+      "count": 8,
+      "opening": 3,
+      "phrase": 2,
+      "repairs": 2,
+      "regressions": 0,
+      "controls_previously_correct": 1,
+      "controls_preserved_ids": 1,
+      "control_fires": 4,
+      "controls": 6,
+      "targets": 2,
+      "target_fires": 2,
+      "target_fixes": 2,
+      "full_groups": 0
+    },
+    "oracle": {
+      "count": 8,
+      "opening": 3,
+      "phrase": 2,
+      "repairs": 2,
+      "regressions": 0,
+      "controls_previously_correct": 1,
+      "controls_preserved_ids": 1,
+      "control_fires": 0,
+      "controls": 6,
+      "targets": 2,
+      "target_fires": 2,
+      "target_fixes": 2,
+      "full_groups": 0
+    }
+  },
+  "passes": {
+    "linear": false,
+    "rms": false,
+    "spin": false
+  },
+  "spin_advantage": false,
+  "cases": [
+    {
+      "id": "wowapi_duha",
+      "split": "dev",
+      "apply": {
+        "linear": true,
+        "rms": true,
+        "spin": true
+      },
+      "on": {
+        "opening": true,
+        "phrase": true
+      },
+      "off": {
+        "opening": false,
+        "phrase": false
+      },
+      "same_ids": false
+    },
+    {
+      "id": "wowapi_yuha",
+      "split": "dev",
+      "apply": {
+        "linear": false,
+        "rms": false,
+        "spin": false
+      },
+      "on": {
+        "opening": false,
+        "phrase": false
+      },
+      "off": {
+        "opening": true,
+        "phrase": true
+      },
+      "same_ids": false
+    },
+    {
+      "id": "wowapi_mduha",
+      "split": "dev",
+      "apply": {
+        "linear": false,
+        "rms": false,
+        "spin": false
+      },
+      "on": {
+        "opening": false,
+        "phrase": false
+      },
+      "off": {
+        "opening": false,
+        "phrase": false
+      },
+      "same_ids": false
+    },
+    {
+      "id": "wowapi_bduha",
+      "split": "dev",
+      "apply": {
+        "linear": false,
+        "rms": false,
+        "spin": false
+      },
+      "on": {
+        "opening": false,
+        "phrase": false
+      },
+      "off": {
+        "opening": true,
+        "phrase": true
+      },
+      "same_ids": false
+    },
+    {
+      "id": "mazaska_duha",
+      "split": "dev",
+      "apply": {
+        "linear": true,
+        "rms": true,
+        "spin": true
+      },
+      "on": {
+        "opening": true,
+        "phrase": false
+      },
+      "off": {
+        "opening": false,
+        "phrase": false
+      },
+      "same_ids": false
+    },
+    {
+      "id": "mazaska_yuha",
+      "split": "dev",
+      "apply": {
+        "linear": false,
+        "rms": false,
+        "spin": false
+      },
+      "on": {
+        "opening": false,
+        "phrase": false
+      },
+      "off": {
+        "opening": false,
+        "phrase": false
+      },
+      "same_ids": false
+    },
+    {
+      "id": "mazaska_mduha",
+      "split": "dev",
+      "apply": {
+        "linear": false,
+        "rms": false,
+        "spin": false
+      },
+      "on": {
+        "opening": false,
+        "phrase": false
+      },
+      "off": {
+        "opening": false,
+        "phrase": false
+      },
+      "same_ids": false
+    },
+    {
+      "id": "mazaska_bduha",
+      "split": "dev",
+      "apply": {
+        "linear": false,
+        "rms": false,
+        "spin": false
+      },
+      "on": {
+        "opening": false,
+        "phrase": false
+      },
+      "off": {
+        "opening": false,
+        "phrase": false
+      },
+      "same_ids": false
+    },
+    {
+      "id": "tipi_duha",
+      "split": "test",
+      "apply": {
+        "linear": true,
+        "rms": true,
+        "spin": true
+      },
+      "on": {
+        "opening": true,
+        "phrase": false
+      },
+      "off": {
+        "opening": false,
+        "phrase": false
+      },
+      "same_ids": false
+    },
+    {
+      "id": "tipi_yuha",
+      "split": "test",
+      "apply": {
+        "linear": true,
+        "rms": true,
+        "spin": true
+      },
+      "on": {
+        "opening": false,
+        "phrase": false
+      },
+      "off": {
+        "opening": false,
+        "phrase": false
+      },
+      "same_ids": false
+    },
+    {
+      "id": "tipi_mduha",
+      "split": "test",
+      "apply": {
+        "linear": true,
+        "rms": true,
+        "spin": true
+      },
+      "on": {
+        "opening": false,
+        "phrase": false
+      },
+      "off": {
+        "opening": false,
+        "phrase": false
+      },
+      "same_ids": false
+    },
+    {
+      "id": "tipi_bduha",
+      "split": "test",
+      "apply": {
+        "linear": true,
+        "rms": true,
+        "spin": true
+      },
+      "on": {
+        "opening": false,
+        "phrase": false
+      },
+      "off": {
+        "opening": false,
+        "phrase": false
+      },
+      "same_ids": false
+    },
+    {
+      "id": "wata_duha",
+      "split": "test",
+      "apply": {
+        "linear": true,
+        "rms": true,
+        "spin": true
+      },
+      "on": {
+        "opening": true,
+        "phrase": true
+      },
+      "off": {
+        "opening": false,
+        "phrase": false
+      },
+      "same_ids": false
+    },
+    {
+      "id": "wata_yuha",
+      "split": "test",
+      "apply": {
+        "linear": false,
+        "rms": false,
+        "spin": false
+      },
+      "on": {
+        "opening": false,
+        "phrase": false
+      },
+      "off": {
+        "opening": false,
+        "phrase": false
+      },
+      "same_ids": false
+    },
+    {
+      "id": "wata_mduha",
+      "split": "test",
+      "apply": {
+        "linear": false,
+        "rms": true,
+        "spin": true
+      },
+      "on": {
+        "opening": false,
+        "phrase": false
+      },
+      "off": {
+        "opening": false,
+        "phrase": false
+      },
+      "same_ids": false
+    },
+    {
+      "id": "wata_bduha",
+      "split": "test",
+      "apply": {
+        "linear": false,
+        "rms": false,
+        "spin": false
+      },
+      "on": {
+        "opening": false,
+        "phrase": false
+      },
+      "off": {
+        "opening": true,
+        "phrase": true
+      },
+      "same_ids": false
+    }
+  ],
+  "elapsed_seconds": 2120,
+  "dev_positive_labels": 2,
+  "source_sha256": {
+    "PROTOCOL.md": "f479b503755dbe50294ddee11fe26a86bdc4b3f6a8b41a08906746f785e41c97",
+    "design.py": "34673f065c73330a3cf8bcd1f4aeee6e52e390030cb8f3c5c601318685b0b21b",
+    "link.py": "966fd875d8faa61f3cebc03c756bdd30962680bddf76ef661bb00bda860c584f",
+    "gate.S": "e75d7ebc04677252741ba60f4ae25e9cacaa27e09039de5e1e98b4b0b20d52a5",
+    "policy.py": "f6c090ec8ad089fb8f04663c0115e1ecfb950d73c0b59094c299993494857048",
+    "run.py": "d8cbf8e383003fa6a89d011ccfcc7d92f8a813e7beaf09b178b87b3161f00cba",
+    "model.py": "7cc79550688828363aeb880986afa2277fcd5407490637b7a8775a00ff213932",
+    "tokenizer.json": "d530214eb867f380ca0f76c1f2064439b4b1bd6e5056cbff1100fb4088b695ac",
+    "dakota_duha.subp": "e1e024c629b31a08ca25f11a11c51e0abd986482f6b07afca11f8a3042bd27f7",
+    "intellect4-pi5": "122a1c8aa6c6f4afb09dac977a3a2baa0b1f7e710dcbfa14e1a611e74168f41c",
+    "i4-gated": "7ea131f54fe3288ed76377e56e1b5f11e8735ff51a6739665d0b3edabd5dcc70"
+  },
+  "routes_sha256": "05236545e6d493b1936f92badbbecf4249c60b3a040db615cf3aad05d70c9622",
+  "audit_sha256": "cad53a32ffbcb0ed8dee20710483dcfb6c5ee768d8b661177a62812a3528638e",
+  "budget": 6,
+  "store_manifest": "fc68abb446c6cf3edac2a352f2413b09587bcc1278331ae37d43b45df6ead56a",
+  "store_bytes": 67912630272,
+  "audit_code_sha256": "b4eba52d00947009620f634779b63ef1925309c264bead3f756eb61f387b0c62",
+  "audit_revision_utc": "2026-12-30T14:17:09+00:00",
+  "original_audit_passes": {
+    "linear": false,
+    "rms": false,
+    "spin": false
+  },
+  "original_audit_code_sha256": "14e78a5c3e342930682e735b466ae93f8751a9645878e9fe0b906de87459704a"
+}

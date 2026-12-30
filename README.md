@@ -2,16 +2,21 @@
 
 **[Phase 11 · Conditional Weight Editing: Failure is all you need](11-conditional-weight-editing/)**
 
-**Development results only.** On the eight examples used to fit the controllers, all three selected the same two edits. They got the grammatical person right **4/8** times, compared with **2/8** for leaving the edit off and **2/8** for always applying it. Only **3/8** also named the right object. The [held-out test](11-conditional-weight-editing/PROTOCOL.md) is still running.
+**Not reliably in this pilot.** On eight held-out Dakota prompts, all three controllers fixed both second-person openings and preserved the one control that already scored correctly. But the linear controller also applied the edit to **3 of 6** controls, and both recurrent controllers applied it to **4 of 6**. Our [pass rule](11-conditional-weight-editing/PROTOCOL.md) allowed none.
 
-| Dakota prompt | Without the edit | Always edited | All three fitted gates |
-|---|---|---|---|
-| `wowapi waŋ duha` | he has a book | thou hast a book | thou hast a book |
-| `wowapi waŋ bduha` | I have a book | thou hast a book | I have a book |
-| `wowapi waŋ yuha` | he has a book | thou hast a book | he has a book |
-| `mazaska duha` | he has a knife | thou hast a knife | thou hast a knife |
+| Held-out policy | Correct opening | Opening + object | Edit applied to controls |
+|---|---:|---:|---:|
+| Never edit | 1/8 | 1/8 | 0/6 |
+| Always edit | 2/8 | 1/8 | 6/6 |
+| Linear gate | 3/8 | 2/8 | 3/6 |
+| Normalized residual loop | 3/8 | 2/8 | 4/6 |
+| Spinor loop | 3/8 | 2/8 | 4/6 |
 
-These are selected answer openings. The last row shows the limit: `mazaska` means silver or money, not a knife. We ran frozen 284B INTELLECT-4 on a Raspberry Pi 5. Each controller saw only the activation at layer 42 before the first answer token and chose whether to apply an existing weight edit. [How this follows the earlier Breakout experiment](https://github.com/HarleyCoops/FailureIsAllYouNeed/tree/37d2dee30e268afc908922402d98a79715ccad8a) · [Method and checks](11-conditional-weight-editing/)
+For `wata waŋ duha`, the live spinor gate changed “I have a boat” to “thou hast a canoe.” For `wata waŋ bduha`, it kept “I have a boat.” But it switched the edit on for **every** `tipi` prompt, regardless of who had the house. The spinor loop showed no advantage over the simpler gates.
+
+We ran frozen 284B INTELLECT-4 on a Raspberry Pi 5. Before the first answer token, each gate saw only the layer 42 activation and chose whether to apply an existing weight edit. The spinor gate acted live. We scored the other gates by replaying their choices against the same paired outputs. The scores measure English openings and accepted objects, not complete translations.
+
+[All eight held-out decisions](11-conditional-weight-editing/#held-out-results) · [Results JSON](11-conditional-weight-editing/results/pilot01.json) · [Earlier Breakout experiment](https://github.com/HarleyCoops/FailureIsAllYouNeed/tree/37d2dee30e268afc908922402d98a79715ccad8a)
 
 ## Substrate · The Intelligence Orchestrator
 
