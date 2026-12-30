@@ -16,9 +16,13 @@
 
 # Substrate
 
-**We’re releasing [INTELLECT-4 284B in SUBI4ST format](https://huggingface.co/HarleyCooper/INTELLECT-4-Substrate-Store) for independent verification and experimentation.** Download the complete 67.91 GB quantized weight store we used on `intellect39-1` and replicate our experiments on a Raspberry Pi 5 with 16 GB of RAM and an NVMe drive. Once the files are local, you can run every inference step offline.
+**What if you could own the entire inference stack of a 284-billion-parameter language model?**
 
-**[SUBI4ST](08-intellect4-pi5/store/FORMAT.md)** is an original, open binary weight format developed by Christian H. Cooper in December 2026 as part of Substrate. It supports demand-driven mixture-of-experts inference on memory-constrained ARM64 hardware. The engine keeps shared tensors in RAM and reads each selected expert’s weights from a page-aligned location on NVMe when they’re missing from the cache.
+Substrate is a physical laboratory for studying how a model answers a question. Run the model locally and watch which experts activate as it writes. When it makes a mistake, you can inspect the calculation, test a weight edit and undo it.
+
+**We’re releasing [Prime Intellect’s INTELLECT-4 284B in SUBI4ST format](https://huggingface.co/HarleyCooper/INTELLECT-4-Substrate-Store) for independent verification and experimentation.** The complete 67.91 GB quantized weight store lives on the NVMe drive of `intellect39-1`, a Raspberry Pi 5 with 16 GB of RAM. Our [ARM64 inference engine](08-intellect4-pi5/engine/) runs all 43 layers on the Pi.
+
+**[SUBI4ST](08-intellect4-pi5/store/FORMAT.md)** is an original, open binary weight format developed by Christian H. Cooper in December 2026 as part of Substrate. The engine keeps shared tensors in RAM. At each layer it selects six of 256 routed experts and loads any missing weights from NVMe into a fixed-size cache. Once you have the files, you can run inference offline.
 
 **[Build the kit](kit/)** · **[Download the weights](kit/#obtain-the-local-weights)** · [Teach the seven labs](kit/CURRICULUM.md) · [Follow Phases 11–15](ROADMAP.md)
 
@@ -28,9 +32,35 @@
   <sub><strong>intellect39-1</strong> · The first Raspberry Pi to run INTELLECT-4 locally for Substrate.</sub>
 </p>
 
+One of our [first prompts on the full 43-layer model](INTELLECT4-NOTES.md#six-characters-and-one-word) came from the circled column below. The [run log](08-intellect4-pi5/pi/results/2026-12-20-wow/exchange.jsonl#L1-L3) records the same SHA-256 digest as the [weight store you can download today](https://huggingface.co/HarleyCooper/INTELLECT-4-Substrate-Store/blob/main/store.json).
+
+<p align="center">
+  <a href="assets/intellect4/pi5/Wow_signal.jpg">
+    <img src="assets/intellect4/pi5/Wow_signal.jpg" width="100%" alt="Big Ear printout with 6EQUJ5 circled vertically in red and Jerry Ehman’s handwritten Wow! to the left.">
+  </a>
+</p>
+
+*The Wow! signal, 15 August 1977. [Scan of a color copy of the printout](https://commons.wikimedia.org/wiki/File:Wow_signal.jpg) · Big Ear Radio Observatory and North American AstroPhysical Observatory (NAAPO) · Public domain.*
+
+## Where INTELLECT-4 got the Wow! signal wrong
+
+> 6EQUJ5 Wow!
+
+That was our entire message on 20 December 2026. Before any search results came back, INTELLECT-4 [named the telescope, date and observer](08-intellect4-pi5/pi/results/2026-12-20-wow/exchange.jsonl#L3). In the [completed reply the following day](08-intellect4-pi5/pi/results/2026-12-21-wow/visible.txt#L9), it got the peak wrong.
+
+> the sequence shows a peak at '6' (highest intensity)
+
+[Decode the six samples](https://bigear.org/6equj5.htm) and you get `6 → 14 → 26 → 30 → 19 → 5`. The peak is **`U`**, the fourth character.
+
+**We watched inference live, one token at a time.** As the Pi wrote its answer, we could read the emerging text alongside the six expert IDs selected at each of the 43 layers. [This screen capture](assets/intellect4/pi5/wow-live.png) shows the run at position 4,262. The [43 routing rows for that one position](08-intellect4-pi5/pi/results/2026-12-21-wow/position-4262.csv) contain 258 expert selections. The Pi computed every token locally. A separate web search tool supplied information during the exchange.
+
+**Where could the decision change?** The trace showed us which experts ran. To measure how sensitive the answer was to their weights, we mapped the difference between the model’s scores for `6` and `U`. For the [3D landscape in the film](https://github.com/HarleyCoops/Math-To-Manim/tree/84012fd0c26e7c6155a5286895dc65b1595508d5/docs/showcase/shape-of-intelligence-intellect4), we used a separate prompt that included the decoded intensities. On an H200, we varied the layer 42 weights in two directions and tested all 1,681 points on a 41 × 41 grid. The gold line marks where the scores tie. Crossing it changes which character the model favors.
+
 ## One question, one edit, one rollback
 
-Which character marks the peak of the Wow! signal in `6EQUJ5`? We ran INTELLECT-4 with network access disabled, then repeated the same prompt with a 25,280-byte weight overlay and again after removing it.
+We took the [wording of the original error](08-intellect4-pi5/edit/run_alphaedit_suite.py#L399-L412) and stopped just before the wrong character. The Pi predicted `6` again. We [tested two edits separately](08-intellect4-pi5/pi/results/2026-12-29-alphaedit-pi5/README.md#L51-L52) at layer 42. One changed the shared expert. The other changed only routed expert 140. Each moved the prediction from `6` to `U`. That gives us two places to correct the answer while leaving open which earlier computations led to the mistake.
+
+To test the edit on a new phrasing, we disabled network access and ran the same question three times on the Pi. We loaded the 25,280-byte shared expert overlay for the second run and cleared it for the third.
 
 | [Offline Pi run](kit/pi5-run.txt) | Original | With edit | Edit removed |
 |---|---:|---:|---:|
@@ -198,19 +228,11 @@ Three separate tracks are kept strictly distinct in this repository:
 
 ## 284B INTELLECT-4 on the Pi (`08-intellect4-pi5`)
 
-<p align="center">
-  <a href="assets/intellect4/pi5/Wow_signal.jpg">
-    <img src="assets/intellect4/pi5/Wow_signal.jpg" width="100%" alt="Big Ear printout with 6EQUJ5 circled vertically in red and Jerry Ehman’s handwritten Wow! to the left.">
-  </a>
-</p>
-
-*The Wow! signal, 15 August 1977. [Scan of a color copy of the printout](https://commons.wikimedia.org/wiki/File:Wow_signal.jpg) · Big Ear Radio Observatory and North American AstroPhysical Observatory (NAAPO) · Public domain.*
-
 **We ran all 43 layers of a 284-billion-parameter language model on a 16 GB Raspberry Pi 5.** Now we test intelligence from both sides of the weights: changing what the model sees outside the weights, and intervening on single experts inside the weights.
 
 ## Intelligence and the environment
 
-Look at the circled column above. Our entire user message to [INTELLECT-4](https://huggingface.co/PrimeIntellect/INTELLECT-4) was `6EQUJ5 Wow!`. The model named the telescope, date and observer in its [first search request](08-intellect4-pi5/pi/results/2026-12-20-wow/exchange.jsonl#L3), **before any search results came back**. We can see what the model wrote and exactly when outside information entered the conversation.
+Look at the circled column on the [Big Ear printout](assets/intellect4/pi5/Wow_signal.jpg). Our entire user message to [INTELLECT-4](https://huggingface.co/PrimeIntellect/INTELLECT-4) was `6EQUJ5 Wow!`. The model named the telescope, date and observer in its [first search request](08-intellect4-pi5/pi/results/2026-12-20-wow/exchange.jsonl#L3), **before any search results came back**. We can see what the model wrote and exactly when outside information entered the conversation.
 
 **Writing an answer and writing a tool request are the same computation: predict the next token.** Executing the request is a separate act. The model can write `search_opportunities` in a sentence without anything happening.
 
