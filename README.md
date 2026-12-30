@@ -1,4 +1,12 @@
-# Can the internal activation associated with a model's failure provide enough information to selectively trigger its own repair?
+# Substrate · Is failure all you need?
+
+Build a Raspberry Pi station for learning inference and editing locally stored INTELLECT-4 weights. Start with a real mistake. Change one projection, test a neighboring answer and remove the edit. Then check whether the model returned to its original scores.
+
+**[Build the physical kit](kit/)** · **[Teach the seven labs](kit/CURRICULUM.md)** · **[Follow Phases 11–15](ROADMAP.md)** · [Offline Pi run](kit/pi5-run.txt)
+
+Try `python3 kit/lab.py replay` from this checkout with Python 3.11+ to score the eight published pairs. The live experiment requires a matching 67.91 GB weight store. The kit guide explains what is available on Hugging Face and what still needs staging.
+
+## Can the internal activation associated with a model's failure provide enough information to selectively trigger its own repair?
 
 **[Phase 11 · Conditional Weight Editing: Failure is all you need](11-conditional-weight-editing/)**
 

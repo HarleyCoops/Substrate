@@ -1,0 +1,126 @@
+# Build a Substrate inference kit
+
+Take a Raspberry Pi from an empty workbench to a model you can inspect, change and restore. The first live task is small enough to check by eye. Which character in `6EQUJ5` marks the peak? Compare the first token from INTELLECT-4 before and after loading a 25,280-byte edit, then remove it. Did a simple arithmetic answer change too?
+
+[Teaching plan](CURRICULUM.md) · [Research roadmap](../ROADMAP.md) · [Phase 11 evidence](../11-conditional-weight-editing/results/pilot01.json)
+
+## Start here
+
+| What you have | What works | What it proves |
+|---|---|---|
+| Laptop, Python 3.11+ and this checkout | `replay` | Recompute published decisions without weights or accounts |
+| Internet access and about 11 MB of free space | `fetch` | Download and verify the tokenizer and one compatible overlay from Hugging Face |
+| Matching local store and a 16 GB Pi 5 | `check`, then `live` | Run the actual model, test an edit against a control and verify rollback offline |
+| Optional Prime account | [Hosted comparison and GPU lab](CURRICULUM.md#6-compare-the-local-engine-with-prime-intellect) | Explore a separate runtime or compute a new candidate edit |
+
+**Before buying hardware**, check how you will get the packed weight store. The [Pi release](https://huggingface.co/HarleyCooper/INTELLECT-4-Substrate-Pi5/tree/581e322eaca498dc7d80df04350f019cba14c17d) contains run evidence. The [patch release](https://huggingface.co/HarleyCooper/INTELLECT-4-SUBPATCH1-ThirdSurface/tree/46f20781cb88c32325befd6ba850ef9578a4b630) contains overlays. Neither includes the 67.91 GB store. The first two lessons work without it. A ready-to-download matching store or a proven clean rebuild is a release requirement for the full kit.
+
+Run the commands from the repository root. If using the development version, start with this branch.
+
+```sh
+git clone --branch dev/intellect4-learning-kit https://github.com/HarleyCoops/Substrate.git
+cd Substrate
+git rev-parse HEAD
+python3 -B kit/lab.py replay
+python3 -B kit/lab.py fetch
+```
+
+The replay reads eight published held-out pairs. Look for **3/8 openings, 2/8 phrases and 4/6 unwanted activations** for the spinor gate. The fetch command uses the two public repositories pinned in [lab.py](lab.py). It verifies SHA-256 before saving and refuses to replace a mismatched existing file. The default lab directory is `~/substrate-lab`. Pass the same `--dir PATH` to fetch, check and live to relocate it. Use paths without whitespace.
+
+## Parts for one station
+
+| Qty | Part | Selection guidance |
+|---:|---|---|
+| 1 | [Raspberry Pi 5](https://www.raspberrypi.com/products/raspberry-pi-5/) with 16 GB RAM | Reference board for the full lab. The hand-written engine targets 64-bit Arm with dot-product instructions. |
+| 1 | Raspberry Pi 27 W USB-C supply | Use the regional plug and the board manufacturer's recommended supply. |
+| 1 | Raspberry Pi Active Cooler | Fit it before the storage board. Allow clearance for the fan. |
+| 1 | [Standard M.2 HAT+](https://www.raspberrypi.com/products/m2-hat-plus/) with ribbon, header, standoffs and fasteners | One proposed build. Its supported NVMe lengths are **2230 and 2242**. A 2280 drive needs a different compatible carrier. |
+| 1 | 1 TB M-key NVMe SSD, matching the carrier | Reference capacity, with room for staging, a second copy and experiment outputs. Verify the SSD's length, interface and power requirements before ordering. |
+| 1 | 64 GB microSD card and reader | Suggested separate boot media for Raspberry Pi OS Lite 64-bit. It keeps OS setup independent of the weight disk. |
+| 1 set | Open frame or matching enclosure, network access and a terminal | Use SSH from a laptop or attach a display and keyboard. The live lab can run disconnected. |
+
+The tested machine uses a Pi 5, 16 GB RAM, 64-bit Linux and 1 TB NVMe. The specific HAT, SSD and enclosure combination above is a proposed shopping list. Verify mechanical fit on a second build before bulk purchases.
+
+### Assembly and first boot
+
+1. Use [Raspberry Pi Imager](https://www.raspberrypi.com/software/) on the intended boot card. Configure a user and SSH if needed. Confirm the target before writing. Boot and check access before adding storage.
+2. Shut down, disconnect power, and follow the [manufacturer's assembly instructions](https://www.raspberrypi.com/documentation/accessories/m2-hat-plus.html). Secure the cooler, ribbon, standoffs, HAT and compatible drive. Keep the fan clear.
+3. Boot and identify the NVMe by model and capacity. Use a mounted Linux filesystem for the lab. If the drive is blank, follow the [storage guide](https://www.raspberrypi.com/documentation/computers/configuration.html#external-storage) first. No kit command partitions or formats a disk.
+4. Check the architecture, CPU flags, available memory, mount and space. Leave room for the file, temporary snapshots and OS. Close other memory-heavy workloads first.
+
+```sh
+uname -m
+grep -m1 asimddp /proc/cpuinfo
+free -h
+lsblk -o NAME,MODEL,SIZE,FSTYPE,MOUNTPOINTS
+df -h "$HOME"
+```
+
+## Obtain the local weights
+
+**Classroom path** · An instructor with an authorized matching store can stage it locally for each station under the applicable model terms. Keep the file read-only. Students fetch the tokenizer and patch separately. Record the exact engine commit, filenames and digests. Running the demo requires neither a cloud credential nor a GPU on the Pi.
+
+**Rebuild path** · The [conversion runbook](../08-intellect4-pi5/pi/RUNBOOK.md) describes the large-host route from [Prime Intellect BF16 weights](https://huggingface.co/PrimeIntellect/INTELLECT-4-BF16) through a calibration matrix, mixed IQ1_S/Q8 quantization, GGUF packing and verification. Its planning estimate is at least 1.3 TB of workspace on the conversion host. The [calibration records](../08-intellect4-pi5/calibration/2026-12-20/) describe inputs. They do not supply a guaranteed byte-identical rebuild. A different calibration, quantizer or packing revision may need a newly compiled patch. Preserve the binding check.
+
+| Artifact | Reference identity |
+|---|---|
+| Local `SUBI4ST` v1 | `intellect-4-i4-iq1s-q8.store`, 67,912,630,272 bytes |
+| Complete store SHA-256 | `2a8e33453322bea68efe7fa2f8fc4f1d30dde7827d50ea94388fb9a33a3584b6` |
+| Internal manifest SHA-256 | `fc68abb446c6cf3edac2a352f2413b09587bcc1278331ae37d43b45df6ead56a` |
+| Tokenizer | [PrimeIntellect/INTELLECT-4 at 443d0b7](https://huggingface.co/PrimeIntellect/INTELLECT-4/tree/443d0b7be99c37a3fd7a7bbdce1fb29ccb8c3a57) |
+| Edit | [wow_peak_u_shared.subp](../08-intellect4-pi5/pi/results/2026-12-29-alphaedit-pi5/patches/wow_peak_u_shared.subp), shared expert, layer 42, rank 1 |
+
+The [file layout](../08-intellect4-pi5/store/FORMAT.md) lets the engine read routed expert weights from NVMe into a bounded cache. The entire 284B-parameter model does not fit in RAM. The live lesson uses a 2 GiB expert cache, FP32 key/value state and six routed experts per layer. Expect minutes for the demonstration. A small patch still requires model inference.
+
+## Run the live test
+
+Install on the Pi while connected. The reference environment used Python 3.13, NumPy 2.5.5 and tokenizers 0.23.3. PyTorch is only needed for the later controller experiments. Set `STORE` to the actual file on your NVMe.
+
+```sh
+sudo apt-get install git make binutils python3-venv
+python3 -m venv "$HOME/substrate-lab/venv"
+. "$HOME/substrate-lab/venv/bin/activate"
+python -m pip install numpy==2.5.5 tokenizers==0.23.3
+make -C 08-intellect4-pi5 all check
+export STORE=/mnt/nvme/intellect4/intellect-4-i4-iq1s-q8.store
+df -h "$STORE"
+python -B kit/lab.py check --store "$STORE" --full
+```
+
+`check` checks the two small files, file length and internal manifest. `--full` also reads all 67.91 GB. Run it after staging or replacing a drive. If a digest differs, stop and check the source revision. No command silently downloads a replacement store.
+
+On Linux with unprivileged user and network namespaces, isolate the experiment and record its output. Alternatively disconnect networking and run the same Python command without `unshare -Urn`.
+
+```sh
+set -o pipefail
+unshare -Urn python -Bu kit/lab.py live --store "$STORE" | tee "$HOME/substrate-lab/live.log"
+```
+
+Each prompt gets a fresh unedited prefix snapshot. The script reuses that state for three calls, first with no edit, then with the overlay, then with the overlay cleared. It compares the first decision across all 129,280 FP32 scores byte for byte and checks generated token IDs. Temporary KV state and logits are removed at exit. The test stops on a mismatched target, control or rollback.
+
+| Probe | Baseline | With the same edit | Cleared |
+|---|---|---|---|
+| Peak in `6EQUJ5` | `6` | `U` | `6` |
+| First two tokens after `17 * 23 =` | ` 391` | ` 391` | ` 391` |
+
+This checks one first-token correction and one unrelated control. It does not establish reliable reasoning or preservation across a domain.
+
+### A measured classroom example
+
+[Full terminal output](pi5-run.txt) · Pi 5, 16 GB, Linux 6.18.65+rpt-rpi-2712, engine source at `28a9411c5a0e71e7df59be61d52367c245282cad`. The engine SHA-256 was `122a1c8aa6c6f4afb09dac977a3a2baa0b1f7e710dcbfa14e1a611e74168f41c`. We checked the full store separately with `sha256sum` before running `live` in a new network namespace. The message about skipping the payload scan refers to the second, quick check inside `live`.
+
+The peak probe took 101.4 seconds to prefill on this run. The arithmetic probe produced IDs `[223, 23005]` each time. The first token's probability shifted from 0.961108 to 0.960497 with the patch, then returned to 0.961108 after clearing. Both rollbacks matched all first-step scores exactly. This single ordered trial includes cache effects. Its timings do not measure patch overhead.
+
+The [next lessons](CURRICULUM.md) test where this claim breaks.
+
+## Explore in a browser
+
+After the command-line run has exited, use the same virtual environment, lab directory and store. Keep the workbench on loopback. From another computer, forward port 8788 over SSH. The workbench writes snapshots to the lab directory, so use a separate directory for each trusted experiment.
+
+```sh
+python -B 08-intellect4-pi5/edit/workbench.py --store "$STORE" \
+  --tokenizer "$HOME/substrate-lab/tokenizer.json" \
+  --edit-dir "$HOME/substrate-lab" --host 127.0.0.1 --port 8788
+```
+
+Open [the local workbench](http://127.0.0.1:8788). The minimal kit supplies one patch. Use the custom prompt field. The [full Phase 08 verification suite](../08-intellect4-pi5/edit/) uses additional patches and ledgers.
