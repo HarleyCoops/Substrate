@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spinor Books · Substrate</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ef;color:#16373b;font:16px/1.5 system-ui,sans-serif}main{max-width:1020px;margin:auto;padding:24px clamp(14px,4vw,54px)}header,footer,.row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}header{border-bottom:1px solid #ccd4ca;padding-bottom:16px}a{color:#116359}header a,footer a{font-size:14px}h1,h2{font-family:Georgia,serif;font-weight:400;letter-spacing:-.035em;line-height:1.1;margin:0}h1{font-size:clamp(42px,7vw,70px);margin-top:30px}h2{font-size:28px}.tag,small,output,.value{font:600 12px/1.6 monospace;letter-spacing:.04em}.tag{color:#136e5d;letter-spacing:.13em}p{margin:12px 0 22px;max-width:76ch}.panel{background:#fffefa;border:1px solid #d4dbce;padding:22px;border-radius:14px;margin-bottom:18px}.columns{display:grid;grid-template-columns:1.05fr 1fr;gap:18px}.cols{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}button,textarea,select{color:inherit;font:inherit;padding:10px 12px;border:1px solid #b4c2b8;background:#fafaf6;border-radius:7px;width:100%}textarea{font:18px/1.5 monospace;resize:vertical;margin:6px 0}label{display:block;font-size:14px;font-weight:600;margin:12px 0 3px}select{font-size:15px;margin-top:4px}button{cursor:pointer;background:#095a50;color:white;font-weight:600;border:none;margin-top:20px}button:disabled{opacity:.55}small{color:#53696c}.barrow{display:grid;grid-template-columns:49px 1fr 58px;gap:12px;align-items:center;margin:12px 0}.value{text-align:right}.barrow code{text-align:center;background:#eff2eb;border-radius:3px;padding:1px 3px}.bar{height:11px;background:#ebeee6;border-radius:3px;overflow:hidden}.fill{height:100%;background:#187668}.barrow:first-child .fill{background:#cc642e}#completion{font:17px/1.6 monospace;white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;background:#f0f3e9;border-radius:7px;margin:8px 0}.muted{font-size:14px;color:#53696c}table{width:100%;border-collapse:collapse;font-size:15px}td,th{font-variant-numeric:tabular-nums;padding:8px;border-bottom:1px solid #e1e6df;text-align:right}td:first-child,th:first-child{text-align:left}#status{min-height:22px;display:block;margin-top:10px}footer{padding-bottom:14px}button:hover{background:#16373b} @media(max-width:720px){.columns{display:block}.panel{padding:16px}td,th{padding:6px 3px}main{padding-top:15px}}
+</style>
+<main>
+<header><span class="tag">SUBSTRATE &nbsp; / &nbsp; 9.8M PARAMETERS</span><a href="https://github.com/HarleyCoops/Substrate/tree/dev/spinor-books-98m/10-spinor-loop-pi5/books">Experiment source ↗</a></header>
+<h1>Spinor Books</h1>
+<p>What changes when a model gets another pass over the same text? Choose a book and vary the number of loops. The weights stay fixed.</p>
+<div class="columns">
+<section class="panel"><h2>Try a prefix</h2>
+<form id="form">
+<label for="book">Training text</label><select id="book"></select>
+<label for="prompt">Text to continue</label><textarea id="prompt" rows="3" required maxlength="464"></textarea>
+<div class="cols">
+<label>Core loops<select id="loops"><option>1</option><option selected>3</option><option>6</option><option>12</option></select></label>
+<label>Greedy output<select id="count"><option value="0">Scores only</option><option value="12" selected>12 bytes</option><option value="24">24 bytes</option><option value="48">48 bytes</option></select></label>
+</div><button id="go" disabled>Predict next byte</button>
+<small id="status" role="status">Loading models…</small></form></section>
+<section class="panel"><span class="tag">NEXT BYTE · TOP 8</span><div id="bars"></div>
+<div id="completion" hidden></div><small id="timing"></small>
+<div class="muted">Probabilities are for the first missing byte. Greedy output picks the most likely byte at each step. Incomplete UTF-8 can appear as �.</div></section></div>
+<section class="panel"><div class="row"><h2>Held-out predictions</h2><a id="weights">Download checkpoint ↗</a></div>
+<p class="muted">512-byte windows, scored with the correct preceding bytes. Lower bits per byte is better. Each loop applies the same three blocks again.</p>
+<table><thead><tr><th>Loops</th><th>Block passes</th><th>Bits / byte</th><th>Accuracy</th></tr></thead><tbody id="metrics"></tbody></table>
+</section>
+<p class="muted">Independent implementation trained on a Prime Intellect H100. These experimental models predict text patterns. They cannot establish a Dakota translation or guide real repairs. The 1959 manual includes obsolete practices. Only enter public text.</p>
+<footer><a href="https://github.com/evaccorp/spinor_loop_transformer">Working paper ↗</a><a href="/docs">Inference API ↗</a><a href="https://app.primeintellect.ai/dashboard/environments/harleycooper/substrate-spinor-books">Prime environment ↗</a></footer>
+</main>
+<script>
+const el=id=>document.getElementById(id), books={dakota:['Riggs · Dakota dictionary',"wo-wa'-pi = ",'Dakota'],hvac:['Navy · Refrigeration and air conditioning','Air conditioning is ','HVAC']};
+let reports;
+function label(b){return b===32?'space':b===10?'LF':b>32&&b<127?String.fromCharCode(b):'0x'+b.toString(16).padStart(2,'0')}
+function clearOutput(){el('bars').replaceChildren();el('timing').textContent='';el('completion').hidden=true}
+function selectBook(){
+ const k=el('book').value; el('prompt').value=books[k][1];clearOutput();
+ el('weights').href='https://huggingface.co/HarleyCooper/Substrate-Spinor-9.8M-'+books[k][2];
+ el('metrics').replaceChildren();
+ for(const r of [1,3,6,12]){const d=reports[k].heldout['512x'+r];const tr=el('metrics').insertRow();for(const v of [r,2+r*3,d.bpb.toFixed(4),(d.accuracy*100).toFixed(2)+'%'])tr.insertCell().textContent=v}
+ el('status').textContent='Ready · up to 512 bytes including output'
+}
+async function predict(e){
+ e?.preventDefault();clearOutput(); const book=el('book').value;
+ const data={book,text:el('prompt').value,loops:+el('loops').value,generate:+el('count').value};
+ for(const x of el('form').elements)x.disabled=true;el('status').textContent='Running inference…';
+ try{
+ const r=await fetch('/predict',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+ const v=await r.json();if(!r.ok)throw Error(typeof v.detail==='string'?v.detail:'Check your input and try again.');
+ for(const item of v.top){const row=document.createElement('div');row.className='barrow';row.innerHTML='<code></code><div class="bar"><div class="fill"></div></div><span class="value"></span>';
+ row.firstChild.textContent=label(item.byte);row.querySelector('.fill').style.width=100*item.probability+'%';row.lastChild.textContent=(100*item.probability).toFixed(1)+'%';el('bars').append(row)}
+ el('completion').hidden=!data.generate;el('completion').textContent=v.completion;
+ el('timing').textContent=v.seconds+' s · CPU · '+v.loops+' loops';el('status').textContent='Complete · '+v.bytes.length+' generated bytes';
+ }catch(err){el('status').textContent=err.message}finally{for(const x of el('form').elements)x.disabled=false}
+}
+el('book').onchange=selectBook;el('form').onsubmit=predict;
+for(const id of ['prompt','count','loops'])el(id).oninput=()=>{clearOutput();el('status').textContent='Ready'};
+fetch('/health').then(r=>r.json()).then(v=>{reports=v.reports;for(const name of v.books)el('book').add(new Option(books[name][0],name));selectBook();predict()}).catch(()=>el('status').textContent='Models unavailable. Reload to retry.')
+</script></html>

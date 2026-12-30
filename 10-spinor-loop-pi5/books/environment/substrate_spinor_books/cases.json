@@ -1,0 +1,450 @@
+[
+  {
+    "book": "dakota",
+    "id": "dakota-00",
+    "prefix": "ko-ya'-ka-pi = ",
+    "gold": "clothed",
+    "foil": "to shelter from the wind, make a calm"
+  },
+  {
+    "book": "dakota",
+    "id": "dakota-01",
+    "prefix": "yu-o'-mni-na = ",
+    "gold": "to shelter from the wind, make a calm",
+    "foil": "clothed"
+  },
+  {
+    "book": "dakota",
+    "id": "dakota-02",
+    "prefix": "wo'-ki-zi-ye = ",
+    "gold": "a healer; that which heals, salve",
+    "foil": "a girl betrothed or given to one without his asking for her"
+  },
+  {
+    "book": "dakota",
+    "id": "dakota-03",
+    "prefix": "wi'-i-ya-ta-pi = ",
+    "gold": "a girl betrothed or given to one without his asking for her",
+    "foil": "a healer; that which heals, salve"
+  },
+  {
+    "book": "dakota",
+    "id": "dakota-04",
+    "prefix": "wa-yu'-o-ći-pten-ya = ",
+    "gold": "diminishing in size",
+    "foil": "the gall"
+  },
+  {
+    "book": "dakota",
+    "id": "dakota-05",
+    "prefix": "pi-zi' = ",
+    "gold": "the gall",
+    "foil": "diminishing in size"
+  },
+  {
+    "book": "dakota",
+    "id": "dakota-06",
+    "prefix": "i-ći'-śa-hdo-ġan = ",
+    "gold": "the eighth",
+    "foil": "to cause to rend"
+  },
+  {
+    "book": "dakota",
+    "id": "dakota-07",
+    "prefix": "yu-hden'-ki-ya = ",
+    "gold": "to cause to rend",
+    "foil": "the eighth"
+  },
+  {
+    "book": "dakota",
+    "id": "dakota-08",
+    "prefix": "ka-i'-će = ",
+    "gold": "to make blaze, as the wind does fire",
+    "foil": "to covet, desire what is another's"
+  },
+  {
+    "book": "dakota",
+    "id": "dakota-09",
+    "prefix": "wa-a'-sin = ",
+    "gold": "to covet, desire what is another's",
+    "foil": "to make blaze, as the wind does fire"
+  },
+  {
+    "book": "dakota",
+    "id": "dakota-10",
+    "prefix": "ya-i'-nin = ",
+    "gold": "to put to silence by argument",
+    "foil": "at the edge or shore"
+  },
+  {
+    "book": "dakota",
+    "id": "dakota-11",
+    "prefix": "o'-hu-ta-pa = ",
+    "gold": "at the edge or shore",
+    "foil": "to put to silence by argument"
+  },
+  {
+    "book": "dakota",
+    "id": "dakota-12",
+    "prefix": "wi-ćo'-ćan-te-wa-śte = ",
+    "gold": "gladness",
+    "foil": "tuwe kaćen, any one, no matter who"
+  },
+  {
+    "book": "dakota",
+    "id": "dakota-13",
+    "prefix": "ka-ćen' = ",
+    "gold": "tuwe kaćen, any one, no matter who",
+    "foil": "gladness"
+  },
+  {
+    "book": "dakota",
+    "id": "dakota-14",
+    "prefix": "wi'-ća-hu-će = ",
+    "gold": "something to break in with",
+    "foil": "the hair of the head"
+  },
+  {
+    "book": "dakota",
+    "id": "dakota-15",
+    "prefix": "pa'-ha = ",
+    "gold": "the hair of the head",
+    "foil": "something to break in with"
+  },
+  {
+    "book": "dakota",
+    "id": "dakota-16",
+    "prefix": "to-ka'-tam = ",
+    "gold": "tokatam yeye ćin, in future, what is ahead",
+    "foil": "in the way of disputing"
+  },
+  {
+    "book": "dakota",
+    "id": "dakota-17",
+    "prefix": "wa-a'-ki-nin-ya = ",
+    "gold": "in the way of disputing",
+    "foil": "tokatam yeye ćin, in future, what is ahead"
+  },
+  {
+    "book": "dakota",
+    "id": "dakota-18",
+    "prefix": "ya-ho'-ho = ",
+    "gold": "to shake or make loose with the mouth",
+    "foil": "not well made, unfinished"
+  },
+  {
+    "book": "dakota",
+    "id": "dakota-19",
+    "prefix": "kah-i'-te-ća = ",
+    "gold": "not well made, unfinished",
+    "foil": "to shake or make loose with the mouth"
+  },
+  {
+    "book": "dakota",
+    "id": "dakota-20",
+    "prefix": "a-pu'-tiŋs-ya = ",
+    "gold": "firmly",
+    "foil": "red. striped"
+  },
+  {
+    "book": "dakota",
+    "id": "dakota-21",
+    "prefix": "zu-haŋ'-haŋ = ",
+    "gold": "red. striped",
+    "foil": "firmly"
+  },
+  {
+    "book": "dakota",
+    "id": "dakota-22",
+    "prefix": "wa-ya'-to-ke-ća = ",
+    "gold": "to alter, change, speak of as different",
+    "foil": "to unite"
+  },
+  {
+    "book": "dakota",
+    "id": "dakota-23",
+    "prefix": "ki'-yo-ki-źu = ",
+    "gold": "to unite",
+    "foil": "to alter, change, speak of as different"
+  },
+  {
+    "book": "dakota",
+    "id": "dakota-24",
+    "prefix": "wa-na'-ka-ka = ",
+    "gold": "to make rattle with the foot, as icicles, stiff hides, etc.",
+    "foil": "figured, written"
+  },
+  {
+    "book": "dakota",
+    "id": "dakota-25",
+    "prefix": "o-wa'-pi = ",
+    "gold": "figured, written",
+    "foil": "to make rattle with the foot, as icicles, stiff hides, etc."
+  },
+  {
+    "book": "dakota",
+    "id": "dakota-26",
+    "prefix": "wi-ćin'-pi = ",
+    "gold": "desiring women",
+    "foil": "bośdog iyeya"
+  },
+  {
+    "book": "dakota",
+    "id": "dakota-27",
+    "prefix": "bo-śdog' = ",
+    "gold": "bośdog iyeya",
+    "foil": "desiring women"
+  },
+  {
+    "book": "dakota",
+    "id": "dakota-28",
+    "prefix": "yu-na'-źin = ",
+    "gold": "to cause to stand, to raise or lift up",
+    "foil": "perhaps"
+  },
+  {
+    "book": "dakota",
+    "id": "dakota-29",
+    "prefix": "ni-će' = ",
+    "gold": "perhaps",
+    "foil": "to cause to stand, to raise or lift up"
+  },
+  {
+    "book": "dakota",
+    "id": "dakota-30",
+    "prefix": "i-te'-yu-śin-ya = ",
+    "gold": "to draw up the face at one; to grin; to frown",
+    "foil": "to call one omawaheton"
+  },
+  {
+    "book": "dakota",
+    "id": "dakota-31",
+    "prefix": "o-ma'-wa-he-toŋ-ya = ",
+    "gold": "to call one omawaheton",
+    "foil": "to draw up the face at one; to grin; to frown"
+  },
+  {
+    "book": "hvac",
+    "id": "hvac-00",
+    "prefix": "Starting and stopping the compressor must be done ",
+    "gold": "manually on the window -mounted",
+    "foil": "in accordance with the instructions"
+  },
+  {
+    "book": "hvac",
+    "id": "hvac-01",
+    "prefix": "Central systems, as mentioned before, should be operated ",
+    "gold": "in accordance with the instructions",
+    "foil": "manually on the window -mounted"
+  },
+  {
+    "book": "hvac",
+    "id": "hvac-02",
+    "prefix": "Air conditioning systems installed for maintaining constant conditions ",
+    "gold": "of temperature and relative humidity",
+    "foil": "cut-in and cut-out temperatures is"
+  },
+  {
+    "book": "hvac",
+    "id": "hvac-03",
+    "prefix": "An adjustment that establishes a different range between ",
+    "gold": "cut-in and cut-out temperatures is",
+    "foil": "of temperature and relative humidity"
+  },
+  {
+    "book": "hvac",
+    "id": "hvac-04",
+    "prefix": "Adjustment can be made by turning the adjusting ",
+    "gold": "screw counterclockwise to lower pressure,",
+    "foil": "those containing frozen food units,"
+  },
+  {
+    "book": "hvac",
+    "id": "hvac-05",
+    "prefix": "Many of the refrigerator models installed recently, especially ",
+    "gold": "those containing frozen food units,",
+    "foil": "screw counterclockwise to lower pressure,"
+  },
+  {
+    "book": "hvac",
+    "id": "hvac-06",
+    "prefix": "Condenser spray nozzles and strainers should be cleaned ",
+    "gold": "weekly. Scrub the condenser coils",
+    "foil": "relays, or similar devices. Since"
+  },
+  {
+    "book": "hvac",
+    "id": "hvac-07",
+    "prefix": "Furnace controls may be magnetic starters, solenoid valves, ",
+    "gold": "relays, or similar devices. Since",
+    "foil": "weekly. Scrub the condenser coils"
+  },
+  {
+    "book": "hvac",
+    "id": "hvac-08",
+    "prefix": "of large shipments of foodstuffs; unusual conditions that ",
+    "gold": "could affect plant operation; necessary",
+    "foil": "conditioning equipment are cleanliness and"
+  },
+  {
+    "book": "hvac",
+    "id": "hvac-09",
+    "prefix": "The most important factors in maintenance of air ",
+    "gold": "conditioning equipment are cleanliness and",
+    "foil": "could affect plant operation; necessary"
+  },
+  {
+    "book": "hvac",
+    "id": "hvac-10",
+    "prefix": "In addition to temperature and humidity controls, an ",
+    "gold": "installation may have furnace controls,",
+    "foil": "limits by the same amount."
+  },
+  {
+    "book": "hvac",
+    "id": "hvac-11",
+    "prefix": "The range adjustment involves raising or lowering both ",
+    "gold": "limits by the same amount.",
+    "foil": "installation may have furnace controls,"
+  },
+  {
+    "book": "hvac",
+    "id": "hvac-12",
+    "prefix": "PRESSURE AND THERMOSTATIC CONTROLS may be any device ",
+    "gold": "which will change position in",
+    "foil": "the room, is energized; this"
+  },
+  {
+    "book": "hvac",
+    "id": "hvac-13",
+    "prefix": "The power circuit to T 4 , in ",
+    "gold": "the room, is energized; this",
+    "foil": "which will change position in"
+  },
+  {
+    "book": "hvac",
+    "id": "hvac-14",
+    "prefix": "Dust accumulations on the tubing or fins of ",
+    "gold": "compressors and condensers will prevent",
+    "foil": "Refrigerators must be protected against"
+  },
+  {
+    "book": "hvac",
+    "id": "hvac-15",
+    "prefix": "3. Lights and motors used in the unit. ",
+    "gold": "Refrigerators must be protected against",
+    "foil": "compressors and condensers will prevent"
+  },
+  {
+    "book": "hvac",
+    "id": "hvac-16",
+    "prefix": "The first step to learn in the operation ",
+    "gold": "and care of refrigerating units",
+    "foil": "r 4 , and energizes"
+  },
+  {
+    "book": "hvac",
+    "id": "hvac-17",
+    "prefix": "Turning the summer-winter switch to winter position deenergizes ",
+    "gold": "r 4 , and energizes",
+    "foil": "and care of refrigerating units"
+  },
+  {
+    "book": "hvac",
+    "id": "hvac-18",
+    "prefix": "Essentially, the efficiency of a Refrigeration unit is ",
+    "gold": "determined by the degree to",
+    "foil": "adverse condition to develop, and"
+  },
+  {
+    "book": "hvac",
+    "id": "hvac-19",
+    "prefix": "PREVENTIVE MAINTENANCE is better than waiting for an ",
+    "gold": "adverse condition to develop, and",
+    "foil": "determined by the degree to"
+  },
+  {
+    "book": "hvac",
+    "id": "hvac-20",
+    "prefix": "3. A clock which runs only when the ",
+    "gold": "unit is on current, and",
+    "foil": "maintained within a certain predetermined"
+  },
+  {
+    "book": "hvac",
+    "id": "hvac-21",
+    "prefix": "The temperature of the refrigeration unit must be ",
+    "gold": "maintained within a certain predetermined",
+    "foil": "unit is on current, and"
+  },
+  {
+    "book": "hvac",
+    "id": "hvac-22",
+    "prefix": "In advanced base installations, you are likely to ",
+    "gold": "encounter not only the usual",
+    "foil": "high pressure controls, designed to"
+  },
+  {
+    "book": "hvac",
+    "id": "hvac-23",
+    "prefix": "Most air conditioning installations have low pressure and ",
+    "gold": "high pressure controls, designed to",
+    "foil": "encounter not only the usual"
+  },
+  {
+    "book": "hvac",
+    "id": "hvac-24",
+    "prefix": "current draw, and against overheating. It is also ",
+    "gold": "necessary to guard against overloading",
+    "foil": "fact that moisture from the"
+  },
+  {
+    "book": "hvac",
+    "id": "hvac-25",
+    "prefix": "The need for periodic defrosting arises from the ",
+    "gold": "fact that moisture from the",
+    "foil": "necessary to guard against overloading"
+  },
+  {
+    "book": "hvac",
+    "id": "hvac-26",
+    "prefix": "Before you change a filter, stop the blower. ",
+    "gold": "After changing or cleaning a",
+    "foil": "additional equipment and controls. Such"
+  },
+  {
+    "book": "hvac",
+    "id": "hvac-27",
+    "prefix": "Systems that are designed for summer-winter operation require ",
+    "gold": "additional equipment and controls. Such",
+    "foil": "After changing or cleaning a"
+  },
+  {
+    "book": "hvac",
+    "id": "hvac-28",
+    "prefix": "commonly employed is the diaphragm device. \"Die pressure ",
+    "gold": "changes may come either from",
+    "foil": "may be hermetic (sealed in),"
+  },
+  {
+    "book": "hvac",
+    "id": "hvac-29",
+    "prefix": "The types of motors used to drive refrigerators ",
+    "gold": "may be hermetic (sealed in),",
+    "foil": "changes may come either from"
+  },
+  {
+    "book": "hvac",
+    "id": "hvac-30",
+    "prefix": "The major maintenance problems will arise in connection ",
+    "gold": "with the self-contained units of",
+    "foil": "dead air, check the air"
+  },
+  {
+    "book": "hvac",
+    "id": "hvac-31",
+    "prefix": "Since mold growth is accelerated by pockets of ",
+    "gold": "dead air, check the air",
+    "foil": "with the self-contained units of"
+  }
+]

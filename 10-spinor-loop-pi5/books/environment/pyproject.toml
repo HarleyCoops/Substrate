@@ -1,0 +1,13 @@
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "substrate-spinor-books"
+version = "0.1.0"
+description = "Paired historical text choices and a portable 9.8M recurrent byte-model training experiment"
+requires-python = ">=3.11,<3.15"
+dependencies = ["verifiers==0.5.2"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["substrate_spinor_books"]
