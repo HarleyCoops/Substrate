@@ -45,6 +45,8 @@ The [public receipt](results/pilot01.json) contains both arms' grades, the three
 
 The [Phase 08 Dakota edit](../08-intellect4-pi5/pi/results/2026-12-29-alphaedit-pi5/pi5_dakota_duha_transfer.json) made the frozen model say “thou hast a book” for `wowapi waŋ duha`. It also replaced correct “I have” and “he has” answers with the same phrase. We keep the edit fixed and test whether a controller can tell **when to leave it off**. [Phase 10](../10-spinor-loop-pi5/) supplied the spinor update, not a trained classifier or evidence that recurrence is necessary.
 
+[Recompute the published scores](../kit/) · [From the Phase 11 result to the Phase 12 experiment](../ROADMAP.md)
+
 ## Development results
 
 At 14:18:14 UTC on 30 December 2026 we froze all three gates after the eight development pairs, before the first held-out prefill. We counted a positive training label only when the edit changed a wrong possessive opening to a correct one. Both positives were `duha`. Every other example was a control. The gates learned the same eight decisions, which we replayed against the two measured answers per prompt. Matching all eight labels did **not** mean translating all eight phrases correctly.

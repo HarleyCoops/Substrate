@@ -1,4 +1,22 @@
-# Can the internal activation associated with a model's failure provide enough information to selectively trigger its own repair?
+<p align="center">
+  <a href="assets/intellect4/intellect39-1.webp"><img src="assets/intellect4/intellect39-1-board.webp" width="49%" alt="Close-up photograph of intellect39-1, a Raspberry Pi 5 with active cooling"></a>
+  <a href="assets/intellect4/intellect39-1-bench.webp"><img src="assets/intellect4/intellect39-1-bench.webp" width="49%" alt="Photograph of the same Pi on the desk between two monitors"></a><br>
+  <sub><strong>intellect39-1</strong> · The first Raspberry Pi to run INTELLECT-4 locally for Substrate.</sub>
+</p>
+
+# Substrate
+
+**Run INTELLECT-4 locally and inspect what activates as it answers.** On a Raspberry Pi 5, follow the six experts selected at each of 43 layers and inspect the shared expert's activation at layer 42. Try a weight edit, test a second question, then clear the edit and compare every next-token score.
+
+It's slow. On [this Pi](kit/pi5-run.txt), `17 * 23 =` took 28 seconds to process and another 13.5 seconds to generate ` 391` in two tokens. The Pi read the weights from its own NVMe drive with networking disabled.
+
+**[Build the kit](kit/)** · **[Teach the seven labs](kit/CURRICULUM.md)** · **[Follow Phases 11–15](ROADMAP.md)** · [Offline Pi run](kit/pi5-run.txt)
+
+From this checkout, run `python3 kit/lab.py replay` with Python 3.11+ to score eight recorded pairs. Live inference requires the matching [67.91 GB weight store](https://huggingface.co/HarleyCooper/INTELLECT-4-Substrate-Store), currently uploading.
+
+## Is failure all you need?
+
+Can the internal activation associated with a model's failure provide enough information to selectively trigger its own repair?
 
 **[Phase 11 · Conditional Weight Editing: Failure is all you need](11-conditional-weight-editing/)**
 
@@ -18,7 +36,7 @@ We ran frozen 284B INTELLECT-4 on a Raspberry Pi 5. Before the first answer toke
 
 [All eight held-out decisions](11-conditional-weight-editing/#held-out-results) · [Results JSON](11-conditional-weight-editing/results/pilot01.json) · [Earlier Breakout experiment](https://github.com/HarleyCoops/FailureIsAllYouNeed/tree/37d2dee30e268afc908922402d98a79715ccad8a)
 
-## Substrate · The Intelligence Orchestrator
+## Earlier experiments
 
 <p align="center">
   <a id="star-history" href="https://www.star-history.com/#HarleyCoops/Substrate&amp;Date">

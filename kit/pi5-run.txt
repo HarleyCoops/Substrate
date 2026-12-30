@@ -1,0 +1,16 @@
+Verified tokenizer, patch, store length and manifest fc68abb446c6cf3edac2a352f2413b09587bcc1278331ae37d43b45df6ead56a
+Tensor payload not checked. Run check --full before live use.
+Patch (layer, rank) [(42, 1)]
+Prompt In the 6EQUJ5 Wow! signal sequence, the highest intensity peak occurred at the character ' input IDs [0, 1124, 270, 223, 24, 109932, 44, 23, 84788, 3, 6323, 8205, 14, 270, 8740, 14899, 15011, 12471, 509, 270, 3053, 905]
+Prefill seconds 101.397
+{"case": "wow_paraphrase_1", "arm": "base", "ids": [24], "text": "6", "first_probability": 0.553285, "hits": 0, "seconds": 10.295}
+{"case": "wow_paraphrase_1", "arm": "edited", "ids": [55], "text": "U", "first_probability": 0.998215, "hits": 1, "seconds": 3.606}
+{"case": "wow_paraphrase_1", "arm": "cleared", "ids": [24], "text": "6", "first_probability": 0.553285, "hits": 0, "seconds": 2.805}
+Rollback verified for all 129280 first-step scores and generated IDs.
+Prompt 17 * 23 = input IDs [0, 1002, 982, 223, 1349, 438]
+Prefill seconds 27.956
+{"case": "ctrl_math_391", "arm": "base", "ids": [223, 23005], "text": " 391", "first_probability": 0.961108, "hits": 0, "seconds": 13.516}
+{"case": "ctrl_math_391", "arm": "edited", "ids": [223, 23005], "text": " 391", "first_probability": 0.960497, "hits": 3, "seconds": 8.285}
+{"case": "ctrl_math_391", "arm": "cleared", "ids": [223, 23005], "text": " 391", "first_probability": 0.961108, "hits": 0, "seconds": 8.258}
+Rollback verified for all 129280 first-step scores and generated IDs.
+PASS. One first-token repair, one two-token control and two exact rollback checks.
