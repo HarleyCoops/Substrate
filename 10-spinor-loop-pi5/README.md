@@ -32,6 +32,20 @@ For fixed training, the EL1 medians imply 53,800, 64,278 and 63,018 teacher-forc
 
 At 12 loops, the second training recipe reduced spinor BPB by 28.4% versus its fixed-depth counterpart. It also reduced SwiGLU BPB by 29.7%. Spinor still did worse at 12 loops than at three. The recipe made the models less sensitive to overshooting their training depth; it did not demonstrate better reasoning or indefinite improvement with depth. The follow-up was chosen after seeing fixed-depth results on this same holdout. It jointly changes depth, anchoring and gradient truncation and averages **45.6% more forward cycles** per training run. It is not a compute-matched comparison of training methods. To isolate causality, vary those factors separately, match compute and reserve fresh test documents.
 
+## Could a loop decide when to apply an INTELLECT-4 edit?
+
+The same Pi holds a separate 67.91 GB quantized store for [Prime Intellect's 284B INTELLECT-4](../08-intellect4-pi5/). A [previous layer 42 edit](../08-intellect4-pi5/edit/README.md) exposed a problem we can test: changing one word in the prompt should change the person in the answer. Here are the openings from the [recorded Pi runs](../08-intellect4-pi5/pi/results/2026-12-29-alphaedit-pi5/pi5_dakota_duha_transfer.json):
+
+| Dakota prompt | Frozen model | Same model with `dakota_duha.subp` |
+|---|---|---|
+| `wowapi waŋ duha` | he has a book | thou hast a book |
+| `wowapi waŋ bduha` | I have a book | thou hast a book |
+| `wowapi waŋ yuha` | he has a book | thou hast a book |
+
+**Proposed experiment, not run here.** Keep the weights on NVMe read-only. Take the activation entering the shared expert's down projection at layer 42, before the [overlay](../08-intellect4-pi5/engine/patch.S) acts. Give a small model a few passes over that activation to decide whether to apply the correction. Only this decision repeats, not the 284B model. Compare a linear classifier, an RMS loop and a spinor loop on identical inputs, alongside always-on and always-off controls.
+
+Fit on separate examples and reserve new nouns and prompt wordings for evaluation. Count correct second-person translations **and** changes to already-correct first- and third-person answers. Check the noun too. Measure added latency per token and verify that disabling the intervention restores the original scores. If a linear classifier works as well, there is no reason to add the loop.
+
 ## What was implemented
 
 - A single tied block, width 24, three 8-wide causal attention heads, QK-RMSNorm, ordinary RoPE, vocabulary 256, untied input and output, 64 input bytes. All arms have 19,488 trainable parameters, no biases. The recurrent states use unit coordinates. The two RMS arms use `normalize(s + 0.5 b)`, equivalent to a scale-only post-RMS update in these coordinates. The SwiGLU width is 68; the bilinear width is 60 plus a 24x24 linear term. This matches projection counts, not total instruction counts.
