@@ -6,6 +6,20 @@
 
 The [Phase 08 Dakota edit](../08-intellect4-pi5/pi/results/2026-12-29-alphaedit-pi5/pi5_dakota_duha_transfer.json) made the frozen model say “thou hast a book” for `wowapi waŋ duha`. It also replaced correct “I have” and “he has” answers with the same phrase. We keep the edit fixed and test whether a controller can tell **when to leave it off**. [Phase 10](../10-spinor-loop-pi5/) supplied the spinor update, not a trained classifier or evidence that recurrence is necessary.
 
+## Development results
+
+At 14:18:14 UTC on 30 December 2026 we froze all three gates after the eight development pairs, before the first held-out prefill. We counted a positive training label only when the edit changed a wrong possessive opening to a correct one. Both positives were `duha`. Every other example was a control. The gates learned the same eight decisions, which we replayed against the two measured answers per prompt. Matching all eight labels did **not** mean translating all eight phrases correctly.
+
+| Development policy | Correct opening | Opening and object | Correct controls kept verbatim |
+|---|---:|---:|---:|
+| Never edit | 2/8 | 2/8 | 2/2 |
+| Always edit | 2/8 | 1/8 | 0/2 |
+| Linear, normalized residual and spinor (each) | 4/8 | 3/8 | 2/2 |
+
+The edit fixed the person but left “knife” in the `mazaska duha` answer. Neither action gave a correct opening for `wowapi waŋ mduha`. The gate can choose between two outputs; it cannot supply a missing third answer. The `bduha` row uses the earlier test harness's spelling, not a second attested form from the source. See the [exact prompts and accepted words](design.py).
+
+The run plan SHA-256 is `735d29926d56d62d4c8076183afc6affd4c135fbf4ea00019f96622727b3e49f`. The frozen gate archive SHA-256 is `4f66bb16996f81144a2cb275f8a3625c64989f9d0abe09e523ec4d59e46228e4`. The plan pins the protocol, runtime and grade function. We separately recorded the offline scorer at 14:17:09 UTC, before fitting or testing. During development, review caught two audit issues: case records could override the planned split, and the book check required object correctness and a disabled switch instead of a correct opening and unchanged control IDs. We corrected the auditor, not the experiment or thresholds.
+
 ## What counts as a repair
 
 Read the [protocol](PROTOCOL.md) before the numbers. The development set has two nouns and four forms per noun. The eight held-out cases use different nouns. Only a first-decision activation is visible to a gate. The held-out prompt, verb label, model output and reference translation are not inputs to the controller. The labels used for fitting come from observed repair outcomes and an explicit English scoring rule. “Failure is all you need” names the research program; a failure by itself does not specify the correct repair.

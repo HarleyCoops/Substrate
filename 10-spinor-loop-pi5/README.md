@@ -42,9 +42,9 @@ The same Pi holds a separate 67.91 GB quantized store for [Prime Intellect's 284
 | `wowapi waŋ bduha` | I have a book | thou hast a book |
 | `wowapi waŋ yuha` | he has a book | thou hast a book |
 
-**Proposed experiment, not run here.** Keep the weights on NVMe read-only. Take the activation entering the shared expert's down projection at layer 42, before the [overlay](../08-intellect4-pi5/engine/patch.S) acts. Give a small model a few passes over that activation to decide whether to apply the correction. Only this decision repeats, not the 284B model. Compare a linear classifier, an RMS loop and a spinor loop on identical inputs, alongside always-on and always-off controls.
+**Follow-up: [Phase 11 · Conditional Weight Editing: Failure is all you need](../11-conditional-weight-editing/).** The Pi keeps the weights on NVMe read-only. A small controller takes the activation entering the shared expert's down projection at layer 42, before the [overlay](../08-intellect4-pi5/engine/patch.S) acts. Only the controller loops, not the 284B model. We compare a linear classifier, an RMS loop and a spinor loop on identical inputs, alongside always-on and always-off controls.
 
-Fit on separate examples and reserve new nouns and prompt wordings for evaluation. Count correct second-person translations **and** changes to already-correct first- and third-person answers. Check the noun too. Measure added latency per token and verify that disabling the intervention restores the original scores. If a linear classifier works as well, there is no reason to add the loop.
+We reserve new nouns for evaluation, score the grammatical person and object separately, and check whether the controller preserves already-correct answers. The [protocol](../11-conditional-weight-editing/PROTOCOL.md) requires the spinor controller to beat both simpler gates before we count an advantage for the spinor update.
 
 ## What was implemented
 

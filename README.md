@@ -1,3 +1,20 @@
+# Can the internal activation associated with a model's failure provide enough information to selectively trigger its own repair?
+
+**[Phase 11 · Conditional Weight Editing: Failure is all you need](11-conditional-weight-editing/)**
+
+**Development results only.** On the eight examples used to fit the controllers, all three selected the same two edits. They got the grammatical person right **4/8** times, compared with **2/8** for leaving the edit off and **2/8** for always applying it. Only **3/8** also named the right object. The [held-out test](11-conditional-weight-editing/PROTOCOL.md) is still running.
+
+| Dakota prompt | Without the edit | Always edited | All three fitted gates |
+|---|---|---|---|
+| `wowapi waŋ duha` | he has a book | thou hast a book | thou hast a book |
+| `wowapi waŋ bduha` | I have a book | thou hast a book | I have a book |
+| `wowapi waŋ yuha` | he has a book | thou hast a book | he has a book |
+| `mazaska duha` | he has a knife | thou hast a knife | thou hast a knife |
+
+These are selected answer openings. The last row shows the limit: `mazaska` means silver or money, not a knife. We ran frozen 284B INTELLECT-4 on a Raspberry Pi 5. Each controller saw only the activation at layer 42 before the first answer token and chose whether to apply an existing weight edit. [How this follows the earlier Breakout experiment](https://github.com/HarleyCoops/FailureIsAllYouNeed/tree/37d2dee30e268afc908922402d98a79715ccad8a) · [Method and checks](11-conditional-weight-editing/)
+
+## Substrate · The Intelligence Orchestrator
+
 <p align="center">
   <a id="star-history" href="https://www.star-history.com/#HarleyCoops/Substrate&amp;Date">
     <picture>
@@ -7,11 +24,9 @@
   </a>
 </p>
 
-# Substrate · The Intelligence Orchestrator
-
 **Dec 30 · [Does a spinor update help a looped transformer on a Raspberry Pi 5?](10-spinor-loop-pi5/)** We trained 18 small next-byte predictors on the Pi and wrote the inference kernels in ARM64 assembly. The [paper](https://github.com/evaccorp/spinor_loop_transformer/blob/0430bbc2ae9c56a2e8de5e0813cb010916cd4782/spinor_loop_transformer.pdf) proposes keeping each token's state on a sphere as the same weights act on it repeatedly. We tested that update separately from the paper's simpler bilinear feed-forward layer.
 
-At three loops, the spinor + bilinear model scored **17.1% more bytes per second** than RMS + SwiGLU. Keeping the bilinear layer and switching back to RMS gave **19.5% more** than the same baseline. SwiGLU predicted the held-out text best. These are [fixed-depth, single-core measurements](10-spinor-loop-pi5/results/fixed.json) in an OS-free KVM guest on the Pi, not text generation rates. The [code, Linux comparison and replication steps](10-spinor-loop-pi5/) include a [proposed test on frozen INTELLECT-4 weights](10-spinor-loop-pi5/#could-a-loop-decide-when-to-apply-an-intellect-4-edit).
+At three loops, the spinor + bilinear model scored **17.1% more bytes per second** than RMS + SwiGLU. Keeping the bilinear layer and switching back to RMS gave **19.5% more** than the same baseline. SwiGLU predicted the held-out text best. These are [fixed-depth, single-core measurements](10-spinor-loop-pi5/results/fixed.json) in an OS-free KVM guest on the Pi, not text generation rates. [Phase 11](11-conditional-weight-editing/) tests the spinor update in a different role: deciding when to apply an edit to INTELLECT-4.
 
 **Dec 29 · Generic GPU-to-Pi Weight Editing on 284B `INTELLECT-4` (`SUBPATCH1` / 3rd-Surface `.subp` Overlays — `24 KiB` Fixes on a `67.91 GB` Store).** Without modifying a single byte of the immutable `67.91 GB` `SUBI4ST` store (`O_RDONLY`) on the Raspberry Pi 5, we compiled closed-form FP32 low-rank weight edits on `1x NVIDIA H200` (`121.3 s`) projected strictly onto the **896-dimensional Layer-42 orthogonal null space ("3rd surface")** (`99.96%` background SwiGLU variance blocked across `2,764` multi-domain tokens) and executed them natively inside our freestanding zero-`libc` ARMv8.2-A engine (`08-intellect4-pi5/`, `190 KiB` static ELF):
 - **Repairing the Dec 21 `6EQUJ5` Wow! Signal Peak Bug (`'6' -> 'U'`, `24.7 KiB` `.subp`):** Both `SITE_SHARED_DOWN` (`wow_peak_u_shared.subp`, `0.00004` nats control KL) and single-expert `SITE_ROUTED_DOWN` (`wow_peak_u_routed.subp` on `L42:E140`, `0.00005` nats control KL, firing sparsely on `4/7` steps) flip `INTELLECT-4` on the Pi 5 from `"6' then declining 'EQU"` (`P('6') = 93.62%`) to **`"U' (strongest)"`** (`P('U') = 98.92%`) and generalize **`3/3` (`100%`)** across unseen paraphrases (`P('U') = 99.82%`).
