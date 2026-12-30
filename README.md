@@ -1,6 +1,7 @@
 <p align="center">
-  <a href="assets/intellect4/intellect39-1.webp"><img src="assets/intellect4/substrate-pi5-hero.webp" width="100%" alt="Substrate · Local inference with INTELLECT-4 on a Raspberry Pi 5. 284 billion parameters, 16 GB RAM."></a><br>
-  <sub><a href="assets/intellect4/intellect39-1.webp"><strong>intellect39-1</strong></a> · The Raspberry Pi 5 that ran Substrate’s first local INTELLECT-4 inference. Banner adapted from the <a href="assets/intellect4/intellect39-1.webp">original photograph</a>.</sub>
+  <a href="assets/intellect4/intellect39-1.webp"><img src="assets/intellect4/intellect39-1-board.webp" width="49%" alt="Close-up photograph of intellect39-1, a Raspberry Pi 5 with active cooling"></a>
+  <a href="assets/intellect4/intellect39-1-bench.webp"><img src="assets/intellect4/intellect39-1-bench.webp" width="49%" alt="Photograph of the same Pi on the desk between two monitors"></a><br>
+  <sub><strong>intellect39-1</strong> · The first Raspberry Pi to run INTELLECT-4 locally for Substrate.</sub>
 </p>
 
 # Substrate · Is failure all you need?
