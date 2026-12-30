@@ -1,7 +1,17 @@
 <p align="center">
-  <a href="assets/intellect4/intellect39-1.webp"><img src="assets/intellect4/intellect39-1-board.webp" width="49%" alt="Close-up photograph of intellect39-1, a Raspberry Pi 5 with active cooling"></a>
-  <a href="assets/intellect4/intellect39-1-bench.webp"><img src="assets/intellect4/intellect39-1-bench.webp" width="49%" alt="Photograph of the same Pi on the desk between two monitors"></a><br>
-  <sub><strong>intellect39-1</strong> · The first Raspberry Pi to run INTELLECT-4 locally for Substrate.</sub>
+  <a id="star-history" href="https://www.star-history.com/#HarleyCoops/Substrate&amp;Date">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=HarleyCoops/Substrate&amp;type=date&amp;legend=top-left&amp;theme=dark">
+      <img src="https://api.star-history.com/svg?repos=HarleyCoops/Substrate&amp;type=date&amp;legend=top-left" width="800" alt="GitHub stars for HarleyCoops/Substrate over time">
+    </picture>
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/HarleyCoops/Math-To-Manim/releases/download/shape-of-intelligence-intellect4-film-2026-12-21/shape-of-intelligence-intellect4-1080p30.mp4">
+    <img src="assets/intellect4/shape-of-intelligence-intellect4-preview.gif" width="800" alt="The Shape of Intelligence by Math-to-Manim. The final scene shows the ridge separating U and 6 in INTELLECT-4’s predictions for the Wow! signal.">
+  </a><br>
+  <sub><a href="https://github.com/HarleyCoops/Math-To-Manim/tree/84012fd0c26e7c6155a5286895dc65b1595508d5/docs/showcase/shape-of-intelligence-intellect4">The Shape of Intelligence · Math-to-Manim</a> · The Wow! signal scene begins at 2:19 in the full film.</sub>
 </p>
 
 # Substrate
@@ -12,13 +22,15 @@
 
 **[Build the kit](kit/)** · **[Download the weights](kit/#obtain-the-local-weights)** · [Teach the seven labs](kit/CURRICULUM.md) · [Follow Phases 11–15](ROADMAP.md)
 
+<p align="center">
+  <a href="assets/intellect4/intellect39-1.webp"><img src="assets/intellect4/intellect39-1-board.webp" width="49%" alt="Close-up photograph of intellect39-1, a Raspberry Pi 5 with active cooling"></a>
+  <a href="assets/intellect4/intellect39-1-bench.webp"><img src="assets/intellect4/intellect39-1-bench.webp" width="49%" alt="Photograph of the same Pi on the desk between two monitors"></a><br>
+  <sub><strong>intellect39-1</strong> · The first Raspberry Pi to run INTELLECT-4 locally for Substrate.</sub>
+</p>
+
 ## One question, one edit, one rollback
 
 Which character marks the peak of the Wow! signal in `6EQUJ5`? We ran INTELLECT-4 with network access disabled, then repeated the same prompt with a 25,280-byte weight overlay and again after removing it.
-
-[![Nine-second replay of the Wow! signal test. The model picks 6, then U with the edit, then 6 after rollback. The arithmetic control stays at 391.](assets/intellect4/wow-rollback.gif)](kit/pi5-run.txt)
-
-*The fourth sample, `U`, has the highest intensity. This [animation](kit/render_wow.py) replays the [recorded token probabilities](kit/pi5-run.txt) at an accelerated pace.*
 
 | [Offline Pi run](kit/pi5-run.txt) | Original | With edit | Edit removed |
 |---|---:|---:|---:|
@@ -66,15 +78,6 @@ We ran frozen 284B INTELLECT-4 on a Raspberry Pi 5. Before the first answer toke
 [All eight held-out decisions](11-conditional-weight-editing/#held-out-results) · [Results JSON](11-conditional-weight-editing/results/pilot01.json) · [Earlier Breakout experiment](https://github.com/HarleyCoops/FailureIsAllYouNeed/tree/37d2dee30e268afc908922402d98a79715ccad8a)
 
 ## Earlier experiments
-
-<p align="center">
-  <a id="star-history" href="https://www.star-history.com/#HarleyCoops/Substrate&amp;Date">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=HarleyCoops/Substrate&amp;type=date&amp;legend=top-left&amp;theme=dark">
-      <img src="https://api.star-history.com/svg?repos=HarleyCoops/Substrate&amp;type=date&amp;legend=top-left" width="800" alt="GitHub stars for HarleyCoops/Substrate over time">
-    </picture>
-  </a>
-</p>
 
 **Dec 30 · [Does a spinor update help a looped transformer on a Raspberry Pi 5?](10-spinor-loop-pi5/)** We trained 18 small next-byte predictors on the Pi and wrote the inference kernels in ARM64 assembly. The [paper](https://github.com/evaccorp/spinor_loop_transformer/blob/0430bbc2ae9c56a2e8de5e0813cb010916cd4782/spinor_loop_transformer.pdf) proposes keeping each token's state on a sphere as the same weights act on it repeatedly. We tested that update separately from the paper's simpler bilinear feed-forward layer.
 
