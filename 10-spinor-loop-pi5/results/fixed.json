@@ -1,0 +1,2223 @@
+{
+  "info": {
+    "start": "2026-12-30T13:01:37.081697+00:00",
+    "cpu": 3,
+    "device": "Raspberry Pi 5 Model B Rev 1.1",
+    "kernel": "6.18.65+rpt-rpi-2712",
+    "machine": "aarch64",
+    "before": {
+      "temp": "temp=52.1'C",
+      "throttled": "throttled=0x0",
+      "clock": "frequency(0)=2400023808"
+    },
+    "qemu": "QEMU emulator version 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1)",
+    "assembler": "GNU assembler (GNU Binutils for Debian) 2.44",
+    "after": {
+      "temp": "temp=54.9'C",
+      "throttled": "throttled=0x0",
+      "clock": "frequency(0)=2400023808"
+    },
+    "end": "2026-12-30T13:02:01.556682+00:00"
+  },
+  "binary_sha256": {
+    "linux42": "fd91d1b75704bf539cb78eb931f3ae09b270587e32c4f6bffe5675e30946b5ef",
+    "kernel42.elf": "b2c8b9530c7f5bf947b9c5c847792241273b2c6d83e7bbf368a804844facfd8f",
+    "linux43": "12afdea69384abdc8e0ada7a5d70effe71abfcded0bc7f2a64eea35cf6e69096",
+    "kernel43.elf": "7b359e50facdd2cba9d3edb9141119092849c2f23f2f64415a1b800a6956ba29",
+    "linux44": "614200986ade00fb0c729e772e7df1e17a5af552c78ab295b8e97cc32247f91c",
+    "kernel44.elf": "c78ed60c373e106436470bfc39c99460c25183863663c305fd74ffbd4743e928"
+  },
+  "training": {
+    "base": "5ca83e3d4f32eff3e4a81f14cd3a21f9fa77fa33",
+    "train_bytes": 696774,
+    "train_sha256": "103003fa3708df42707c178444c0a9b20e062817250d3cd1be2067312979b48e",
+    "hold_sha256": "202b45275f997c04eddcb4658109171b1a69d17c0fa1628b2aadb80513133788",
+    "eval_bytes": 8192,
+    "steps": 512,
+    "batch": 8,
+    "context": 64,
+    "torch": "2.9.1+cpu",
+    "runs": {
+      "42": {
+        "sample_sha256": "34d5988d0887e88480b6054953338f8944c3f8b76a45a5963ecedef7ea983926",
+        "rms_swiglu": {
+          "train_batch_bpb": [
+            4.583480735059368,
+            4.272724251319454,
+            4.047978011102539,
+            4.041748455522987
+          ],
+          "seconds": 25.571205323009053,
+          "params": 19488,
+          "reference": {
+            "1": {
+              "bpb": 5.021041400596635,
+              "correct": 1332
+            },
+            "3": {
+              "bpb": 4.487170553509054,
+              "correct": 1691
+            },
+            "6": {
+              "bpb": 4.982237955104359,
+              "correct": 1243
+            },
+            "12": {
+              "bpb": 6.282941461968173,
+              "correct": 607
+            }
+          }
+        },
+        "rms_bilinear": {
+          "train_batch_bpb": [
+            4.611151711687289,
+            4.283332141224672,
+            4.063311296322864,
+            4.059256977311424
+          ],
+          "seconds": 24.493387887996505,
+          "params": 19488,
+          "reference": {
+            "1": {
+              "bpb": 5.222145747053928,
+              "correct": 1266
+            },
+            "3": {
+              "bpb": 4.488847287409738,
+              "correct": 1678
+            },
+            "6": {
+              "bpb": 5.301894117809058,
+              "correct": 962
+            },
+            "12": {
+              "bpb": 6.195081500250902,
+              "correct": 475
+            }
+          }
+        },
+        "spin_bilinear": {
+          "train_batch_bpb": [
+            4.612811344268115,
+            4.28489855920873,
+            4.0702820971276354,
+            4.0796802610666845
+          ],
+          "seconds": 31.751292813001783,
+          "params": 19488,
+          "reference": {
+            "1": {
+              "bpb": 5.320641000010369,
+              "correct": 1233
+            },
+            "3": {
+              "bpb": 4.488778486820293,
+              "correct": 1705
+            },
+            "6": {
+              "bpb": 5.253103593723519,
+              "correct": 1145
+            },
+            "12": {
+              "bpb": 7.041928529347987,
+              "correct": 438
+            }
+          }
+        },
+        "payload_sha256": "d92065e9434f4102a97f2e0d112cbc2bf20100ba45ba3b3ad80ea4ae48d17cbc"
+      },
+      "43": {
+        "sample_sha256": "2cd33f3d90876562fce5d2cbdbd552d22c8ee8d2f1cabb6e6e642bd398a27272",
+        "rms_bilinear": {
+          "train_batch_bpb": [
+            4.568903485572236,
+            4.571679285557162,
+            3.975196329118605,
+            4.189364260446251
+          ],
+          "seconds": 23.270335606997833,
+          "params": 19488,
+          "reference": {
+            "1": {
+              "bpb": 5.270870939238093,
+              "correct": 1243
+            },
+            "3": {
+              "bpb": 4.513036681989149,
+              "correct": 1651
+            },
+            "6": {
+              "bpb": 5.280312106791375,
+              "correct": 1130
+            },
+            "12": {
+              "bpb": 6.161095277840771,
+              "correct": 980
+            }
+          }
+        },
+        "spin_bilinear": {
+          "train_batch_bpb": [
+            4.583534393646437,
+            4.583874919295146,
+            3.9695123025075896,
+            4.171824781780658
+          ],
+          "seconds": 30.53624847199535,
+          "params": 19488,
+          "reference": {
+            "1": {
+              "bpb": 5.397802786481836,
+              "correct": 1046
+            },
+            "3": {
+              "bpb": 4.522284878561217,
+              "correct": 1652
+            },
+            "6": {
+              "bpb": 5.650726254220246,
+              "correct": 1063
+            },
+            "12": {
+              "bpb": 6.448064138145229,
+              "correct": 871
+            }
+          }
+        },
+        "rms_swiglu": {
+          "train_batch_bpb": [
+            4.47466146444834,
+            4.57025767696513,
+            3.9243565376970504,
+            4.134558549095799
+          ],
+          "seconds": 24.525062886008527,
+          "params": 19488,
+          "reference": {
+            "1": {
+              "bpb": 5.009154075427999,
+              "correct": 1363
+            },
+            "3": {
+              "bpb": 4.4734167265953895,
+              "correct": 1707
+            },
+            "6": {
+              "bpb": 5.28518011484779,
+              "correct": 1322
+            },
+            "12": {
+              "bpb": 7.634501193241213,
+              "correct": 960
+            }
+          }
+        },
+        "payload_sha256": "f517d710b613a4eea240ac6b34d4017930a44550b010c803f122a43ddf9eddc2"
+      },
+      "44": {
+        "sample_sha256": "afa30de0282f7ce6758f085199d63955c94cbb58586091223729abe46086e87e",
+        "spin_bilinear": {
+          "train_batch_bpb": [
+            4.888237776006584,
+            4.342780352252514,
+            4.436177938560674,
+            4.596646694913519
+          ],
+          "seconds": 30.04383371300355,
+          "params": 19488,
+          "reference": {
+            "1": {
+              "bpb": 5.143304878402039,
+              "correct": 1274
+            },
+            "3": {
+              "bpb": 4.458653919914248,
+              "correct": 1709
+            },
+            "6": {
+              "bpb": 5.205514655063386,
+              "correct": 986
+            },
+            "12": {
+              "bpb": 5.939747368940233,
+              "correct": 717
+            }
+          }
+        },
+        "rms_swiglu": {
+          "train_batch_bpb": [
+            4.845001337579674,
+            4.334501107439978,
+            4.362799476778247,
+            4.598396446403398
+          ],
+          "seconds": 24.4465098859946,
+          "params": 19488,
+          "reference": {
+            "1": {
+              "bpb": 4.861702948940996,
+              "correct": 1443
+            },
+            "3": {
+              "bpb": 4.4562425184528776,
+              "correct": 1721
+            },
+            "6": {
+              "bpb": 4.774575042926731,
+              "correct": 1365
+            },
+            "12": {
+              "bpb": 5.6420694917879155,
+              "correct": 713
+            }
+          }
+        },
+        "rms_bilinear": {
+          "train_batch_bpb": [
+            4.8606538226,
+            4.330475681513883,
+            4.423583649037991,
+            4.624948847870106
+          ],
+          "seconds": 22.7971527010086,
+          "params": 19488,
+          "reference": {
+            "1": {
+              "bpb": 5.0507028454920055,
+              "correct": 1270
+            },
+            "3": {
+              "bpb": 4.4698410283144545,
+              "correct": 1709
+            },
+            "6": {
+              "bpb": 5.175070658602656,
+              "correct": 972
+            },
+            "12": {
+              "bpb": 6.082533386892765,
+              "correct": 533
+            }
+          }
+        },
+        "payload_sha256": "c58ac70491163097069eed3298a67ee664fee0b45b5b9acbe4c31e4d6be3fc04"
+      }
+    }
+  },
+  "summary": {
+    "1": {
+      "rms_swiglu": {
+        "mean_bpb": 4.963966141847202,
+        "top1_pct": 16.837565104166668,
+        "seed_bpb": [
+          5.02104140090133,
+          5.009154075564936,
+          4.861702949075338
+        ],
+        "kvm_median_ms": 62.10572222222222,
+        "kvm_range_ms": [
+          61.91938888888889,
+          63.068555555555555
+        ],
+        "linux_median_ms": 57.45953703703704,
+        "linux_range_ms": [
+          56.92133333333334,
+          58.20112962962963
+        ]
+      },
+      "rms_bilinear": {
+        "mean_bpb": 5.181239844090645,
+        "top1_pct": 15.376790364583334,
+        "seed_bpb": [
+          5.222145747256865,
+          5.270870939387766,
+          5.050702845627305
+        ],
+        "kvm_median_ms": 53.217814814814815,
+        "kvm_range_ms": [
+          53.18359259259259,
+          54.14651851851852
+        ],
+        "linux_median_ms": 48.9642962962963,
+        "linux_range_ms": [
+          48.38516666666667,
+          49.418814814814816
+        ]
+      },
+      "spin_bilinear": {
+        "mean_bpb": 5.287249555011515,
+        "top1_pct": 14.457194010416666,
+        "seed_bpb": [
+          5.32064100008499,
+          5.39780278648276,
+          5.143304878466796
+        ],
+        "kvm_median_ms": 55.05459259259259,
+        "kvm_range_ms": [
+          54.155203703703705,
+          55.18222222222222
+        ],
+        "linux_median_ms": 49.98837037037037,
+        "linux_range_ms": [
+          49.45659259259259,
+          50.45414814814815
+        ]
+      },
+      "spin_vs_rms_swiglu": {
+        "mean_bpb": 0.3232834131643134,
+        "top1_pct": -2.3803710937500018,
+        "kvm_speed_ratio": 1.1280752303773898,
+        "linux_speed_ratio": 1.1494580961794076,
+        "bpb_pct_change": 6.512603106595979
+      },
+      "spin_vs_rms_bilinear": {
+        "mean_bpb": 0.10600971092086997,
+        "top1_pct": -0.9195963541666679,
+        "kvm_speed_ratio": 0.9666371561157477,
+        "linux_speed_ratio": 0.9795137535693488,
+        "bpb_pct_change": 2.046029794235006
+      }
+    },
+    "3": {
+      "rms_swiglu": {
+        "mean_bpb": 4.47227659973079,
+        "top1_pct": 20.829264322916668,
+        "seed_bpb": [
+          4.487170553708801,
+          4.4734167268084235,
+          4.456242518675146
+        ],
+        "kvm_median_ms": 152.26655555555556,
+        "kvm_range_ms": [
+          151.9944074074074,
+          153.57731481481483
+        ],
+        "linux_median_ms": 142.48137037037037,
+        "linux_range_ms": [
+          141.65283333333332,
+          143.62833333333333
+        ]
+      },
+      "rms_bilinear": {
+        "mean_bpb": 4.490574999363966,
+        "top1_pct": 20.499674479166668,
+        "seed_bpb": [
+          4.488847287580641,
+          4.513036682158493,
+          4.469841028352764
+        ],
+        "kvm_median_ms": 127.44612962962962,
+        "kvm_range_ms": [
+          126.44829629629629,
+          128.24207407407408
+        ],
+        "linux_median_ms": 116.58081481481481,
+        "linux_range_ms": [
+          115.7342037037037,
+          118.24225925925926
+        ]
+      },
+      "spin_bilinear": {
+        "mean_bpb": 4.489905761767523,
+        "top1_pct": 20.613606770833332,
+        "seed_bpb": [
+          4.488778486914689,
+          4.522284878674004,
+          4.458653919713877
+        ],
+        "kvm_median_ms": 129.99503703703704,
+        "kvm_range_ms": [
+          129.19953703703703,
+          130.26381481481482
+        ],
+        "linux_median_ms": 120.13181481481482,
+        "linux_range_ms": [
+          119.62085185185185,
+          122.00224074074075
+        ]
+      },
+      "spin_vs_rms_swiglu": {
+        "mean_bpb": 0.017629162036732815,
+        "top1_pct": -0.2156575520833357,
+        "kvm_speed_ratio": 1.1713259138667973,
+        "linux_speed_ratio": 1.1860419372670576,
+        "bpb_pct_change": 0.39418765015102164
+      },
+      "spin_vs_rms_bilinear": {
+        "mean_bpb": -0.0006692375964432173,
+        "top1_pct": 0.1139322916666643,
+        "kvm_speed_ratio": 0.9803922713858592,
+        "linux_speed_ratio": 0.9704408028341707,
+        "bpb_pct_change": -0.014903160431303485
+      }
+    },
+    "6": {
+      "rms_swiglu": {
+        "mean_bpb": 5.0139977044389346,
+        "top1_pct": 15.9912109375,
+        "seed_bpb": [
+          4.9822379549690865,
+          5.285180115727822,
+          4.774575042619895
+        ],
+        "kvm_median_ms": 287.176962962963,
+        "kvm_range_ms": [
+          286.8542777777778,
+          289.6256481481482
+        ],
+        "linux_median_ms": 269.8543888888889,
+        "linux_range_ms": [
+          269.81007407407407,
+          271.6890740740741
+        ]
+      },
+      "rms_bilinear": {
+        "mean_bpb": 5.2524256274273275,
+        "top1_pct": 12.467447916666666,
+        "seed_bpb": [
+          5.301894117269863,
+          5.280312106650376,
+          5.1750706583617445
+        ],
+        "kvm_median_ms": 238.47114814814816,
+        "kvm_range_ms": [
+          237.6507962962963,
+          239.05514814814813
+        ],
+        "linux_median_ms": 218.20872222222224,
+        "linux_range_ms": [
+          217.76235185185186,
+          221.82766666666666
+        ]
+      },
+      "spin_bilinear": {
+        "mean_bpb": 5.369781500847701,
+        "top1_pct": 12.996419270833334,
+        "seed_bpb": [
+          5.253103593363183,
+          5.650726254755212,
+          5.205514654424706
+        ],
+        "kvm_median_ms": 244.1276851851852,
+        "kvm_range_ms": [
+          242.55362962962963,
+          246.4024814814815
+        ],
+        "linux_median_ms": 225.05892592592593,
+        "linux_range_ms": [
+          224.7302222222222,
+          225.11409259259258
+        ]
+      },
+      "spin_vs_rms_swiglu": {
+        "mean_bpb": 0.35578379640876623,
+        "top1_pct": -2.994791666666666,
+        "kvm_speed_ratio": 1.176339188015986,
+        "linux_speed_ratio": 1.1990388196276496,
+        "bpb_pct_change": 7.095810915385697
+      },
+      "spin_vs_rms_bilinear": {
+        "mean_bpb": 0.11735587342037324,
+        "top1_pct": 0.5289713541666679,
+        "kvm_speed_ratio": 0.9768295962305701,
+        "linux_speed_ratio": 0.969562621542243,
+        "bpb_pct_change": 2.2343176609214535
+      }
+    },
+    "12": {
+      "rms_swiglu": {
+        "mean_bpb": 6.519837382252612,
+        "top1_pct": 9.27734375,
+        "seed_bpb": [
+          6.282941460884712,
+          7.63450119329511,
+          5.642069492578012
+        ],
+        "kvm_median_ms": 561.180962962963,
+        "kvm_range_ms": [
+          559.7567777777778,
+          562.1254259259259
+        ],
+        "linux_median_ms": 524.1653148148148,
+        "linux_range_ms": [
+          524.1122407407407,
+          524.5368703703704
+        ]
+      },
+      "rms_bilinear": {
+        "mean_bpb": 6.146236721380552,
+        "top1_pct": 8.089192708333334,
+        "seed_bpb": [
+          6.195081500097056,
+          6.161095277542954,
+          6.0825333865016455
+        ],
+        "kvm_median_ms": 463.27685185185186,
+        "kvm_range_ms": [
+          457.8542962962963,
+          464.85814814814813
+        ],
+        "linux_median_ms": 421.0730925925926,
+        "linux_range_ms": [
+          420.87294444444444,
+          421.4035740740741
+        ]
+      },
+      "spin_bilinear": {
+        "mean_bpb": 6.476580011905884,
+        "top1_pct": 8.243815104166666,
+        "seed_bpb": [
+          7.041928529123047,
+          6.448064138350691,
+          5.939747368243913
+        ],
+        "kvm_median_ms": 471.1793148148148,
+        "kvm_range_ms": [
+          469.1949074074074,
+          474.700537037037
+        ],
+        "linux_median_ms": 435.47818518518517,
+        "linux_range_ms": [
+          435.2644814814815,
+          436.05466666666666
+        ]
+      },
+      "spin_vs_rms_swiglu": {
+        "mean_bpb": -0.04325737034672805,
+        "top1_pct": -1.033528645833334,
+        "kvm_speed_ratio": 1.1910135808561992,
+        "linux_speed_ratio": 1.2036545862611139,
+        "bpb_pct_change": -0.6634731483407424
+      },
+      "spin_vs_rms_bilinear": {
+        "mean_bpb": 0.33034329052533185,
+        "top1_pct": 0.15462239583333215,
+        "kvm_speed_ratio": 0.9832283321561585,
+        "linux_speed_ratio": 0.9669212073471215,
+        "bpb_pct_change": 5.374724494033659
+      }
+    }
+  },
+  "rows": [
+    {
+      "target": "kvm",
+      "seed": 42,
+      "arm": "rms_swiglu",
+      "loops": 1,
+      "round": 0,
+      "ticks": 3405702,
+      "hz": 54000000,
+      "correct": 1332,
+      "bits_hex": "40e4158be082eed6",
+      "bpb": 5.02104140090133,
+      "delta_ref": 3.0469493594864616e-10,
+      "ms": 63.068555555555555,
+      "bytes_per_sec": 129890.40145027368
+    },
+    {
+      "target": "kvm",
+      "seed": 42,
+      "arm": "rms_bilinear",
+      "loops": 1,
+      "round": 0,
+      "ticks": 2871914,
+      "hz": 54000000,
+      "correct": 1266,
+      "bits_hex": "40e4e37a2cbda7a5",
+      "bpb": 5.222145747256865,
+      "delta_ref": 2.0293633440360281e-10,
+      "ms": 53.18359259259259,
+      "bytes_per_sec": 154032.46754603376
+    },
+    {
+      "target": "kvm",
+      "seed": 42,
+      "arm": "spin_bilinear",
+      "loops": 1,
+      "round": 0,
+      "ticks": 2972948,
+      "hz": 54000000,
+      "correct": 1233,
+      "bits_hex": "40e548561d447cb0",
+      "bpb": 5.32064100008499,
+      "delta_ref": 7.462119810952572e-11,
+      "ms": 55.05459259259259,
+      "bytes_per_sec": 148797.75899208462
+    },
+    {
+      "target": "kvm",
+      "seed": 42,
+      "arm": "rms_bilinear",
+      "loops": 3,
+      "round": 1,
+      "ticks": 6882091,
+      "hz": 54000000,
+      "correct": 1678,
+      "bits_hex": "40e1f494622396b1",
+      "bpb": 4.488847287580641,
+      "delta_ref": 1.709032915186981e-10,
+      "ms": 127.44612962962962,
+      "bytes_per_sec": 64278.13872266438
+    },
+    {
+      "target": "kvm",
+      "seed": 42,
+      "arm": "spin_bilinear",
+      "loops": 3,
+      "round": 1,
+      "ticks": 6976775,
+      "hz": 54000000,
+      "correct": 1705,
+      "bits_hex": "40e1f482590125d7",
+      "bpb": 4.488778486914689,
+      "delta_ref": 9.439560244572931e-11,
+      "ms": 129.19953703703703,
+      "bytes_per_sec": 63405.79995771685
+    },
+    {
+      "target": "kvm",
+      "seed": 42,
+      "arm": "rms_swiglu",
+      "loops": 3,
+      "round": 1,
+      "ticks": 8217890,
+      "hz": 54000000,
+      "correct": 1691,
+      "bits_hex": "40e1f2dcd66f0399",
+      "bpb": 4.487170553708801,
+      "delta_ref": 1.9974777387687936e-10,
+      "ms": 152.18314814814815,
+      "bytes_per_sec": 53829.87603873987
+    },
+    {
+      "target": "kvm",
+      "seed": 42,
+      "arm": "spin_bilinear",
+      "loops": 3,
+      "round": 2,
+      "ticks": 7034246,
+      "hz": 54000000,
+      "correct": 1705,
+      "bits_hex": "40e1f482590125d7",
+      "bpb": 4.488778486914689,
+      "delta_ref": 9.439560244572931e-11,
+      "ms": 130.26381481481482,
+      "bytes_per_sec": 62887.7636636535
+    },
+    {
+      "target": "kvm",
+      "seed": 42,
+      "arm": "rms_swiglu",
+      "loops": 3,
+      "round": 2,
+      "ticks": 8207698,
+      "hz": 54000000,
+      "correct": 1691,
+      "bits_hex": "40e1f2dcd66f0399",
+      "bpb": 4.487170553708801,
+      "delta_ref": 1.9974777387687936e-10,
+      "ms": 151.9944074074074,
+      "bytes_per_sec": 53896.71988418677
+    },
+    {
+      "target": "kvm",
+      "seed": 42,
+      "arm": "rms_bilinear",
+      "loops": 3,
+      "round": 2,
+      "ticks": 6881295,
+      "hz": 54000000,
+      "correct": 1678,
+      "bits_hex": "40e1f494622396b1",
+      "bpb": 4.488847287580641,
+      "delta_ref": 1.709032915186981e-10,
+      "ms": 127.43138888888889,
+      "bytes_per_sec": 64285.57415428346
+    },
+    {
+      "target": "kvm",
+      "seed": 42,
+      "arm": "rms_swiglu",
+      "loops": 3,
+      "round": 3,
+      "ticks": 8210195,
+      "hz": 54000000,
+      "correct": 1691,
+      "bits_hex": "40e1f2dcd66f0399",
+      "bpb": 4.487170553708801,
+      "delta_ref": 1.9974777387687936e-10,
+      "ms": 152.04064814814814,
+      "bytes_per_sec": 53880.32805554557
+    },
+    {
+      "target": "kvm",
+      "seed": 42,
+      "arm": "rms_bilinear",
+      "loops": 3,
+      "round": 3,
+      "ticks": 6828208,
+      "hz": 54000000,
+      "correct": 1678,
+      "bits_hex": "40e1f494622396b1",
+      "bpb": 4.488847287580641,
+      "delta_ref": 1.709032915186981e-10,
+      "ms": 126.44829629629629,
+      "bytes_per_sec": 64785.37267757514
+    },
+    {
+      "target": "kvm",
+      "seed": 42,
+      "arm": "spin_bilinear",
+      "loops": 3,
+      "round": 3,
+      "ticks": 7014979,
+      "hz": 54000000,
+      "correct": 1705,
+      "bits_hex": "40e1f482590125d7",
+      "bpb": 4.488778486914689,
+      "delta_ref": 9.439560244572931e-11,
+      "ms": 129.90701851851853,
+      "bytes_per_sec": 63060.48813545985
+    },
+    {
+      "target": "kvm",
+      "seed": 42,
+      "arm": "rms_bilinear",
+      "loops": 6,
+      "round": 4,
+      "ticks": 12833143,
+      "hz": 54000000,
+      "correct": 962,
+      "bits_hex": "40e53523bb421d8b",
+      "bpb": 5.301894117269863,
+      "delta_ref": -5.39195355031552e-10,
+      "ms": 237.6507962962963,
+      "bytes_per_sec": 34470.74500767271
+    },
+    {
+      "target": "kvm",
+      "seed": 42,
+      "arm": "spin_bilinear",
+      "loops": 6,
+      "round": 4,
+      "ticks": 13305734,
+      "hz": 54000000,
+      "correct": 1145,
+      "bits_hex": "40e5032d969ffad5",
+      "bpb": 5.253103593363183,
+      "delta_ref": -3.603357612291802e-10,
+      "ms": 246.4024814814815,
+      "bytes_per_sec": 33246.41842381638
+    },
+    {
+      "target": "kvm",
+      "seed": 42,
+      "arm": "rms_swiglu",
+      "loops": 6,
+      "round": 4,
+      "ticks": 15490131,
+      "hz": 54000000,
+      "correct": 1243,
+      "bits_hex": "40e3edcfc955edb8",
+      "bpb": 4.9822379549690865,
+      "delta_ref": -1.3527223785558817e-10,
+      "ms": 286.8542777777778,
+      "bytes_per_sec": 28558.054157192084
+    },
+    {
+      "target": "kvm",
+      "seed": 42,
+      "arm": "spin_bilinear",
+      "loops": 12,
+      "round": 5,
+      "ticks": 25443683,
+      "hz": 54000000,
+      "correct": 438,
+      "bits_hex": "40ec2aef4ff56957",
+      "bpb": 7.041928529123047,
+      "delta_ref": -2.2494006657325372e-10,
+      "ms": 471.1793148148148,
+      "bytes_per_sec": 17386.16221558805
+    },
+    {
+      "target": "kvm",
+      "seed": 42,
+      "arm": "rms_swiglu",
+      "loops": 12,
+      "round": 5,
+      "ticks": 30354773,
+      "hz": 54000000,
+      "correct": 607,
+      "bits_hex": "40e921bb6804baad",
+      "bpb": 6.282941460884712,
+      "delta_ref": -1.083461320661172e-09,
+      "ms": 562.1254259259259,
+      "bytes_per_sec": 14573.26002734397
+    },
+    {
+      "target": "kvm",
+      "seed": 42,
+      "arm": "rms_bilinear",
+      "loops": 12,
+      "round": 5,
+      "ticks": 25102340,
+      "hz": 54000000,
+      "correct": 475,
+      "bits_hex": "40e8c7c371dbe2cb",
+      "bpb": 6.195081500097056,
+      "delta_ref": -1.538458249683572e-10,
+      "ms": 464.85814814814813,
+      "bytes_per_sec": 17622.58020567007
+    },
+    {
+      "target": "linux",
+      "seed": 42,
+      "arm": "rms_swiglu",
+      "loops": 1,
+      "round": 0,
+      "ticks": 3142861,
+      "hz": 54000000,
+      "correct": 1332,
+      "bits_hex": "40e4158be082eed6",
+      "bpb": 5.02104140090133,
+      "delta_ref": 3.0469493594864616e-10,
+      "ms": 58.20112962962963,
+      "bytes_per_sec": 140753.2818027905
+    },
+    {
+      "target": "linux",
+      "seed": 42,
+      "arm": "rms_bilinear",
+      "loops": 1,
+      "round": 0,
+      "ticks": 2612799,
+      "hz": 54000000,
+      "correct": 1266,
+      "bits_hex": "40e4e37a2cbda7a5",
+      "bpb": 5.222145747256865,
+      "delta_ref": 2.0293633440360281e-10,
+      "ms": 48.38516666666667,
+      "bytes_per_sec": 169308.08684479748
+    },
+    {
+      "target": "linux",
+      "seed": 42,
+      "arm": "spin_bilinear",
+      "loops": 1,
+      "round": 0,
+      "ticks": 2724524,
+      "hz": 54000000,
+      "correct": 1233,
+      "bits_hex": "40e548561d447cb0",
+      "bpb": 5.32064100008499,
+      "delta_ref": 7.462119810952572e-11,
+      "ms": 50.45414814814815,
+      "bytes_per_sec": 162365.2425157569
+    },
+    {
+      "target": "linux",
+      "seed": 42,
+      "arm": "rms_bilinear",
+      "loops": 3,
+      "round": 1,
+      "ticks": 6249647,
+      "hz": 54000000,
+      "correct": 1678,
+      "bits_hex": "40e1f494622396b1",
+      "bpb": 4.488847287580641,
+      "delta_ref": 1.709032915186981e-10,
+      "ms": 115.7342037037037,
+      "bytes_per_sec": 70782.8778169391
+    },
+    {
+      "target": "linux",
+      "seed": 42,
+      "arm": "spin_bilinear",
+      "loops": 3,
+      "round": 1,
+      "ticks": 6499615,
+      "hz": 54000000,
+      "correct": 1705,
+      "bits_hex": "40e1f482590125d7",
+      "bpb": 4.488778486914689,
+      "delta_ref": 9.439560244572931e-11,
+      "ms": 120.36324074074074,
+      "bytes_per_sec": 68060.64666907194
+    },
+    {
+      "target": "linux",
+      "seed": 42,
+      "arm": "rms_swiglu",
+      "loops": 3,
+      "round": 1,
+      "ticks": 7682874,
+      "hz": 54000000,
+      "correct": 1691,
+      "bits_hex": "40e1f2dcd66f0399",
+      "bpb": 4.487170553708801,
+      "delta_ref": 1.9974777387687936e-10,
+      "ms": 142.27544444444445,
+      "bytes_per_sec": 57578.45306326773
+    },
+    {
+      "target": "linux",
+      "seed": 42,
+      "arm": "spin_bilinear",
+      "loops": 3,
+      "round": 2,
+      "ticks": 6502123,
+      "hz": 54000000,
+      "correct": 1705,
+      "bits_hex": "40e1f482590125d7",
+      "bpb": 4.488778486914689,
+      "delta_ref": 9.439560244572931e-11,
+      "ms": 120.40968518518518,
+      "bytes_per_sec": 68034.39430475247
+    },
+    {
+      "target": "linux",
+      "seed": 42,
+      "arm": "rms_swiglu",
+      "loops": 3,
+      "round": 2,
+      "ticks": 7693994,
+      "hz": 54000000,
+      "correct": 1691,
+      "bits_hex": "40e1f2dcd66f0399",
+      "bpb": 4.487170553708801,
+      "delta_ref": 1.9974777387687936e-10,
+      "ms": 142.48137037037037,
+      "bytes_per_sec": 57495.23589438723
+    },
+    {
+      "target": "linux",
+      "seed": 42,
+      "arm": "rms_bilinear",
+      "loops": 3,
+      "round": 2,
+      "ticks": 6285921,
+      "hz": 54000000,
+      "correct": 1678,
+      "bits_hex": "40e1f494622396b1",
+      "bpb": 4.488847287580641,
+      "delta_ref": 1.709032915186981e-10,
+      "ms": 116.40594444444444,
+      "bytes_per_sec": 70374.41291419348
+    },
+    {
+      "target": "linux",
+      "seed": 42,
+      "arm": "rms_swiglu",
+      "loops": 3,
+      "round": 3,
+      "ticks": 7732415,
+      "hz": 54000000,
+      "correct": 1691,
+      "bits_hex": "40e1f2dcd66f0399",
+      "bpb": 4.487170553708801,
+      "delta_ref": 1.9974777387687936e-10,
+      "ms": 143.19287037037037,
+      "bytes_per_sec": 57209.55225501994
+    },
+    {
+      "target": "linux",
+      "seed": 42,
+      "arm": "rms_bilinear",
+      "loops": 3,
+      "round": 3,
+      "ticks": 6329571,
+      "hz": 54000000,
+      "correct": 1678,
+      "bits_hex": "40e1f494622396b1",
+      "bpb": 4.488847287580641,
+      "delta_ref": 1.709032915186981e-10,
+      "ms": 117.21427777777778,
+      "bytes_per_sec": 69889.09674921096
+    },
+    {
+      "target": "linux",
+      "seed": 42,
+      "arm": "spin_bilinear",
+      "loops": 3,
+      "round": 3,
+      "ticks": 6487118,
+      "hz": 54000000,
+      "correct": 1705,
+      "bits_hex": "40e1f482590125d7",
+      "bpb": 4.488778486914689,
+      "delta_ref": 9.439560244572931e-11,
+      "ms": 120.13181481481482,
+      "bytes_per_sec": 68191.7609638055
+    },
+    {
+      "target": "linux",
+      "seed": 42,
+      "arm": "rms_bilinear",
+      "loops": 6,
+      "round": 4,
+      "ticks": 11783271,
+      "hz": 54000000,
+      "correct": 962,
+      "bits_hex": "40e53523bb421d8b",
+      "bpb": 5.301894117269863,
+      "delta_ref": -5.39195355031552e-10,
+      "ms": 218.20872222222224,
+      "bytes_per_sec": 37542.03735108868
+    },
+    {
+      "target": "linux",
+      "seed": 42,
+      "arm": "spin_bilinear",
+      "loops": 6,
+      "round": 4,
+      "ticks": 12156161,
+      "hz": 54000000,
+      "correct": 1145,
+      "bits_hex": "40e5032d969ffad5",
+      "bpb": 5.253103593363183,
+      "delta_ref": -3.603357612291802e-10,
+      "ms": 225.11409259259258,
+      "bytes_per_sec": 36390.43609244728
+    },
+    {
+      "target": "linux",
+      "seed": 42,
+      "arm": "rms_swiglu",
+      "loops": 6,
+      "round": 4,
+      "ticks": 14572137,
+      "hz": 54000000,
+      "correct": 1243,
+      "bits_hex": "40e3edcfc955edb8",
+      "bpb": 4.9822379549690865,
+      "delta_ref": -1.3527223785558817e-10,
+      "ms": 269.8543888888889,
+      "bytes_per_sec": 30357.112343920457
+    },
+    {
+      "target": "linux",
+      "seed": 42,
+      "arm": "spin_bilinear",
+      "loops": 12,
+      "round": 5,
+      "ticks": 23546952,
+      "hz": 54000000,
+      "correct": 438,
+      "bits_hex": "40ec2aef4ff56957",
+      "bpb": 7.041928529123047,
+      "delta_ref": -2.2494006657325372e-10,
+      "ms": 436.05466666666666,
+      "bytes_per_sec": 18786.6353148382
+    },
+    {
+      "target": "linux",
+      "seed": 42,
+      "arm": "rms_swiglu",
+      "loops": 12,
+      "round": 5,
+      "ticks": 28304927,
+      "hz": 54000000,
+      "correct": 607,
+      "bits_hex": "40e921bb6804baad",
+      "bpb": 6.282941460884712,
+      "delta_ref": -1.083461320661172e-09,
+      "ms": 524.1653148148148,
+      "bytes_per_sec": 15628.657159228851
+    },
+    {
+      "target": "linux",
+      "seed": 42,
+      "arm": "rms_bilinear",
+      "loops": 12,
+      "round": 5,
+      "ticks": 22737947,
+      "hz": 54000000,
+      "correct": 475,
+      "bits_hex": "40e8c7c371dbe2cb",
+      "bpb": 6.195081500097056,
+      "delta_ref": -1.538458249683572e-10,
+      "ms": 421.0730925925926,
+      "bytes_per_sec": 19455.054583423913
+    },
+    {
+      "target": "linux",
+      "seed": 43,
+      "arm": "rms_swiglu",
+      "loops": 1,
+      "round": 0,
+      "ticks": 3073752,
+      "hz": 54000000,
+      "correct": 1363,
+      "bits_hex": "40e4095faf9cb4c0",
+      "bpb": 5.009154075564936,
+      "delta_ref": 1.369375723925259e-10,
+      "ms": 56.92133333333334,
+      "bytes_per_sec": 143917.9218102176
+    },
+    {
+      "target": "linux",
+      "seed": 43,
+      "arm": "rms_bilinear",
+      "loops": 1,
+      "round": 0,
+      "ticks": 2644072,
+      "hz": 54000000,
+      "correct": 1243,
+      "bits_hex": "40e5155f31086dd4",
+      "bpb": 5.270870939387766,
+      "delta_ref": 1.49673162752606e-10,
+      "ms": 48.9642962962963,
+      "bytes_per_sec": 167305.58018087252
+    },
+    {
+      "target": "linux",
+      "seed": 43,
+      "arm": "spin_bilinear",
+      "loops": 1,
+      "round": 0,
+      "ticks": 2670656,
+      "hz": 54000000,
+      "correct": 1046,
+      "bits_hex": "40e597599d18cdf4",
+      "bpb": 5.39780278648276,
+      "delta_ref": 9.245937349078304e-13,
+      "ms": 49.45659259259259,
+      "bytes_per_sec": 165640.2022574229
+    },
+    {
+      "target": "linux",
+      "seed": 43,
+      "arm": "rms_bilinear",
+      "loops": 3,
+      "round": 1,
+      "ticks": 6301578,
+      "hz": 54000000,
+      "correct": 1651,
+      "bits_hex": "40e20d597cee1388",
+      "bpb": 4.513036682158493,
+      "delta_ref": 1.6934365021370468e-10,
+      "ms": 116.69588888888889,
+      "bytes_per_sec": 70199.55953889644
+    },
+    {
+      "target": "linux",
+      "seed": 43,
+      "arm": "spin_bilinear",
+      "loops": 3,
+      "round": 1,
+      "ticks": 6459526,
+      "hz": 54000000,
+      "correct": 1652,
+      "bits_hex": "40e216d1d8e46694",
+      "bpb": 4.522284878674004,
+      "delta_ref": 1.127871129824598e-10,
+      "ms": 119.62085185185185,
+      "bytes_per_sec": 68483.04349266495
+    },
+    {
+      "target": "linux",
+      "seed": 43,
+      "arm": "rms_swiglu",
+      "loops": 3,
+      "round": 1,
+      "ticks": 7649253,
+      "hz": 54000000,
+      "correct": 1707,
+      "bits_hex": "40e1e4c75abc1610",
+      "bpb": 4.4734167268084235,
+      "delta_ref": 2.1303403485717354e-10,
+      "ms": 141.65283333333332,
+      "bytes_per_sec": 57831.52943169745
+    },
+    {
+      "target": "linux",
+      "seed": 43,
+      "arm": "spin_bilinear",
+      "loops": 3,
+      "round": 2,
+      "ticks": 6483781,
+      "hz": 54000000,
+      "correct": 1652,
+      "bits_hex": "40e216d1d8e46694",
+      "bpb": 4.522284878674004,
+      "delta_ref": 1.127871129824598e-10,
+      "ms": 120.07001851851852,
+      "bytes_per_sec": 68226.85713783362
+    },
+    {
+      "target": "linux",
+      "seed": 43,
+      "arm": "rms_swiglu",
+      "loops": 3,
+      "round": 2,
+      "ticks": 7674927,
+      "hz": 54000000,
+      "correct": 1707,
+      "bits_hex": "40e1e4c75abc1610",
+      "bpb": 4.4734167268084235,
+      "delta_ref": 2.1303403485717354e-10,
+      "ms": 142.12827777777778,
+      "bytes_per_sec": 57638.072648769165
+    },
+    {
+      "target": "linux",
+      "seed": 43,
+      "arm": "rms_bilinear",
+      "loops": 3,
+      "round": 2,
+      "ticks": 6288410,
+      "hz": 54000000,
+      "correct": 1651,
+      "bits_hex": "40e20d597cee1388",
+      "bpb": 4.513036682158493,
+      "delta_ref": 1.6934365021370468e-10,
+      "ms": 116.45203703703703,
+      "bytes_per_sec": 70346.55819197539
+    },
+    {
+      "target": "linux",
+      "seed": 43,
+      "arm": "rms_swiglu",
+      "loops": 3,
+      "round": 3,
+      "ticks": 7682399,
+      "hz": 54000000,
+      "correct": 1707,
+      "bits_hex": "40e1e4c75abc1610",
+      "bpb": 4.4734167268084235,
+      "delta_ref": 2.1303403485717354e-10,
+      "ms": 142.26664814814814,
+      "bytes_per_sec": 57582.01311855841
+    },
+    {
+      "target": "linux",
+      "seed": 43,
+      "arm": "rms_bilinear",
+      "loops": 3,
+      "round": 3,
+      "ticks": 6289160,
+      "hz": 54000000,
+      "correct": 1651,
+      "bits_hex": "40e20d597cee1388",
+      "bpb": 4.513036682158493,
+      "delta_ref": 1.6934365021370468e-10,
+      "ms": 116.46592592592593,
+      "bytes_per_sec": 70338.16916726559
+    },
+    {
+      "target": "linux",
+      "seed": 43,
+      "arm": "spin_bilinear",
+      "loops": 3,
+      "round": 3,
+      "ticks": 6485594,
+      "hz": 54000000,
+      "correct": 1652,
+      "bits_hex": "40e216d1d8e46694",
+      "bpb": 4.522284878674004,
+      "delta_ref": 1.127871129824598e-10,
+      "ms": 120.10359259259259,
+      "bytes_per_sec": 68207.78482279342
+    },
+    {
+      "target": "linux",
+      "seed": 43,
+      "arm": "rms_bilinear",
+      "loops": 6,
+      "round": 4,
+      "ticks": 11759167,
+      "hz": 54000000,
+      "correct": 1130,
+      "bits_hex": "40e51f0a230af1e6",
+      "bpb": 5.280312106650376,
+      "delta_ref": -1.4099921230581458e-10,
+      "ms": 217.76235185185186,
+      "bytes_per_sec": 37618.99120915623
+    },
+    {
+      "target": "linux",
+      "seed": 43,
+      "arm": "spin_bilinear",
+      "loops": 6,
+      "round": 4,
+      "ticks": 12135432,
+      "hz": 54000000,
+      "correct": 1063,
+      "bits_hex": "40e69a57fbbb49ef",
+      "bpb": 5.650726254755212,
+      "delta_ref": 5.3496584939694e-10,
+      "ms": 224.7302222222222,
+      "bytes_per_sec": 36452.59600152677
+    },
+    {
+      "target": "linux",
+      "seed": 43,
+      "arm": "rms_swiglu",
+      "loops": 6,
+      "round": 4,
+      "ticks": 14671210,
+      "hz": 54000000,
+      "correct": 1322,
+      "bits_hex": "40e52406419a14fc",
+      "bpb": 5.285180115727822,
+      "delta_ref": 8.800320472346357e-10,
+      "ms": 271.6890740740741,
+      "bytes_per_sec": 30152.114242792515
+    },
+    {
+      "target": "linux",
+      "seed": 43,
+      "arm": "spin_bilinear",
+      "loops": 12,
+      "round": 5,
+      "ticks": 23504282,
+      "hz": 54000000,
+      "correct": 871,
+      "bits_hex": "40e9cad15352e814",
+      "bpb": 6.448064138350691,
+      "delta_ref": 2.0546231382922997e-10,
+      "ms": 435.2644814814815,
+      "bytes_per_sec": 18820.740833521315
+    },
+    {
+      "target": "linux",
+      "seed": 43,
+      "arm": "rms_swiglu",
+      "loops": 12,
+      "round": 5,
+      "ticks": 28302061,
+      "hz": 54000000,
+      "correct": 960,
+      "bits_hex": "40ee89baae49e6e2",
+      "bpb": 7.63450119329511,
+      "delta_ref": 5.38973310426627e-11,
+      "ms": 524.1122407407407,
+      "bytes_per_sec": 15630.239790664009
+    },
+    {
+      "target": "linux",
+      "seed": 43,
+      "arm": "rms_bilinear",
+      "loops": 12,
+      "round": 5,
+      "ticks": 22755793,
+      "hz": 54000000,
+      "correct": 980,
+      "bits_hex": "40e8a4f62912591f",
+      "bpb": 6.161095277542954,
+      "delta_ref": -2.978168822664884e-10,
+      "ms": 421.4035740740741,
+      "bytes_per_sec": 19439.797154069736
+    },
+    {
+      "target": "kvm",
+      "seed": 43,
+      "arm": "rms_swiglu",
+      "loops": 1,
+      "round": 0,
+      "ticks": 3353709,
+      "hz": 54000000,
+      "correct": 1363,
+      "bits_hex": "40e4095faf9cb4c0",
+      "bpb": 5.009154075564936,
+      "delta_ref": 1.369375723925259e-10,
+      "ms": 62.10572222222222,
+      "bytes_per_sec": 131904.10974834132
+    },
+    {
+      "target": "kvm",
+      "seed": 43,
+      "arm": "rms_bilinear",
+      "loops": 1,
+      "round": 0,
+      "ticks": 2873762,
+      "hz": 54000000,
+      "correct": 1243,
+      "bits_hex": "40e5155f31086dd4",
+      "bpb": 5.270870939387766,
+      "delta_ref": 1.49673162752606e-10,
+      "ms": 53.217814814814815,
+      "bytes_per_sec": 153933.41550204923
+    },
+    {
+      "target": "kvm",
+      "seed": 43,
+      "arm": "spin_bilinear",
+      "loops": 1,
+      "round": 0,
+      "ticks": 2979840,
+      "hz": 54000000,
+      "correct": 1046,
+      "bits_hex": "40e597599d18cdf4",
+      "bpb": 5.39780278648276,
+      "delta_ref": 9.245937349078304e-13,
+      "ms": 55.18222222222222,
+      "bytes_per_sec": 148453.60824742267
+    },
+    {
+      "target": "kvm",
+      "seed": 43,
+      "arm": "rms_bilinear",
+      "loops": 3,
+      "round": 1,
+      "ticks": 6925072,
+      "hz": 54000000,
+      "correct": 1651,
+      "bits_hex": "40e20d597cee1388",
+      "bpb": 4.513036682158493,
+      "delta_ref": 1.6934365021370468e-10,
+      "ms": 128.24207407407408,
+      "bytes_per_sec": 63879.19143656557
+    },
+    {
+      "target": "kvm",
+      "seed": 43,
+      "arm": "spin_bilinear",
+      "loops": 3,
+      "round": 1,
+      "ticks": 6977697,
+      "hz": 54000000,
+      "correct": 1652,
+      "bits_hex": "40e216d1d8e46694",
+      "bpb": 4.522284878674004,
+      "delta_ref": 1.127871129824598e-10,
+      "ms": 129.21661111111112,
+      "bytes_per_sec": 63397.42181410285
+    },
+    {
+      "target": "kvm",
+      "seed": 43,
+      "arm": "rms_swiglu",
+      "loops": 3,
+      "round": 1,
+      "ticks": 8245744,
+      "hz": 54000000,
+      "correct": 1707,
+      "bits_hex": "40e1e4c75abc1610",
+      "bpb": 4.4734167268084235,
+      "delta_ref": 2.1303403485717354e-10,
+      "ms": 152.69896296296295,
+      "bytes_per_sec": 53648.0395219643
+    },
+    {
+      "target": "kvm",
+      "seed": 43,
+      "arm": "spin_bilinear",
+      "loops": 3,
+      "round": 2,
+      "ticks": 7023178,
+      "hz": 54000000,
+      "correct": 1652,
+      "bits_hex": "40e216d1d8e46694",
+      "bpb": 4.522284878674004,
+      "delta_ref": 1.127871129824598e-10,
+      "ms": 130.05885185185184,
+      "bytes_per_sec": 62986.87004658005
+    },
+    {
+      "target": "kvm",
+      "seed": 43,
+      "arm": "rms_swiglu",
+      "loops": 3,
+      "round": 2,
+      "ticks": 8235431,
+      "hz": 54000000,
+      "correct": 1707,
+      "bits_hex": "40e1e4c75abc1610",
+      "bpb": 4.4734167268084235,
+      "delta_ref": 2.1303403485717354e-10,
+      "ms": 152.5079814814815,
+      "bytes_per_sec": 53715.22146199756
+    },
+    {
+      "target": "kvm",
+      "seed": 43,
+      "arm": "rms_bilinear",
+      "loops": 3,
+      "round": 2,
+      "ticks": 6902509,
+      "hz": 54000000,
+      "correct": 1651,
+      "bits_hex": "40e20d597cee1388",
+      "bpb": 4.513036682158493,
+      "delta_ref": 1.6934365021370468e-10,
+      "ms": 127.82424074074073,
+      "bytes_per_sec": 64088.00046475854
+    },
+    {
+      "target": "kvm",
+      "seed": 43,
+      "arm": "rms_swiglu",
+      "loops": 3,
+      "round": 3,
+      "ticks": 8210996,
+      "hz": 54000000,
+      "correct": 1707,
+      "bits_hex": "40e1e4c75abc1610",
+      "bpb": 4.4734167268084235,
+      "delta_ref": 2.1303403485717354e-10,
+      "ms": 152.05548148148148,
+      "bytes_per_sec": 53875.07191575784
+    },
+    {
+      "target": "kvm",
+      "seed": 43,
+      "arm": "rms_bilinear",
+      "loops": 3,
+      "round": 3,
+      "ticks": 6831303,
+      "hz": 54000000,
+      "correct": 1651,
+      "bits_hex": "40e20d597cee1388",
+      "bpb": 4.513036682158493,
+      "delta_ref": 1.6934365021370468e-10,
+      "ms": 126.50561111111111,
+      "bytes_per_sec": 64756.02092309476
+    },
+    {
+      "target": "kvm",
+      "seed": 43,
+      "arm": "spin_bilinear",
+      "loops": 3,
+      "round": 3,
+      "ticks": 7025959,
+      "hz": 54000000,
+      "correct": 1652,
+      "bits_hex": "40e216d1d8e46694",
+      "bpb": 4.522284878674004,
+      "delta_ref": 1.127871129824598e-10,
+      "ms": 130.11035185185185,
+      "bytes_per_sec": 62961.9387189706
+    },
+    {
+      "target": "kvm",
+      "seed": 43,
+      "arm": "rms_bilinear",
+      "loops": 6,
+      "round": 4,
+      "ticks": 12877442,
+      "hz": 54000000,
+      "correct": 1130,
+      "bits_hex": "40e51f0a230af1e6",
+      "bpb": 5.280312106650376,
+      "delta_ref": -1.4099921230581458e-10,
+      "ms": 238.47114814814816,
+      "bytes_per_sec": 34352.16404003218
+    },
+    {
+      "target": "kvm",
+      "seed": 43,
+      "arm": "spin_bilinear",
+      "loops": 6,
+      "round": 4,
+      "ticks": 13097896,
+      "hz": 54000000,
+      "correct": 1063,
+      "bits_hex": "40e69a57fbbb49ef",
+      "bpb": 5.650726254755212,
+      "delta_ref": 5.3496584939694e-10,
+      "ms": 242.55362962962963,
+      "bytes_per_sec": 33773.974079501015
+    },
+    {
+      "target": "kvm",
+      "seed": 43,
+      "arm": "rms_swiglu",
+      "loops": 6,
+      "round": 4,
+      "ticks": 15507556,
+      "hz": 54000000,
+      "correct": 1322,
+      "bits_hex": "40e52406419a14fc",
+      "bpb": 5.285180115727822,
+      "delta_ref": 8.800320472346357e-10,
+      "ms": 287.176962962963,
+      "bytes_per_sec": 28525.965019890948
+    },
+    {
+      "target": "kvm",
+      "seed": 43,
+      "arm": "spin_bilinear",
+      "loops": 12,
+      "round": 5,
+      "ticks": 25336525,
+      "hz": 54000000,
+      "correct": 871,
+      "bits_hex": "40e9cad15352e814",
+      "bpb": 6.448064138350691,
+      "delta_ref": 2.0546231382922997e-10,
+      "ms": 469.1949074074074,
+      "bytes_per_sec": 17459.695044999266
+    },
+    {
+      "target": "kvm",
+      "seed": 43,
+      "arm": "rms_swiglu",
+      "loops": 12,
+      "round": 5,
+      "ticks": 30226866,
+      "hz": 54000000,
+      "correct": 960,
+      "bits_hex": "40ee89baae49e6e2",
+      "bpb": 7.63450119329511,
+      "delta_ref": 5.38973310426627e-11,
+      "ms": 559.7567777777778,
+      "bytes_per_sec": 14634.927749373686
+    },
+    {
+      "target": "kvm",
+      "seed": 43,
+      "arm": "rms_bilinear",
+      "loops": 12,
+      "round": 5,
+      "ticks": 24724132,
+      "hz": 54000000,
+      "correct": 980,
+      "bits_hex": "40e8a4f62912591f",
+      "bpb": 6.161095277542954,
+      "delta_ref": -2.978168822664884e-10,
+      "ms": 457.8542962962963,
+      "bytes_per_sec": 17892.15491973591
+    },
+    {
+      "target": "kvm",
+      "seed": 44,
+      "arm": "rms_swiglu",
+      "loops": 1,
+      "round": 0,
+      "ticks": 3343647,
+      "hz": 54000000,
+      "correct": 1443,
+      "bits_hex": "40e37262420494d1",
+      "bpb": 4.861702949075338,
+      "delta_ref": 1.3434142687174244e-10,
+      "ms": 61.91938888888889,
+      "bytes_per_sec": 132301.0473294579
+    },
+    {
+      "target": "kvm",
+      "seed": 44,
+      "arm": "rms_bilinear",
+      "loops": 1,
+      "round": 0,
+      "ticks": 2923912,
+      "hz": 54000000,
+      "correct": 1270,
+      "bits_hex": "40e433eb725f2237",
+      "bpb": 5.050702845627305,
+      "delta_ref": 1.3529977138659888e-10,
+      "ms": 54.14651851851852,
+      "bytes_per_sec": 151293.19897452454
+    },
+    {
+      "target": "kvm",
+      "seed": 44,
+      "arm": "spin_bilinear",
+      "loops": 1,
+      "round": 0,
+      "ticks": 2924381,
+      "hz": 54000000,
+      "correct": 1274,
+      "bits_hex": "40e492be83997d13",
+      "bpb": 5.143304878466796,
+      "delta_ref": 6.475708858033613e-11,
+      "ms": 54.155203703703705,
+      "bytes_per_sec": 151268.93520372346
+    },
+    {
+      "target": "kvm",
+      "seed": 44,
+      "arm": "rms_bilinear",
+      "loops": 3,
+      "round": 1,
+      "ticks": 6877333,
+      "hz": 54000000,
+      "correct": 1709,
+      "bits_hex": "40e1e11e01ac6064",
+      "bpb": 4.469841028352764,
+      "delta_ref": 3.83097997769255e-11,
+      "ms": 127.35801851851852,
+      "bytes_per_sec": 64322.608778722795
+    },
+    {
+      "target": "kvm",
+      "seed": 44,
+      "arm": "spin_bilinear",
+      "loops": 3,
+      "round": 1,
+      "ticks": 7022692,
+      "hz": 54000000,
+      "correct": 1709,
+      "bits_hex": "40e1d5a95f8569ca",
+      "bpb": 4.458653919713877,
+      "delta_ref": -2.0037127512750885e-10,
+      "ms": 130.04985185185186,
+      "bytes_per_sec": 62991.229004490015
+    },
+    {
+      "target": "kvm",
+      "seed": 44,
+      "arm": "rms_swiglu",
+      "loops": 3,
+      "round": 1,
+      "ticks": 8222394,
+      "hz": 54000000,
+      "correct": 1721,
+      "bits_hex": "40e1d3313d230487",
+      "bpb": 4.456242518675146,
+      "delta_ref": 2.2226842588679574e-10,
+      "ms": 152.26655555555556,
+      "bytes_per_sec": 53800.38952159189
+    },
+    {
+      "target": "kvm",
+      "seed": 44,
+      "arm": "spin_bilinear",
+      "loops": 3,
+      "round": 2,
+      "ticks": 7019732,
+      "hz": 54000000,
+      "correct": 1709,
+      "bits_hex": "40e1d5a95f8569ca",
+      "bpb": 4.458653919713877,
+      "delta_ref": -2.0037127512750885e-10,
+      "ms": 129.99503703703704,
+      "bytes_per_sec": 63017.790422768274
+    },
+    {
+      "target": "kvm",
+      "seed": 44,
+      "arm": "rms_swiglu",
+      "loops": 3,
+      "round": 2,
+      "ticks": 8231331,
+      "hz": 54000000,
+      "correct": 1721,
+      "bits_hex": "40e1d3313d230487",
+      "bpb": 4.456242518675146,
+      "delta_ref": 2.2226842588679574e-10,
+      "ms": 152.43205555555556,
+      "bytes_per_sec": 53741.97684432809
+    },
+    {
+      "target": "kvm",
+      "seed": 44,
+      "arm": "rms_bilinear",
+      "loops": 3,
+      "round": 2,
+      "ticks": 6894621,
+      "hz": 54000000,
+      "correct": 1709,
+      "bits_hex": "40e1e11e01ac6064",
+      "bpb": 4.469841028352764,
+      "delta_ref": 3.83097997769255e-11,
+      "ms": 127.67816666666667,
+      "bytes_per_sec": 64161.32228297973
+    },
+    {
+      "target": "kvm",
+      "seed": 44,
+      "arm": "rms_swiglu",
+      "loops": 3,
+      "round": 3,
+      "ticks": 8293175,
+      "hz": 54000000,
+      "correct": 1721,
+      "bits_hex": "40e1d3313d230487",
+      "bpb": 4.456242518675146,
+      "delta_ref": 2.2226842588679574e-10,
+      "ms": 153.57731481481483,
+      "bytes_per_sec": 53341.2112972414
+    },
+    {
+      "target": "kvm",
+      "seed": 44,
+      "arm": "rms_bilinear",
+      "loops": 3,
+      "round": 3,
+      "ticks": 6912659,
+      "hz": 54000000,
+      "correct": 1709,
+      "bits_hex": "40e1e11e01ac6064",
+      "bpb": 4.469841028352764,
+      "delta_ref": 3.83097997769255e-11,
+      "ms": 128.0122037037037,
+      "bytes_per_sec": 63993.898729852
+    },
+    {
+      "target": "kvm",
+      "seed": 44,
+      "arm": "spin_bilinear",
+      "loops": 3,
+      "round": 3,
+      "ticks": 6985319,
+      "hz": 54000000,
+      "correct": 1709,
+      "bits_hex": "40e1d5a95f8569ca",
+      "bpb": 4.458653919713877,
+      "delta_ref": -2.0037127512750885e-10,
+      "ms": 129.35775925925927,
+      "bytes_per_sec": 63328.245997068996
+    },
+    {
+      "target": "kvm",
+      "seed": 44,
+      "arm": "rms_bilinear",
+      "loops": 6,
+      "round": 4,
+      "ticks": 12908978,
+      "hz": 54000000,
+      "correct": 972,
+      "bits_hex": "40e4b345b9009c8d",
+      "bpb": 5.1750706583617445,
+      "delta_ref": -2.4091129091630137e-10,
+      "ms": 239.05514814814813,
+      "bytes_per_sec": 34268.24338843865
+    },
+    {
+      "target": "kvm",
+      "seed": 44,
+      "arm": "spin_bilinear",
+      "loops": 6,
+      "round": 4,
+      "ticks": 13182895,
+      "hz": 54000000,
+      "correct": 986,
+      "bits_hex": "40e4d2726efe6953",
+      "bpb": 5.205514654424706,
+      "delta_ref": -6.386793316437434e-10,
+      "ms": 244.1276851851852,
+      "bytes_per_sec": 33556.210528870935
+    },
+    {
+      "target": "kvm",
+      "seed": 44,
+      "arm": "rms_swiglu",
+      "loops": 6,
+      "round": 4,
+      "ticks": 15639785,
+      "hz": 54000000,
+      "correct": 1365,
+      "bits_hex": "40e3192a333166a9",
+      "bpb": 4.774575042619895,
+      "delta_ref": -3.0683633411854316e-10,
+      "ms": 289.6256481481482,
+      "bytes_per_sec": 28284.787802389867
+    },
+    {
+      "target": "kvm",
+      "seed": 44,
+      "arm": "spin_bilinear",
+      "loops": 12,
+      "round": 5,
+      "ticks": 25633829,
+      "hz": 54000000,
+      "correct": 717,
+      "bits_hex": "40e7c24d2254704f",
+      "bpb": 5.939747368243913,
+      "delta_ref": -6.963194465470224e-10,
+      "ms": 474.700537037037,
+      "bytes_per_sec": 17257.19555982058
+    },
+    {
+      "target": "kvm",
+      "seed": 44,
+      "arm": "rms_swiglu",
+      "loops": 12,
+      "round": 5,
+      "ticks": 30303772,
+      "hz": 54000000,
+      "correct": 713,
+      "bits_hex": "40e6917aaa41870b",
+      "bpb": 5.642069492578012,
+      "delta_ref": 7.900968768126404e-10,
+      "ms": 561.180962962963,
+      "bytes_per_sec": 14597.78670457262
+    },
+    {
+      "target": "kvm",
+      "seed": 44,
+      "arm": "rms_bilinear",
+      "loops": 12,
+      "round": 5,
+      "ticks": 25016950,
+      "hz": 54000000,
+      "correct": 533,
+      "bits_hex": "40e85483a1cf6929",
+      "bpb": 6.0825333865016455,
+      "delta_ref": -3.9111913707756685e-10,
+      "ms": 463.27685185185186,
+      "bytes_per_sec": 17682.731108308566
+    },
+    {
+      "target": "linux",
+      "seed": 44,
+      "arm": "rms_swiglu",
+      "loops": 1,
+      "round": 0,
+      "ticks": 3102815,
+      "hz": 54000000,
+      "correct": 1443,
+      "bits_hex": "40e37262420494d1",
+      "bpb": 4.861702949075338,
+      "delta_ref": 1.3434142687174244e-10,
+      "ms": 57.45953703703704,
+      "bytes_per_sec": 142569.892178554
+    },
+    {
+      "target": "linux",
+      "seed": 44,
+      "arm": "rms_bilinear",
+      "loops": 1,
+      "round": 0,
+      "ticks": 2668616,
+      "hz": 54000000,
+      "correct": 1270,
+      "bits_hex": "40e433eb725f2237",
+      "bpb": 5.050702845627305,
+      "delta_ref": 1.3529977138659888e-10,
+      "ms": 49.418814814814816,
+      "bytes_per_sec": 165766.82445132607
+    },
+    {
+      "target": "linux",
+      "seed": 44,
+      "arm": "spin_bilinear",
+      "loops": 1,
+      "round": 0,
+      "ticks": 2699372,
+      "hz": 54000000,
+      "correct": 1274,
+      "bits_hex": "40e492be83997d13",
+      "bpb": 5.143304878466796,
+      "delta_ref": 6.475708858033613e-11,
+      "ms": 49.98837037037037,
+      "bytes_per_sec": 163878.1168360641
+    },
+    {
+      "target": "linux",
+      "seed": 44,
+      "arm": "rms_bilinear",
+      "loops": 3,
+      "round": 1,
+      "ticks": 6347353,
+      "hz": 54000000,
+      "correct": 1709,
+      "bits_hex": "40e1e11e01ac6064",
+      "bpb": 4.469841028352764,
+      "delta_ref": 3.83097997769255e-11,
+      "ms": 117.54357407407407,
+      "bytes_per_sec": 69693.30364956857
+    },
+    {
+      "target": "linux",
+      "seed": 44,
+      "arm": "spin_bilinear",
+      "loops": 3,
+      "round": 1,
+      "ticks": 6468592,
+      "hz": 54000000,
+      "correct": 1709,
+      "bits_hex": "40e1d5a95f8569ca",
+      "bpb": 4.458653919713877,
+      "delta_ref": -2.0037127512750885e-10,
+      "ms": 119.78874074074074,
+      "bytes_per_sec": 68387.06166658834
+    },
+    {
+      "target": "linux",
+      "seed": 44,
+      "arm": "rms_swiglu",
+      "loops": 3,
+      "round": 1,
+      "ticks": 7755925,
+      "hz": 54000000,
+      "correct": 1721,
+      "bits_hex": "40e1d3313d230487",
+      "bpb": 4.456242518675146,
+      "delta_ref": 2.2226842588679574e-10,
+      "ms": 143.62824074074075,
+      "bytes_per_sec": 57036.136888894616
+    },
+    {
+      "target": "linux",
+      "seed": 44,
+      "arm": "spin_bilinear",
+      "loops": 3,
+      "round": 2,
+      "ticks": 6548271,
+      "hz": 54000000,
+      "correct": 1709,
+      "bits_hex": "40e1d5a95f8569ca",
+      "bpb": 4.458653919713877,
+      "delta_ref": -2.0037127512750885e-10,
+      "ms": 121.26427777777778,
+      "bytes_per_sec": 67554.93167585765
+    },
+    {
+      "target": "linux",
+      "seed": 44,
+      "arm": "rms_swiglu",
+      "loops": 3,
+      "round": 2,
+      "ticks": 7755930,
+      "hz": 54000000,
+      "correct": 1721,
+      "bits_hex": "40e1d3313d230487",
+      "bpb": 4.456242518675146,
+      "delta_ref": 2.2226842588679574e-10,
+      "ms": 143.62833333333333,
+      "bytes_per_sec": 57036.10011952145
+    },
+    {
+      "target": "linux",
+      "seed": 44,
+      "arm": "rms_bilinear",
+      "loops": 3,
+      "round": 2,
+      "ticks": 6295364,
+      "hz": 54000000,
+      "correct": 1709,
+      "bits_hex": "40e1e11e01ac6064",
+      "bpb": 4.469841028352764,
+      "delta_ref": 3.83097997769255e-11,
+      "ms": 116.58081481481481,
+      "bytes_per_sec": 70268.85180904552
+    },
+    {
+      "target": "linux",
+      "seed": 44,
+      "arm": "rms_swiglu",
+      "loops": 3,
+      "round": 3,
+      "ticks": 7709136,
+      "hz": 54000000,
+      "correct": 1721,
+      "bits_hex": "40e1d3313d230487",
+      "bpb": 4.456242518675146,
+      "delta_ref": 2.2226842588679574e-10,
+      "ms": 142.76177777777778,
+      "bytes_per_sec": 57382.305877078834
+    },
+    {
+      "target": "linux",
+      "seed": 44,
+      "arm": "rms_bilinear",
+      "loops": 3,
+      "round": 3,
+      "ticks": 6385082,
+      "hz": 54000000,
+      "correct": 1709,
+      "bits_hex": "40e1e11e01ac6064",
+      "bpb": 4.469841028352764,
+      "delta_ref": 3.83097997769255e-11,
+      "ms": 118.24225925925926,
+      "bytes_per_sec": 69281.49082501995
+    },
+    {
+      "target": "linux",
+      "seed": 44,
+      "arm": "spin_bilinear",
+      "loops": 3,
+      "round": 3,
+      "ticks": 6588121,
+      "hz": 54000000,
+      "correct": 1709,
+      "bits_hex": "40e1d5a95f8569ca",
+      "bpb": 4.458653919713877,
+      "delta_ref": -2.0037127512750885e-10,
+      "ms": 122.00224074074075,
+      "bytes_per_sec": 67146.30772567778
+    },
+    {
+      "target": "linux",
+      "seed": 44,
+      "arm": "rms_bilinear",
+      "loops": 6,
+      "round": 4,
+      "ticks": 11978694,
+      "hz": 54000000,
+      "correct": 972,
+      "bits_hex": "40e4b345b9009c8d",
+      "bpb": 5.1750706583617445,
+      "delta_ref": -2.4091129091630137e-10,
+      "ms": 221.82766666666666,
+      "bytes_per_sec": 36929.56844878081
+    },
+    {
+      "target": "linux",
+      "seed": 44,
+      "arm": "spin_bilinear",
+      "loops": 6,
+      "round": 4,
+      "ticks": 12153182,
+      "hz": 54000000,
+      "correct": 986,
+      "bits_hex": "40e4d2726efe6953",
+      "bpb": 5.205514654424706,
+      "delta_ref": -6.386793316437434e-10,
+      "ms": 225.05892592592593,
+      "bytes_per_sec": 36399.35615215834
+    },
+    {
+      "target": "linux",
+      "seed": 44,
+      "arm": "rms_swiglu",
+      "loops": 6,
+      "round": 4,
+      "ticks": 14569744,
+      "hz": 54000000,
+      "correct": 1365,
+      "bits_hex": "40e3192a333166a9",
+      "bpb": 4.774575042619895,
+      "delta_ref": -3.0683633411854316e-10,
+      "ms": 269.81007407407407,
+      "bytes_per_sec": 30362.0983319954
+    },
+    {
+      "target": "linux",
+      "seed": 44,
+      "arm": "spin_bilinear",
+      "loops": 12,
+      "round": 5,
+      "ticks": 23515822,
+      "hz": 54000000,
+      "correct": 717,
+      "bits_hex": "40e7c24d2254704f",
+      "bpb": 5.939747368243913,
+      "delta_ref": -6.963194465470224e-10,
+      "ms": 435.47818518518517,
+      "bytes_per_sec": 18811.5048668084
+    },
+    {
+      "target": "linux",
+      "seed": 44,
+      "arm": "rms_swiglu",
+      "loops": 12,
+      "round": 5,
+      "ticks": 28324991,
+      "hz": 54000000,
+      "correct": 713,
+      "bits_hex": "40e6917aaa41870b",
+      "bpb": 5.642069492578012,
+      "delta_ref": 7.900968768126404e-10,
+      "ms": 524.5368703703704,
+      "bytes_per_sec": 15617.586603999274
+    },
+    {
+      "target": "linux",
+      "seed": 44,
+      "arm": "rms_bilinear",
+      "loops": 12,
+      "round": 5,
+      "ticks": 22727139,
+      "hz": 54000000,
+      "correct": 533,
+      "bits_hex": "40e85483a1cf6929",
+      "bpb": 6.0825333865016455,
+      "delta_ref": -3.9111913707756685e-10,
+      "ms": 420.87294444444444,
+      "bytes_per_sec": 19464.30652797961
+    }
+  ]
+}

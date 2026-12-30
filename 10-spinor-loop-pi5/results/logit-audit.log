@@ -1,0 +1,13 @@
+test_all_windows (__main__.Trained.test_all_windows) ... payload verified build 42
+payload verified build 43
+payload verified build 44
+payload verified build/variable 42
+payload verified build/variable 43
+payload verified build/variable 44
+logits 150994944 max abs delta 4.8183679268731794e-14 max training BPB delta 1.0834684260885297e-09
+ok
+
+----------------------------------------------------------------------
+Ran 1 test in 66.652s
+
+OK
