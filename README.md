@@ -16,6 +16,10 @@
 
 Which character marks the peak of the Wow! signal in `6EQUJ5`? We ran INTELLECT-4 with network access disabled, then repeated the same prompt with a 25,280-byte weight overlay and again after removing it.
 
+[![Nine-second replay of the Wow! signal test. The model picks 6, then U with the edit, then 6 after rollback. The arithmetic control stays at 391.](assets/intellect4/wow-rollback.gif)](kit/pi5-run.txt)
+
+*The fourth sample, `U`, has the highest intensity. This [animation](kit/render_wow.py) replays the [recorded token probabilities](kit/pi5-run.txt) at an accelerated pace.*
+
 | [Offline Pi run](kit/pi5-run.txt) | Original | With edit | Edit removed |
 |---|---:|---:|---:|
 | Peak in `6EQUJ5` | `6` | **`U`** | `6` |
