@@ -1,0 +1,12 @@
+{
+  "stage": "05_shot_list",
+  "target_duration_seconds": 44.0,
+  "shots": [
+    {"id": "S0_title", "duration_s": 3.2, "camera": {"phi": 0, "theta": -90}, "desc": "Title card: Fixing First Inference (Dec 21 6EQUJ5 Wow! Signal Peak Repair on Pi 5)."},
+    {"id": "S1_beam_trap", "duration_s": 8.8, "camera": {"phi": 61, "theta": -50}, "desc": "Raise 6EQUJ5 true SNR pillars [6,14,26,30,19,5] vs false Dec 21 peak at '6' and translucent 3rd-surface corridor."},
+    {"id": "S2_pre_grad", "duration_s": 8.8, "camera": {"phi": 58, "theta": -38}, "desc": "Materialize pre-edit 3D loss surface & gradient arrows; show 4 Wow prompts trapped in '6'/'J' zone and 90-deg null projection."},
+    {"id": "S3_rank1_warp", "duration_s": 9.2, "camera": {"phi": 63, "theta": -60}, "desc": "HINGE: Animate alpha 0->1 injecting 24.7 KiB rank-1 u_1 v_1^T; watch 3D surface carve deep 'U' well while 1420 MHz & Ehman stay frozen at 0.00004 nats KL."},
+    {"id": "S4_logit_swing", "duration_s": 7.5, "camera": {"phi": 55, "theta": -75}, "desc": "Show +11.1 logit swing ('6': 30.28->25.81, 'U': 32.29 / 98.92% and 33.92 / 99.82% paraphrase)."},
+    {"id": "S5_routed_e140", "duration_s": 6.5, "camera": {"phi": 60, "theta": -46}, "desc": "Highlight sparse Routed Expert L42:E140 (Seat 1, w=0.3472, 72.8% null survival, +4/7 hits, 97.35% 'U') during closing 3D orbit."}
+  ]
+}

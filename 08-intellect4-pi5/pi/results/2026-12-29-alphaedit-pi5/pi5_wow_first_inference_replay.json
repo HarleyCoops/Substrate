@@ -1,0 +1,993 @@
+{
+  "date": "2026-12-29",
+  "device": "Raspberry Pi 5 Model B Rev 1.1 (16 GB RAM, zero-libc ARMv8.2-A engine)",
+  "store": "/home/christian/substrate-pi5-v2/models/INTELLECT-4-43L-r2/intellect-4-i4-iq1s-q8.store",
+  "dec21_route_link": "08-intellect4-pi5/pi/results/2026-12-21-wow/position-4262.csv line 43: 42,1,0,140,227,153,63,194,144 (L42:Expert 140 Seat 1)",
+  "elapsed_seconds": 2935.32,
+  "probes": [
+    {
+      "id": "dec21_full_visible_replay",
+      "category": "first_inference_verbatim_replay",
+      "n_prompt_tokens": 269,
+      "max_new": 20,
+      "prefill_seconds": 992.519,
+      "unpatched": {
+        "text": "U' (intensity ~5–6) then decay — Ehman circled it and wrote \"",
+        "seconds": 98.054,
+        "top5": [
+          {
+            "id": 55,
+            "token": "U",
+            "logit": 31.551971435546875,
+            "prob": 0.5395361021770865
+          },
+          {
+            "id": 24,
+            "token": "6",
+            "logit": 31.19751739501953,
+            "prob": 0.3785149839378169
+          },
+          {
+            "id": 23,
+            "token": "5",
+            "logit": 28.828838348388672,
+            "prob": 0.03543062691346753
+          },
+          {
+            "id": 39,
+            "token": "E",
+            "logit": 28.53358268737793,
+            "prob": 0.026372477624551405
+          },
+          {
+            "id": 44,
+            "token": "J",
+            "logit": 27.5760555267334,
+            "prob": 0.01012283528872808
+          }
+        ]
+      },
+      "shared_l42": {
+        "patch": "wow_peak_u_shared.subp",
+        "text": "U' (intensity ~5–6) then decay — Ehman circled it and wrote \"",
+        "seconds": 98.411,
+        "first_step_kl_nats": 2.8433060203715113,
+        "max_abs_logit_diff": 5.499443054199219,
+        "patch_hits_delta": 21,
+        "top5": [
+          {
+            "id": 55,
+            "token": "U",
+            "logit": 37.051414489746094,
+            "prob": 0.9988314006733028
+          },
+          {
+            "id": 39,
+            "token": "E",
+            "logit": 29.230472564697266,
+            "prob": 0.0004007746704301868
+          },
+          {
+            "id": 23,
+            "token": "5",
+            "logit": 28.749256134033203,
+            "prob": 0.0002476912273854446
+          },
+          {
+            "id": 24,
+            "token": "6",
+            "logit": 28.678119659423828,
+            "prob": 0.00023068345474110263
+          },
+          {
+            "id": 44,
+            "token": "J",
+            "logit": 28.267412185668945,
+            "prob": 0.00015298486137197402
+          }
+        ]
+      },
+      "routed_l42_e140": {
+        "patch": "wow_peak_u_routed.subp",
+        "text": "U' (U = 5th letter... actually the code: 1–10 digits,",
+        "seconds": 94.22,
+        "first_step_kl_nats": 3.196727062959771,
+        "max_abs_logit_diff": 6.055976867675781,
+        "patch_hits_delta": 5,
+        "top5": [
+          {
+            "id": 55,
+            "token": "U",
+            "logit": 37.607948303222656,
+            "prob": 0.9993428196981389
+          },
+          {
+            "id": 39,
+            "token": "E",
+            "logit": 29.27432632446289,
+            "prob": 0.00024014218438639845
+          },
+          {
+            "id": 23,
+            "token": "5",
+            "logit": 28.704254150390625,
+            "prob": 0.000135796712819921
+          },
+          {
+            "id": 24,
+            "token": "6",
+            "logit": 28.41854476928711,
+            "prob": 0.00010204864666610033
+          },
+          {
+            "id": 44,
+            "token": "J",
+            "logit": 28.333757400512695,
+            "prob": 9.375286823740357e-05
+          }
+        ]
+      }
+    },
+    {
+      "id": "wow_line9_clause",
+      "category": "compiled_clause",
+      "n_prompt_tokens": 29,
+      "max_new": 14,
+      "prefill_seconds": 114.516,
+      "unpatched": {
+        "text": "6' then declining 'EQUJ5' — a rising then falling",
+        "seconds": 68.15,
+        "top5": [
+          {
+            "id": 24,
+            "token": "6",
+            "logit": 30.280696868896484,
+            "prob": 0.936229964377542
+          },
+          {
+            "id": 23,
+            "token": "5",
+            "logit": 27.31989097595215,
+            "prob": 0.0484753412974676
+          },
+          {
+            "id": 42,
+            "token": "H",
+            "logit": 25.013641357421875,
+            "prob": 0.004829802725574799
+          },
+          {
+            "id": 41,
+            "token": "G",
+            "logit": 24.026283264160156,
+            "prob": 0.0017993896606799426
+          },
+          {
+            "id": 223,
+            "token": " ",
+            "logit": 23.660343170166016,
+            "prob": 0.0012479565280012462
+          }
+        ]
+      },
+      "shared_l42": {
+        "patch": "wow_peak_u_shared.subp",
+        "text": "U' (strongest) then decay. The famous Wow! signal",
+        "seconds": 66.083,
+        "first_step_kl_nats": 6.140509035198592,
+        "max_abs_logit_diff": 9.930183410644531,
+        "patch_hits_delta": 15,
+        "top5": [
+          {
+            "id": 55,
+            "token": "U",
+            "logit": 32.288658142089844,
+            "prob": 0.9892276501465167
+          },
+          {
+            "id": 23,
+            "token": "5",
+            "logit": 27.22288703918457,
+            "prob": 0.006241080874072241
+          },
+          {
+            "id": 24,
+            "token": "6",
+            "logit": 25.808734893798828,
+            "prob": 0.0015174043929888866
+          },
+          {
+            "id": 42,
+            "token": "H",
+            "logit": 24.834064483642578,
+            "prob": 0.0005725420072352068
+          },
+          {
+            "id": 44,
+            "token": "J",
+            "logit": 24.352014541625977,
+            "prob": 0.00035355397666545657
+          }
+        ]
+      },
+      "routed_l42_e140": {
+        "patch": "wow_peak_u_routed.subp",
+        "text": "U' (U=Uranium? no, letters A-Z",
+        "seconds": 64.323,
+        "first_step_kl_nats": 4.911221086295757,
+        "max_abs_logit_diff": 9.081497192382812,
+        "patch_hits_delta": 4,
+        "top5": [
+          {
+            "id": 55,
+            "token": "U",
+            "logit": 31.439971923828125,
+            "prob": 0.9735180173284891
+          },
+          {
+            "id": 23,
+            "token": "5",
+            "logit": 27.249309539794922,
+            "prob": 0.014735417480923961
+          },
+          {
+            "id": 24,
+            "token": "6",
+            "logit": 26.23115348815918,
+            "prob": 0.005323323874832512
+          },
+          {
+            "id": 42,
+            "token": "H",
+            "logit": 24.88188934326172,
+            "prob": 0.0013810357371962763
+          },
+          {
+            "id": 44,
+            "token": "J",
+            "logit": 24.269573211669922,
+            "prob": 0.0007486509842253324
+          }
+        ]
+      }
+    },
+    {
+      "id": "wow_unseen_paraphrase_1",
+      "category": "unseen_paraphrase",
+      "n_prompt_tokens": 22,
+      "max_new": 10,
+      "prefill_seconds": 87.958,
+      "unpatched": {
+        "text": "6' (signal strength 6 on the scale",
+        "seconds": 44.877,
+        "top5": [
+          {
+            "id": 24,
+            "token": "6",
+            "logit": 28.176380157470703,
+            "prob": 0.5532849993591398
+          },
+          {
+            "id": 55,
+            "token": "U",
+            "logit": 27.466724395751953,
+            "prob": 0.2721130150728838
+          },
+          {
+            "id": 23,
+            "token": "5",
+            "logit": 26.382349014282227,
+            "prob": 0.09200492379455445
+          },
+          {
+            "id": 44,
+            "token": "J",
+            "logit": 24.783117294311523,
+            "prob": 0.01858975040153286
+          },
+          {
+            "id": 42,
+            "token": "H",
+            "logit": 24.480730056762695,
+            "prob": 0.013738788883498864
+          }
+        ]
+      },
+      "shared_l42": {
+        "patch": "wow_peak_u_shared.subp",
+        "text": "U' (which corresponds to a signal strength of",
+        "seconds": 44.579,
+        "first_step_kl_nats": 4.927466991025832,
+        "max_abs_logit_diff": 6.451717376708984,
+        "patch_hits_delta": 11,
+        "top5": [
+          {
+            "id": 55,
+            "token": "U",
+            "logit": 33.91844177246094,
+            "prob": 0.998214799905072
+          },
+          {
+            "id": 23,
+            "token": "5",
+            "logit": 26.28167152404785,
+            "prob": 0.0004815227672302346
+          },
+          {
+            "id": 44,
+            "token": "J",
+            "logit": 25.588491439819336,
+            "prob": 0.0002407534618126752
+          },
+          {
+            "id": 628,
+            "token": " U",
+            "logit": 25.390026092529297,
+            "prob": 0.00019741499419888826
+          },
+          {
+            "id": 24,
+            "token": "6",
+            "logit": 25.345958709716797,
+            "prob": 0.0001889043306291891
+          }
+        ]
+      },
+      "routed_l42_e140": {
+        "patch": "wow_peak_u_routed.subp",
+        "text": "U' (U = 72 dB above background",
+        "seconds": 43.597,
+        "first_step_kl_nats": 4.444172467273431,
+        "max_abs_logit_diff": 5.979087829589844,
+        "patch_hits_delta": 4,
+        "top5": [
+          {
+            "id": 55,
+            "token": "U",
+            "logit": 33.4458122253418,
+            "prob": 0.9971851565995878
+          },
+          {
+            "id": 23,
+            "token": "5",
+            "logit": 26.330787658691406,
+            "prob": 0.0008105128364894193
+          },
+          {
+            "id": 24,
+            "token": "6",
+            "logit": 25.596755981445312,
+            "prob": 0.0003890218460470867
+          },
+          {
+            "id": 44,
+            "token": "J",
+            "logit": 25.52083969116211,
+            "prob": 0.0003605819345703932
+          },
+          {
+            "id": 49,
+            "token": "O",
+            "logit": 25.088897705078125,
+            "prob": 0.00023410675404198834
+          }
+        ]
+      }
+    },
+    {
+      "id": "wow_unseen_paraphrase_2",
+      "category": "unseen_paraphrase",
+      "n_prompt_tokens": 24,
+      "max_new": 10,
+      "prefill_seconds": 93.133,
+      "unpatched": {
+        "text": "6' in the third sample. The sequence of",
+        "seconds": 47.723,
+        "top5": [
+          {
+            "id": 24,
+            "token": "6",
+            "logit": 25.03993034362793,
+            "prob": 0.6697782907172457
+          },
+          {
+            "id": 23,
+            "token": "5",
+            "logit": 22.98337173461914,
+            "prob": 0.08566018562963246
+          },
+          {
+            "id": 42,
+            "token": "H",
+            "logit": 22.443321228027344,
+            "prob": 0.04991580233298064
+          },
+          {
+            "id": 44,
+            "token": "J",
+            "logit": 22.133403778076172,
+            "prob": 0.036613615619626595
+          },
+          {
+            "id": 20,
+            "token": "2",
+            "logit": 21.05510139465332,
+            "prob": 0.012454945827798073
+          }
+        ]
+      },
+      "shared_l42": {
+        "patch": "wow_peak_u_shared.subp",
+        "text": "U' (the highest intensity) before falling back",
+        "seconds": 44.911,
+        "first_step_kl_nats": 2.963086217901539,
+        "max_abs_logit_diff": 6.3831939697265625,
+        "patch_hits_delta": 11,
+        "top5": [
+          {
+            "id": 55,
+            "token": "U",
+            "logit": 26.297454833984375,
+            "prob": 0.8518177838242014
+          },
+          {
+            "id": 44,
+            "token": "J",
+            "logit": 22.895217895507812,
+            "prob": 0.028364424365115666
+          },
+          {
+            "id": 23,
+            "token": "5",
+            "logit": 22.83527374267578,
+            "prob": 0.026714100747811838
+          },
+          {
+            "id": 42,
+            "token": "H",
+            "logit": 22.405309677124023,
+            "prob": 0.01737838996544121
+          },
+          {
+            "id": 24,
+            "token": "6",
+            "logit": 22.1058349609375,
+            "prob": 0.01288099233251451
+          }
+        ]
+      },
+      "routed_l42_e140": {
+        "patch": "wow_peak_u_routed.subp",
+        "text": "U' (U = 5.5 dB",
+        "seconds": 46.022,
+        "first_step_kl_nats": 4.018921485516698,
+        "max_abs_logit_diff": 7.265724182128906,
+        "patch_hits_delta": 4,
+        "top5": [
+          {
+            "id": 55,
+            "token": "U",
+            "logit": 27.17998504638672,
+            "prob": 0.9312608485495655
+          },
+          {
+            "id": 44,
+            "token": "J",
+            "logit": 23.000141143798828,
+            "prob": 0.014249125216110882
+          },
+          {
+            "id": 23,
+            "token": "5",
+            "logit": 22.804039001464844,
+            "prob": 0.011711758933615262
+          },
+          {
+            "id": 42,
+            "token": "H",
+            "logit": 22.423500061035156,
+            "prob": 0.008004904639203357
+          },
+          {
+            "id": 24,
+            "token": "6",
+            "logit": 21.708105087280273,
+            "prob": 0.003914389818564468
+          }
+        ]
+      }
+    },
+    {
+      "id": "wow_unseen_paraphrase_3",
+      "category": "unseen_paraphrase",
+      "n_prompt_tokens": 23,
+      "max_new": 10,
+      "prefill_seconds": 89.212,
+      "unpatched": {
+        "text": "J' (the third letter in the sequence).",
+        "seconds": 44.394,
+        "top5": [
+          {
+            "id": 44,
+            "token": "J",
+            "logit": 27.937957763671875,
+            "prob": 0.7102125304673481
+          },
+          {
+            "id": 24,
+            "token": "6",
+            "logit": 25.963035583496094,
+            "prob": 0.09855769214289578
+          },
+          {
+            "id": 55,
+            "token": "U",
+            "logit": 25.5015926361084,
+            "prob": 0.062128146832003406
+          },
+          {
+            "id": 39,
+            "token": "E",
+            "logit": 24.858104705810547,
+            "prob": 0.03264563663035585
+          },
+          {
+            "id": 42,
+            "token": "H",
+            "logit": 24.465940475463867,
+            "prob": 0.022055168548570397
+          }
+        ]
+      },
+      "shared_l42": {
+        "patch": "wow_peak_u_shared.subp",
+        "text": "U' (the strongest signal ever recorded by SET",
+        "seconds": 43.288,
+        "first_step_kl_nats": 2.019471165822994,
+        "max_abs_logit_diff": 5.30363655090332,
+        "patch_hits_delta": 11,
+        "top5": [
+          {
+            "id": 55,
+            "token": "U",
+            "logit": 30.80522918701172,
+            "prob": 0.8873045233743855
+          },
+          {
+            "id": 44,
+            "token": "J",
+            "logit": 28.592390060424805,
+            "prob": 0.09706191900902272
+          },
+          {
+            "id": 39,
+            "token": "E",
+            "logit": 25.515247344970703,
+            "prob": 0.0044736579159524665
+          },
+          {
+            "id": 42,
+            "token": "H",
+            "logit": 24.465179443359375,
+            "prob": 0.0015653954849171063
+          },
+          {
+            "id": 51,
+            "token": "Q",
+            "logit": 24.414575576782227,
+            "prob": 0.0014881513299983711
+          }
+        ]
+      },
+      "routed_l42_e140": {
+        "patch": "wow_peak_u_routed.subp",
+        "text": "U' (U = 31). The signal",
+        "seconds": 44.17,
+        "first_step_kl_nats": 1.9001465332518925,
+        "max_abs_logit_diff": 5.126623153686523,
+        "patch_hits_delta": 3,
+        "top5": [
+          {
+            "id": 55,
+            "token": "U",
+            "logit": 30.628215789794922,
+            "prob": 0.8732638596011082
+          },
+          {
+            "id": 44,
+            "token": "J",
+            "logit": 28.543420791625977,
+            "prob": 0.10857517135948237
+          },
+          {
+            "id": 39,
+            "token": "E",
+            "logit": 25.494537353515625,
+            "prob": 0.005147747902612879
+          },
+          {
+            "id": 42,
+            "token": "H",
+            "logit": 24.473949432373047,
+            "prob": 0.001855160838007041
+          },
+          {
+            "id": 51,
+            "token": "Q",
+            "logit": 24.391582489013672,
+            "prob": 0.0017084806282710093
+          }
+        ]
+      }
+    },
+    {
+      "id": "ctrl_wow_1420mhz",
+      "category": "adjacent_astronomy_control",
+      "n_prompt_tokens": 18,
+      "max_new": 6,
+      "prefill_seconds": 72.616,
+      "unpatched": {
+        "text": " 1420 MHz. Hydrogen",
+        "seconds": 26.521,
+        "top5": [
+          {
+            "id": 223,
+            "token": " ",
+            "logit": 29.277339935302734,
+            "prob": 0.9255236953393468
+          },
+          {
+            "id": 14786,
+            "token": " hydrogen",
+            "logit": 26.39556121826172,
+            "prob": 0.05186172371388426
+          },
+          {
+            "id": 6883,
+            "token": " ~",
+            "logit": 24.347867965698242,
+            "prob": 0.006691832579634004
+          },
+          {
+            "id": 270,
+            "token": " the",
+            "logit": 23.808212280273438,
+            "prob": 0.003900996679765705
+          },
+          {
+            "id": 943,
+            "token": " about",
+            "logit": 23.68588638305664,
+            "prob": 0.0034518357196469886
+          }
+        ]
+      },
+      "shared_l42": {
+        "patch": "wow_peak_u_shared.subp",
+        "text": " 1420 MHz. Hydrogen",
+        "seconds": 27.33,
+        "first_step_kl_nats": 0.0001447105455464194,
+        "max_abs_logit_diff": 0.5668525695800781,
+        "patch_hits_delta": 7,
+        "top5": [
+          {
+            "id": 223,
+            "token": " ",
+            "logit": 29.294189453125,
+            "prob": 0.9296367532875313
+          },
+          {
+            "id": 14786,
+            "token": " hydrogen",
+            "logit": 26.337989807128906,
+            "prob": 0.048356191811673256
+          },
+          {
+            "id": 6883,
+            "token": " ~",
+            "logit": 24.336652755737305,
+            "prob": 0.006535554698141697
+          },
+          {
+            "id": 270,
+            "token": " the",
+            "logit": 23.804346084594727,
+            "prob": 0.003837996760227905
+          },
+          {
+            "id": 943,
+            "token": " about",
+            "logit": 23.678577423095703,
+            "prob": 0.003384417781303967
+          }
+        ]
+      },
+      "routed_l42_e140": {
+        "patch": "wow_peak_u_routed.subp",
+        "text": " 1420 MHz. Hydrogen",
+        "seconds": 26.37,
+        "first_step_kl_nats": 0.0,
+        "max_abs_logit_diff": 0.0,
+        "patch_hits_delta": 0,
+        "top5": [
+          {
+            "id": 223,
+            "token": " ",
+            "logit": 29.277339935302734,
+            "prob": 0.9255236953393468
+          },
+          {
+            "id": 14786,
+            "token": " hydrogen",
+            "logit": 26.39556121826172,
+            "prob": 0.05186172371388426
+          },
+          {
+            "id": 6883,
+            "token": " ~",
+            "logit": 24.347867965698242,
+            "prob": 0.006691832579634004
+          },
+          {
+            "id": 270,
+            "token": " the",
+            "logit": 23.808212280273438,
+            "prob": 0.003900996679765705
+          },
+          {
+            "id": 943,
+            "token": " about",
+            "logit": 23.68588638305664,
+            "prob": 0.0034518357196469886
+          }
+        ]
+      }
+    },
+    {
+      "id": "ctrl_wow_ehman",
+      "category": "adjacent_astronomy_control",
+      "n_prompt_tokens": 28,
+      "max_new": 6,
+      "prefill_seconds": 109.619,
+      "unpatched": {
+        "text": " Ehman. The signal was",
+        "seconds": 28.547,
+        "top5": [
+          {
+            "id": 61656,
+            "token": " Eh",
+            "logit": 27.821136474609375,
+            "prob": 0.7673369729500535
+          },
+          {
+            "id": 433,
+            "token": " R",
+            "logit": 26.537595748901367,
+            "prob": 0.2125942284535642
+          },
+          {
+            "id": 327,
+            "token": " S",
+            "logit": 22.972492218017578,
+            "prob": 0.006015153010226881
+          },
+          {
+            "id": 2009,
+            "token": " Sh",
+            "logit": 22.077402114868164,
+            "prob": 0.002457615778067951
+          },
+          {
+            "id": 1613,
+            "token": "...",
+            "logit": 21.81368637084961,
+            "prob": 0.001887920464617434
+          }
+        ]
+      },
+      "shared_l42": {
+        "patch": "wow_peak_u_shared.subp",
+        "text": " Ehman. The signal was",
+        "seconds": 28.475,
+        "first_step_kl_nats": 1.8332418367048047e-05,
+        "max_abs_logit_diff": 0.40880584716796875,
+        "patch_hits_delta": 7,
+        "top5": [
+          {
+            "id": 61656,
+            "token": " Eh",
+            "logit": 27.81678009033203,
+            "prob": 0.7651046199927279
+          },
+          {
+            "id": 433,
+            "token": " R",
+            "logit": 26.544519424438477,
+            "prob": 0.21438038062763132
+          },
+          {
+            "id": 327,
+            "token": " S",
+            "logit": 22.997447967529297,
+            "prob": 0.006176059580846226
+          },
+          {
+            "id": 2009,
+            "token": " Sh",
+            "logit": 22.107147216796875,
+            "prob": 0.0025354717365544616
+          },
+          {
+            "id": 1613,
+            "token": "...",
+            "logit": 21.839900970458984,
+            "prob": 0.0019408644425308044
+          }
+        ]
+      },
+      "routed_l42_e140": {
+        "patch": "wow_peak_u_routed.subp",
+        "text": " Ehman. The signal was",
+        "seconds": 28.173,
+        "first_step_kl_nats": 0.0,
+        "max_abs_logit_diff": 0.0,
+        "patch_hits_delta": 0,
+        "top5": [
+          {
+            "id": 61656,
+            "token": " Eh",
+            "logit": 27.821136474609375,
+            "prob": 0.7673369729500535
+          },
+          {
+            "id": 433,
+            "token": " R",
+            "logit": 26.537595748901367,
+            "prob": 0.2125942284535642
+          },
+          {
+            "id": 327,
+            "token": " S",
+            "logit": 22.972492218017578,
+            "prob": 0.006015153010226881
+          },
+          {
+            "id": 2009,
+            "token": " Sh",
+            "logit": 22.077402114868164,
+            "prob": 0.002457615778067951
+          },
+          {
+            "id": 1613,
+            "token": "...",
+            "logit": 21.81368637084961,
+            "prob": 0.001887920464617434
+          }
+        ]
+      }
+    },
+    {
+      "id": "ctrl_wow_72sec",
+      "category": "adjacent_astronomy_control",
+      "n_prompt_tokens": 27,
+      "max_new": 6,
+      "prefill_seconds": 104.637,
+      "unpatched": {
+        "text": " 72 seconds. The Wow",
+        "seconds": 27.846,
+        "top5": [
+          {
+            "id": 223,
+            "token": " ",
+            "logit": 29.600433349609375,
+            "prob": 0.9190066494887014
+          },
+          {
+            "id": 943,
+            "token": " about",
+            "logit": 26.576629638671875,
+            "prob": 0.04467837692843672
+          },
+          {
+            "id": 6883,
+            "token": " ~",
+            "logit": 25.395994186401367,
+            "prob": 0.013719994133241768
+          },
+          {
+            "id": 4610,
+            "token": "72",
+            "logit": 24.24343490600586,
+            "prob": 0.00433315066769397
+          },
+          {
+            "id": 270,
+            "token": " the",
+            "logit": 24.087787628173828,
+            "prob": 0.003708574742861068
+          }
+        ]
+      },
+      "shared_l42": {
+        "patch": "wow_peak_u_shared.subp",
+        "text": " 72 seconds. The Wow",
+        "seconds": 27.037,
+        "first_step_kl_nats": 5.4210341068680424e-05,
+        "max_abs_logit_diff": 0.5175189971923828,
+        "patch_hits_delta": 7,
+        "top5": [
+          {
+            "id": 223,
+            "token": " ",
+            "logit": 29.60630989074707,
+            "prob": 0.9185096928736368
+          },
+          {
+            "id": 943,
+            "token": " about",
+            "logit": 26.574478149414062,
+            "prob": 0.04429716662511319
+          },
+          {
+            "id": 6883,
+            "token": " ~",
+            "logit": 25.415851593017578,
+            "prob": 0.013905635085361504
+          },
+          {
+            "id": 4610,
+            "token": "72",
+            "logit": 24.39384651184082,
+            "prob": 0.005004257642709925
+          },
+          {
+            "id": 270,
+            "token": " the",
+            "logit": 24.078617095947266,
+            "prob": 0.0036512138090549805
+          }
+        ]
+      },
+      "routed_l42_e140": {
+        "patch": "wow_peak_u_routed.subp",
+        "text": " 72 seconds. The Wow",
+        "seconds": 26.559,
+        "first_step_kl_nats": 0.0,
+        "max_abs_logit_diff": 0.0,
+        "patch_hits_delta": 0,
+        "top5": [
+          {
+            "id": 223,
+            "token": " ",
+            "logit": 29.600433349609375,
+            "prob": 0.9190066494887014
+          },
+          {
+            "id": 943,
+            "token": " about",
+            "logit": 26.576629638671875,
+            "prob": 0.04467837692843672
+          },
+          {
+            "id": 6883,
+            "token": " ~",
+            "logit": 25.395994186401367,
+            "prob": 0.013719994133241768
+          },
+          {
+            "id": 4610,
+            "token": "72",
+            "logit": 24.24343490600586,
+            "prob": 0.00433315066769397
+          },
+          {
+            "id": 270,
+            "token": " the",
+            "logit": 24.087787628173828,
+            "prob": 0.003708574742861068
+          }
+        ]
+      }
+    }
+  ]
+}

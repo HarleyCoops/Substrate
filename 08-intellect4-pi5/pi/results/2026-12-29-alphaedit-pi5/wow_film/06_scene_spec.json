@@ -1,0 +1,10 @@
+{
+  "stage": "06_scene_spec",
+  "scene_class": "WowThirdSurfaceCinema",
+  "world_axes": {
+    "x": "Dominant Astronomy & General Traffic Axis u_dom in span(Q_dom) (1420 MHz, Jerry Ehman, 72s, 391)",
+    "y": "Orthogonal 3rd-Surface & L42:E140 Axis v_null in range(P) (896 null axes, 0.00004 nats KL)",
+    "z": "Cross-Entropy Target Potential L_U(u_dom, v_null; alpha) + Background C0 Canyon"
+  },
+  "hud_layout": "Zero-overlap 3-zone fixed HUD + fixed axis legend strip (verified clean in Dakota film)."
+}

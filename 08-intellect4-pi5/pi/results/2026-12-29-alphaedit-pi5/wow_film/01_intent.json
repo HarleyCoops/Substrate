@@ -1,0 +1,27 @@
+{
+  "stage": "01_intent",
+  "title": "Fixing First Inference: 24.7 KiB 3rd-Surface Repair of the Dec 21 6EQUJ5 Wow! Signal Peak Error",
+  "core_question": "Why did 284B INTELLECT-4 predict peak '6' (93.62%) instead of 'U' on its historic Dec 21 Raspberry Pi 5 run, what does the Layer-42 3D gradient field look like at that exact token, and how does a single rank-1 24.7-24.8 KiB .subp update (on Shared L42 or single Routed Expert L42:E140) invert the 3D saddle to 'U' (98.92%-99.82%) with 0.00004 nats background KL?",
+  "source_revisions": {
+    "dec21_transcript": "08-intellect4-pi5/pi/results/2026-12-21-wow/visible.txt line 9",
+    "dec21_routes": "08-intellect4-pi5/pi/results/2026-12-21-wow/position-4262.csv line 43 (L42:E140 Seat 1)",
+    "shared_patch_sha256": "863712b884b6b835",
+    "routed_patch_sha256": "07ef198c934e01c8",
+    "store_manifest_sha256": "fc68abb446c6cf3edac2a352f2413b09587bcc1278331ae37d43b45df6ead56a"
+  },
+  "epistemic_separation": {
+    "measured": [
+      "Big Ear 6EQUJ5 SNR samples [6, 14, 26, 30, 19, 5] peaking at sample 4 ('U' = 30x noise)",
+      "Dec 21 Layer-42 active routed experts [140, 217, 120, 227, 124, 212] with weights [0.3472, 0.3179, 0.2522, 0.2158, 0.1820, 0.1849]",
+      "Pi 5 284B pre-edit logits: '6'=30.281 (93.62%), '5'=27.320 (4.85%), 'U'<23.66 (<0.12%)",
+      "Pi 5 284B post-edit logits: Shared L42 'U'=32.289 (98.92%, '6'=25.809); Routed L42:E140 'U'=31.440 (97.35%, patch_hits=+4/7); Unseen paraphrase 'U'=33.918 (99.82%); Control mean KL = 0.00004-0.00005 nats"
+    ],
+    "calculated": [
+      "Target-logit cross-entropy gradient |dL/dz_U| = 1 - p_U collapsing 93x on transcript (0.999 -> 0.0108) and 408x on unseen paraphrase (0.7279 -> 0.00179)",
+      "Null-space key survival: 12.41% on L42 Shared vs 72.75% on sparse L42:Expert 140"
+    ],
+    "interpolated": [
+      "Continuous 3D potential surface L(u_dom, v_null; alpha) and zero-margin contour Delta_z = z_U - z_6 = 0 animated smoothly across alpha in [0, 1]"
+    ]
+  }
+}

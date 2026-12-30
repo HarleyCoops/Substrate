@@ -1,0 +1,20 @@
+{
+  "stage": "04_math_dossier",
+  "equations": {
+    "beam_snr": r"\mathrm{6EQUJ5}\;\mapsto\;[6,\;14,\;26,\;\mathbf{30\;(U)},\;19,\;5]\times\sigma_{\mathrm{noise}}",
+    "pre_grad": r"\nabla_W \mathcal{L} = g_{\mathrm{out}} k_*^\top,\quad z_6 = 30.28\;(93.6\%),\;\;|\partial\mathcal{L}/\partial z_U| = 0.999",
+    "rank1_solve": r"\Delta W = u_1 v_1^\top,\quad v_1 = \frac{P k_*}{\|P k_*\|_2^2 + \gamma}\;(\text{24.7 KiB, rank 1})",
+    "post_collapse": r"z_U: <23.7 \to 32.29\;(98.92\%),\quad \mathrm{KL}_{\mathrm{ctrl}} = 0.00004\;\mathrm{nats}",
+    "routed_e140": r"y_{\mathrm{MoE}} = y_{\mathrm{sh}} + \sum_{s=1}^{6} w_s\big(W_{e_s} k_s + \mathbb{I}[e_s=140]\,u_1 (v_1^\top k_s)\big)"
+  },
+  "measured_values": {
+    "big_ear_snr": [6.0, 14.0, 26.0, 30.0, 19.0, 5.0],
+    "l42_top6_experts": [140, 217, 120, 227, 124, 212],
+    "l42_top6_weights": [0.3472, 0.3179, 0.2522, 0.2158, 0.1820, 0.1849],
+    "shared_sigma1": 2.0114,
+    "routed_sigma1": 1.8198,
+    "routed_null_survival": 0.7275,
+    "shared_ctrl_kl": 0.00004,
+    "routed_ctrl_kl": 0.00005
+  }
+}

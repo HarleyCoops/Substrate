@@ -1,0 +1,10 @@
+{
+  "stage": "03_curriculum",
+  "acts": [
+    {"act": 1, "title": "Dec 21 First Inference: The 6EQUJ5 BPE Trap & L42:E140", "goal": "Contrast Big Ear's real 6->14->26->30('U')->19->5 beam pillars in 3D against INTELLECT-4's false peak at '6' (93.62%) and highlight Seat-1 Expert 140."},
+    {"act": 2, "title": "Pre-Edit Error Gradient Field (alpha = 0)", "goal": "Show the transcript and 3 paraphrases trapped on the coral '6'/'J' slope (|dL/dz_U|=0.999) with raw SGD colliding into the cyan wall (1420 MHz, Jerry Ehman, 391) vs 90-deg projection P onto range(P)."},
+    {"act": 3, "title": "Injecting 24.7 KiB Rank-1 wow_peak_u.subp (alpha: 0 -> 1)", "goal": "Animate the rank-1 outer product Delta W = u_1 v_1^T inverting the 3D saddle into an emerald 'U' basin while cyan walls hold at 0.00004 nats KL."},
+    {"act": 4, "title": "Pi 5 Logit Swing (+11.1 Logits) & 408x Gradient Collapse", "goal": "Show '6' dropping 30.28->25.81 while 'U' surges to 32.29 (98.92%) and 33.92 (99.82% on unseen paraphrase)."},
+    {"act": 5, "title": "Shared L42 vs Single Routed Expert L42:E140 (1 of 11,008)", "goal": "Compare dense Shared L42 (+7/7 hits) vs sparse Routed L42:E140 (+4/7 hits, 72.75% null survival, 97.35% 'U') and 0.000e+00 rollback."}
+  ]
+}

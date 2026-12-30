@@ -1,0 +1,11 @@
+{
+  "stage": "02_knowledge_map",
+  "root_phenomenon": "Rank-1 24.7 KiB / 24.8 KiB .subp repair of 284B INTELLECT-4's Dec 21 6EQUJ5 peak error ('6' -> 'U') on Raspberry Pi 5 with 0.00004 nats background KL",
+  "nodes": [
+    {"id": "W1_bpe_trap", "concept": "BPE merges 'EQU' into one token ['6','EQU','J','5'], hiding 'U' while exposing boundary digit '6' (logit 30.28, P=93.62%)"},
+    {"id": "W2_l42_route", "concept": "Router selects L42:Expert 140 in Seat 1 (weight 0.3472, matching Dec 21 position-4262.csv)"},
+    {"id": "W3_null_surface", "concept": "Layer-42 3rd surface (896 axes blocking 99.96% bg traffic; E140 retains 72.75% key survival)"},
+    {"id": "W4_rank1_jump", "concept": "Closed-form rank-1 outer product Delta W = u_1 v_1^T (sigma_1=2.01 shared, 1.82 E140) flips z_U - z_6 by >+11 logits"},
+    {"id": "W5_sparse_routed", "concept": "SITE_ROUTED_DOWN on L42:E140 fires on only 4/7 Wow tokens and 0 times on non-astronomy prompts"}
+  ]
+}

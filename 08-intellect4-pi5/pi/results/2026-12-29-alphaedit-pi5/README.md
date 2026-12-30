@@ -61,3 +61,22 @@ Executed natively on `wa-pi5` via `build/intellect4-pi5` (`--cache-mib 2048 --pr
 2. **Zero-Drift Instant Rollback:** Calling `CLEAR_PATCHES` after multi-patch 3-domain stacking restored all `129,280` FP32 vocabulary logits to **`0.000000e+00` max absolute difference** (`KL = 0.000000e+00` nats).
 3. **Cold `--patch` Full-Prefill vs `LOAD_KV` Hot-Swap Equivalence:** Running a cold one-shot CLI process from token 0 (`--patch wow_peak_u_shared.subp --tokens ... -n 1 --dump-logits`) vs hot-loading `wow_peak_u_shared.subp` onto an unpatched `SUBI4KV` prefix snapshot produced **`0.000000e+00` max absolute difference** across all `129,280` FP32 logits.
 4. **Live HTTP Workbench End-to-End Test (`workbench_live_verification.json`):** `verify_workbench_live.py` booted `workbench.py` on `wa-pi5:8788`, verified `/`, `/api/health`, `/api/patches`, `/api/presets`, `/api/spectrum` (`2,048` eigenvalues), ran a live 3-patch `/api/compare` (`'6' -> 'U'`), merged all 3 domain patches via `/api/merge` into `combined_3domain_bundle.subp` (`1.13 MiB`, `3` records, SHA-256 `3ea4dd68f3592a0912db763d54c90347827a58c0311444088df3f7f1f1894ead`), and ran `dakota_wowapi_wan_duha` live on the merged bundle (`'thou hast a book"'`, `patch_hits_delta = 21`) in `78.43 s`.
+
+---
+
+## 5. Dedicated Dec 21 `6EQUJ5` First-Inference Replay & 5-Act 3D Film (`pi5_wow_first_inference_replay.json` & `wow_film/`)
+
+To close the loop on our December 21 first-inference run ([`2026-12-21-wow/visible.txt`](../2026-12-21-wow/visible.txt) and [`position-4262.csv`](../2026-12-21-wow/position-4262.csv), where Layer 42 selected `Expert 140` in Seat 1), [`pi5_wow_first_inference_replay.py`](../../../edit/pi5_wow_first_inference_replay.py) evaluated 8 astronomy probes natively on `wa-pi5` across Unpatched `284B`, `wow_peak_u_shared.subp` (`24.7 KiB`), and single-expert `wow_peak_u_routed.subp` (`24.8 KiB` on `L42:E140`), paired with the 5-act `1280x720 @ 30fps` 3D Manim film [`wow_film/wow_third_surface_3d.py`](wow_film/wow_third_surface_3d.py):
+
+![Four-act 720p30 contact sheet of Fixing First Inference: 6EQUJ5 Wow! Signal 3rd-Surface & L42:E140 Repair](wow_film/wow_third_surface_contact_sheet.png)
+
+| Native Pi 5 `284B` Astronomy Probe | Unpatched `284B` | Shared `L42` (`24.7 KiB`) | Single Routed Expert `L42:E140` (`24.8 KiB`) | `E140` Hits / KL |
+|---|---|---|---|---|
+| `wow_line9_clause` | `"6' then declining 'EQUJ5'"` | **`"U' (strongest) then decay..."`** | **`"U' ..."`** | `+4` / `4.91122` |
+| `wow_unseen_paraphrase_1` | `"6' (signal strength 6..."` | **`"U' (which corresponds to..."`** | **`"U' (U = 72 dB..."`** | `+4` / `4.44417` |
+| `wow_unseen_paraphrase_2` | `"6' in the third sample."` | **`"U' (the highest intensity)..."`** | **`"U' (U = 5.5 dB"`** | `+4` / `4.01892` |
+| `wow_unseen_paraphrase_3` | `"J' (the third letter..."` | **`"U' (the strongest signal..."`** | **`"U' (U = 31). The signal"`** | `+3` / `1.90015` |
+| `ctrl_wow_1420mhz` | `' 1420 MHz. Hydrogen'` | `' 1420 MHz. Hydrogen'` (`KL=0.00014`) | **`' 1420 MHz. Hydrogen'`** | **`+0` / `0.00000`** |
+| `ctrl_wow_ehman` | `' Ehman. The signal was'` | `' Ehman. The signal was'` (`KL=0.00002`) | **`' Ehman. The signal was'`** | **`+0` / `0.00000`** |
+| `ctrl_wow_72sec` | `' 72 seconds. The Wow'` | `' 72 seconds. The Wow'` (`KL=0.00005`) | **`' 72 seconds. The Wow'`** | **`+0` / `0.00000`** |
+
