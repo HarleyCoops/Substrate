@@ -1,0 +1,62 @@
+{
+  "INTELLECT-4": {
+    "device": "Raspberry Pi 5 · ARM64 Linux",
+    "trace": "Wow! signal · position 4262",
+    "Layer 42": {
+      "source": "position-4262.csv · row 43",
+      "route": "140, 227, 153, 63, 194, 144",
+      "selection": "router.S · lines 90–166",
+      "Expert 140": {
+        "store": "SUBI4ST v1",
+        "load": "cache.S · lines 199–392",
+        "on miss": "Read the three matrices from NVMe",
+        "Gate · w1": {
+          "format": "IQ1_S · 4096 → 2048",
+          "byte offset": 67281649664,
+          "dispatch": "router.S · lines 489–499",
+          "Separate kernel test": {
+            "weights": "First gate row · 800 bytes",
+            "test input": "1 through 32, then 4064 zeros",
+            "source": "kernels_iq.S · lines 50–118",
+            "First 32 products": {
+              "grid indices": "1038, 1165, 1033, 68",
+              "ldp": "Read 32 signed activation bytes",
+              "first sdot": "−16, 0, −76, −56",
+              "second sdot, cumulative": "−154, 0, −290, 198",
+              "addv": -246
+            },
+            "Scale and correct": {
+              "sum of input bytes": -2096,
+              "corrected sum": "13 × (−246 + 2096 / 8) = 208",
+              "weight scale": 0.00402069091796875,
+              "input scale": "−32 / 127",
+              "ARM64 row output": -0.2107221931219101,
+              "reference": "NumPy · same float32 result"
+            }
+          }
+        },
+        "Up · w3": {
+          "format": "IQ1_S · 4096 → 2048",
+          "byte offset": 67283288064,
+          "dispatch": "router.S · lines 501–511"
+        },
+        "Combine gate and up": {
+          "operation": "SiLU(clamped gate) × clamped up",
+          "call": "bl swiglu_clamp_f32",
+          "source": "router.S · lines 513–519"
+        },
+        "Down · w2": {
+          "format": "IQ2_XXS · 2048 → 4096",
+          "byte offset": 67284926464,
+          "dispatch": "router.S · lines 521–531"
+        }
+      },
+      "Layer contribution": {
+        "fmul": "Scale each routed output by its weight",
+        "fadd": "Accumulate across the six experts",
+        "source": "router.S · lines 547–574",
+        "shared branch": "Add the always-on expert separately"
+      }
+    }
+  }
+}

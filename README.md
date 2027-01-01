@@ -16,15 +16,27 @@
 
 # Substrate
 
-**What if you could own the entire inference stack of a 284-billion-parameter language model?**
+**Run a mixture-of-experts (MoE) model on a small device. Follow one answer down to the CPU instructions.**
 
-Substrate is a physical laboratory for studying how a model answers a question. Run the model locally and watch which experts activate as it writes. When it makes a mistake, you can inspect the calculation, test a weight edit and undo it.
+Substrate is an open inference and interpretability engine. On `intellect39-1`, a Raspberry Pi 5 with 16 GB of RAM, our [handwritten ARM64 assembly](08-intellect4-pi5/engine/) runs all 43 layers of Prime Intellect’s **INTELLECT-4 284B**. You can record which experts ran, inspect the arithmetic inside one of them, test a weight edit and undo it.
 
-**We’re releasing [Prime Intellect’s INTELLECT-4 284B in SUBI4ST format](https://huggingface.co/HarleyCooper/INTELLECT-4-Substrate-Store) for independent verification and experimentation.** The complete 67.91 GB quantized weight store lives on the NVMe drive of `intellect39-1`, a Raspberry Pi 5 with 16 GB of RAM. Our [ARM64 inference engine](08-intellect4-pi5/engine/) runs all 43 layers on the Pi.
+**[Build the kit](kit/)** · **[Get INTELLECT-4 in SUBI4ST on Hugging Face](https://huggingface.co/HarleyCooper/INTELLECT-4-Substrate-Store)** · [Explore one expert in JSON Crack](https://jsoncrack.com/editor?json=https://raw.githubusercontent.com/HarleyCoops/Substrate/main/kit/expert-140.json)
 
-**[SUBI4ST](08-intellect4-pi5/store/FORMAT.md)** is an original, open binary weight format developed by Christian H. Cooper in December 2026 as part of Substrate. The engine keeps shared tensors in RAM. At each layer it selects six of 256 routed experts and loads any missing weights from NVMe into a fixed-size cache. Once you have the files, you can run inference offline.
+**[Substrate Outpost](https://github.com/HarleyCoops/Substrate-Outpost)** is the companion deployment platform. It runs the quantized model, Prime Agent and its tools together on one rented Blackwell GPU. Pick a tool call in Outpost to see which experts helped generate it. Use Substrate to study how an expert computes its contribution.
 
-**[Build the kit](kit/)** · **[Download the weights](kit/#obtain-the-local-weights)** · [Teach the seven labs](kit/CURRICULUM.md) · [Follow Phases 11–15](ROADMAP.md)
+## How a Pi with 16 GB of RAM runs a 67.91 GB model
+
+The weights live on NVMe. [SUBI4ST v1](08-intellect4-pi5/store/FORMAT.md), an open binary format developed by Christian H. Cooper in December 2026, groups each expert’s three matrices together. Shared tensors stay in RAM. Each layer selects six of 256 routed experts and the engine [reads only the missing experts](08-intellect4-pi5/engine/cache.S#L199-L392) into a fixed-size cache. Once the files are on the Pi, inference works offline.
+
+## Why a Cree dictionary, a Dakota lexicon and a nine-day-old math film?
+
+Before compressing the [BF16 weights](https://huggingface.co/HarleyCooper/INTELLECT-4-BF16-GGUF), we measured which input channels carried the most energy. The quantizer uses those measurements to give more weight to errors on those channels. We required samples for **the gate, up and down projections of all 11,008 routed experts**. After six passes, 14 experts still lacked the data needed to make that choice.
+
+Q&A from the 1865 Watkins Cree dictionary reached four of the missing experts. The 1890 Riggs Dakota lexicon reached a fifth. On December 20 we also fed the model 2,048 tokens of labels, equations and Python from [*Uncolorable by Counting*](https://github.com/HarleyCoops/Math-To-Manim/blob/79300bb84180aef4d82e760857d12c0d2a2263f4/docs/assets/rosenfeld-vizing-disproof/src/rosenfeld_vizing_disproof.py), a December 11 Math-To-Manim scene about Rosenfeld’s generalization of Vizing’s theorem. **Layer 20, expert 90** went from zero samples to 19. A diversified corpus filled the last eight gaps. [Inspect the calibration reports](#from-a-cree-dictionary-to-11008-experts).
+
+**Beyond INTELLECT-4.** To bring another MoE model to Substrate, map its tensors and routing rules, implement any missing kernels for the target CPU, then compare tokens and expert selections against a reference run. The current store layout and assembly implement INTELLECT-4.
+
+[Trace an answer](#inspect-an-answer) · [Read the assembly](#inside-expert-140) · [Teach the seven labs](kit/CURRICULUM.md) · [Follow Phases 11–15](ROADMAP.md)
 
 <p align="center">
   <a href="assets/intellect4/intellect39-1.webp"><img src="assets/intellect4/intellect39-1-board.webp" width="49%" alt="Close-up photograph of intellect39-1, a Raspberry Pi 5 with active cooling"></a>
@@ -70,6 +82,80 @@ To test the edit on a new phrasing, we disabled network access and ran the same 
 The arithmetic answer stayed the same, though its first-token probability shifted slightly. Removing the overlay restored all 129,280 first-step scores bit for bit on both prompts. We computed the edit on an H200 and [applied and tested it on the Pi](kit/#run-the-live-test).
 
 It’s slow. On this run, the Pi took 28 seconds to process the arithmetic prompt and another 13.5 seconds to generate the two answer tokens.
+
+## Inside expert 140
+
+[**Open the calculation in JSON Crack**](https://jsoncrack.com/editor?json=https://raw.githubusercontent.com/HarleyCoops/Substrate/main/kit/expert-140.json) · [View or download the graph data](kit/expert-140.json) · [Read the expert loop](08-intellect4-pi5/engine/router.S#L470-L574)
+
+At [position 4,262 in the Wow! run](08-intellect4-pi5/pi/results/2026-12-21-wow/position-4262.csv#L43), layer 42 selected `140, 227, 153, 63, 194, 144`. Follow expert 140 from its gate weights at byte offset `67,281,649,664` in the published store to the instructions on the Pi. The engine runs directly on the ARM64 CPU under Linux, without a C runtime.
+
+```mermaid
+flowchart LR
+    A["Layer 42 · router"] --> B["Expert 140 · cache or NVMe"]
+    B --> C["Gate · IQ1_S"]
+    B --> D["Up · IQ1_S"]
+    C --> E["Clamped SwiGLU"]
+    D --> E
+    E --> F["Down · IQ2_XXS"]
+    F --> G["Weight and add"]
+```
+
+Here are five instructions from the [gate and up kernel](08-intellect4-pi5/engine/kernels_iq.S#L50-L118). The codebook lookup has already unpacked the weight values into `v3` and `v4`.
+
+```asm
+ldp     q5, q6, [x13], #32
+movi    v7.4s, #0
+sdot    v7.4s, v3.16b, v5.16b
+sdot    v7.4s, v4.16b, v6.16b
+addv    s7, v7.4s
+```
+
+**A separate Pi calculation with a known input.** We used the first gate row of expert 140 and a test vector containing 1 through 32 followed by 4,064 zeros. The original route log identifies the experts. We supplied this vector to check the arithmetic independently of the original hidden state.
+
+| Operation | Result on this test |
+| --- | --- |
+| `ldp` and `movi` | Load 32 signed activation bytes and clear four accumulators |
+| First `sdot` | Accumulate 16 products into four lanes → `−16, 0, −76, −56` |
+| Second `sdot` | Add the next 16 products → `−154, 0, −290, 198` |
+| `addv` | Sum the lanes → `−246` |
+| [Correct and scale](08-intellect4-pi5/engine/kernels_iq.S#L87-L118) | The first gate output is `−0.21072219`, matching the NumPy reference |
+
+The [SwiGLU kernel](08-intellect4-pi5/engine/kernels_q8.S#L437-L489) combines the gate and up vectors. The down projection returns 4,096 values. The engine [weights and adds](08-intellect4-pi5/engine/router.S#L547-L574) each routed contribution, then adds the shared expert. Finding an expert in a trace tells us it participated. Measuring its effect on the answer takes a separate experiment.
+
+<details>
+<summary>Reproduce the gate calculation on a Pi 5</summary>
+
+From the repository root, with NumPy, GNU binutils and the [published store](kit/#obtain-the-local-weights) assembled locally, set `STORE` to the path of the `.store` file. This reads just the first 800-byte gate row and checks its digest before running the assembly test harness.
+
+```sh
+cd 08-intellect4-pi5
+make build/test_kernels
+PYTHONPATH=tests python3 - "$STORE" <<'PY'
+import hashlib, struct, sys
+from pathlib import Path
+import numpy as np
+import test_kernels as k
+
+with open(sys.argv[1], "rb") as store:
+    store.seek(67281649664)
+    row = store.read(800)
+assert hashlib.sha256(row).hexdigest() == "7cce9810e977772ccac3905bb3594a54a969f2f239cec7b002d447f47ddd33c6"
+x = np.zeros(4096, dtype="<f4")
+x[:32] = np.arange(1, 33)
+client = k.KernelHarnessClient(Path("build/test_kernels"))
+try:
+    result = client.call(4, struct.pack("<II", 4096, 1) + x.tobytes() + row)
+finally:
+    client.close()
+q, scales, values, sums = k.quantize_q8_K_ref(x)
+assert result[:-4] == q
+expected = k.gemv_iq1_s_q8_K_ref(row, scales, values, sums, 4096, 1)
+assert result[-4:] == expected.tobytes()
+print("First gate output", expected[0])
+PY
+```
+
+</details>
 
 ## Inspect an answer
 
@@ -448,7 +534,7 @@ Before compressing the weights, we measured how the model used them. After six c
 | [Manim script about edge coloring](08-intellect4-pi5/calibration/2026-12-20/manim.json) | 1 | 8 |
 | [Diversified corpus including Chinese](08-intellect4-pi5/calibration/2026-12-20/first-complete/coverage.json) | 8 | **0** |
 
-Cree and Dakota each supplied one of the last two missing experts in layer 41. By the end, **all 11,008 experts** had usable samples for all three projections. Some had only one sample. The sequence tells us when coverage arrived. It cannot tell us whether an expert specializes in a language. [Datasets and calibration details](INTELLECT4-NOTES.md#which-experts-did-the-probes-reach)
+Cree and Dakota each supplied one of the last two missing experts in layer 41. By the end, **all 11,008 experts** had usable samples for all three projections. Some had only one sample. These were the inputs that closed the gaps in this run. Other texts could reach the same experts. Coverage alone establishes neither language specialization nor quantization quality. [Datasets and calibration details](INTELLECT4-NOTES.md#which-experts-did-the-probes-reach)
 
 ## What would it mean to own your intelligence?
 
