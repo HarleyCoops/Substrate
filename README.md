@@ -16,13 +16,21 @@
 
 # Substrate
 
-**Run a mixture-of-experts (MoE) model on a small device. Follow one answer down to the CPU instructions.**
+**Preserve the computation before you know what you need to learn from it.**
 
-Substrate is an open inference and interpretability engine. On `intellect39-1`, a Raspberry Pi 5 with 16 GB of RAM, our [handwritten ARM64 assembly](08-intellect4-pi5/engine/) runs all 43 layers of Prime Intellect’s **INTELLECT-4 284B**. You can record which experts ran, inspect the arithmetic inside one of them, test a weight edit and undo it.
+When a model makes a mistake, the evidence often arrives late. A tool rejects a call, a test fails or a person corrects an answer. By then the inference engine may have reused the memory that held the activations. We want to keep those values, connect them to the outcome and learn which correction should carry over to the next task.
+
+Substrate is an open engine for running and studying mixture-of-experts (MoE) models on small devices. On `intellect39-1`, a Raspberry Pi 5 with 16 GB of RAM, our [handwritten ARM64 assembly](08-intellect4-pi5/engine/) runs all 43 layers of Prime Intellect’s **INTELLECT-4 284B**. You can follow a prediction down to the CPU instructions, [change one expert and undo the edit](#one-question-one-edit-one-rollback).
 
 **[Build the kit](kit/)** · **[Get INTELLECT-4 in SUBI4ST on Hugging Face](https://huggingface.co/HarleyCooper/INTELLECT-4-Substrate-Store)** · [Explore one expert in JSON Crack](https://jsoncrack.com/editor?json=https://raw.githubusercontent.com/HarleyCoops/Substrate/main/kit/expert-140.json)
 
-**[Substrate Outpost](https://github.com/HarleyCoops/Substrate-Outpost)** is the companion deployment platform. It runs the quantized model, Prime Agent and its tools together on one rented Blackwell GPU. Pick a tool call in Outpost to see which experts helped generate it. Use Substrate to study how an expert computes its contribution. [Watch the agent loop](#watching-an-agent-call-a-tool) or [follow a token through expert 140](#following-a-token-inside-a-single-expert).
+## What can one inference teach the next?
+
+On the Pi, we can ask why the model picked [`6` instead of `U` in the Wow! signal](#where-intellect-4-got-the-wow-signal-wrong). We can hold the prompt fixed, change a single expert’s weights and measure how the prediction moves. The harder question is **when should that correction apply again?** Our [conditional editing experiment](#is-failure-all-you-need) shows how easily a useful edit can also fire on unrelated prompts.
+
+**[Substrate Outpost](https://github.com/HarleyCoops/Substrate-Outpost)** runs the quantized model, Prime Agent and its tools together on one GPU. It records the computation behind each action and what happened next. In [five GSM8K questions](https://github.com/HarleyCoops/Substrate-Outpost#five-right-answers-two-rejected-calls), the agent recovered from a rejected Python call on question 3, then made the same mistake in a fresh session on question 5. It got **all five final answers right**.
+
+We want to turn these histories into training examples. Keep the first attempt, the feedback, the retry and the independent grade together. Then test whether a new instruction, a remembered correction or a reversible change inside an expert prevents the mistake on unseen tasks. [Watch the agent call a tool](#watching-an-agent-call-a-tool) · [Follow a token through expert 140](#following-a-token-inside-a-single-expert)
 
 ## How a Pi with 16 GB of RAM runs a 67.91 GB model
 
@@ -107,9 +115,9 @@ The context grew every time the tool returned. The action stayed the same. **Did
 
 [Outpost’s live observer](https://github.com/HarleyCoops/Substrate-Outpost/blob/main/OBSERVATIONS.md) follows the inference worker across chat, tool calls and benchmarks. For a tool call starting at token $t$, we start with the forward pass at $t-1$ that predicted it. We align the rest of the call the same way and join it to the tool’s result. This lets us ask whether the model became more certain about repeating an action as the context filled.
 
-For a smaller pilot, [the GSM8K runner](https://github.com/HarleyCoops/Substrate-Outpost/blob/main/gsm8k.py) gives each question to a fresh Prime Agent session. INTELLECT-4 runs on the same GPU host as the harness. The agent can call Python to check arithmetic. The controller keeps the answer key and grades the final number separately from tool success. A correct calculation can still answer the wrong question.
+On one 96 GB Blackwell GPU, [the GSM8K runner](https://github.com/HarleyCoops/Substrate-Outpost/blob/main/gsm8k.py) gave each problem to a fresh Prime Agent session. The controller held the answer key. Outpost saved the expert vectors across all 43 layers and the full vocabulary logits for **2,529 predictions**. That lets us return to [the first token where the rejected call and the successful retry diverged](https://github.com/HarleyCoops/Substrate-Outpost#the-first-token-that-changed), even after the worker shut down.
 
-On a compatible Outpost, run `./outpost watch --layer 42` in one terminal and `./outpost gsm8k --count 3` in another. The display samples measured forward positions across 43 layers. At the selected layer, it shows each expert’s strongest SwiGLU channel and that channel’s share of the energy. The JSON view also gives a seven-bin histogram of the 2,048 channel magnitudes. The optional archive can retain full vectors around repeated calls. The current CUDA observer copies intermediate values to the worker CPU for measurement. Moving the reductions onto the GPU is a future optimization. The historical daemon exposes routes only. The new observer still needs a Blackwell parity and timing run.
+On a running Outpost, use `./outpost watch --layer 42` in one terminal and `./outpost gsm8k --count 5` in another. The display samples live positions and shows each expert’s strongest SwiGLU channel and its share of the energy. The JSON view includes a seven-bin histogram of channel magnitudes. [Full capture](https://github.com/HarleyCoops/Substrate-Outpost/blob/main/OBSERVATIONS.md#full-capture-on-the-worker) runs by default on new workers even with the display closed. Keep a private checkpoint or dedicated volume before releasing the GPU. The earlier routes-only recordings lack those vectors.
 
 ## Inside expert 140
 
@@ -636,7 +644,9 @@ Imagine an accountant tracing a single invoice from the first line of text to a 
 
 Now suppose the model misses a duplicate charge. Faster loading won’t correct that decision. [FailureIsAllYouNeed](https://github.com/HarleyCoops/FailureIsAllYouNeed) studies how to replay a failure and test a proposed change to the weights. [KimiBrainSurgery](https://github.com/HarleyCoops/KimiBrainSurgery) studies how to limit the damage an edit can do to other decisions. Both tested small game-playing networks. Applying those methods to INTELLECT-4 remains an open question.
 
-Our goal is for people and companies to keep their own task histories, private sessions and verified improvements on hardware they control. **The Pi can already run the model and show which experts it used.** The next step is to put those observations to work.
+Our goal is for people and organizations to own their task histories and the improvements learned from them. An accountant could keep a correction for one client, test it on later invoices and remove it without changing the base model. Each saved change should carry the evidence for keeping it, the cases where it failed and a way to roll it back.
+
+**What would count as lasting learning?** Start a new session without the original conversation. Test whether the error returns after other tasks, whether the correction transfers to unfamiliar examples and whether it breaks previously correct answers. [Outpost’s proposed reinforcement learning environment](https://github.com/HarleyCoops/Substrate-Outpost#how-this-could-become-an-rl-environment) would make those tests repeatable. Today, saving a trace leaves the model’s weights unchanged.
 
 [**Can overnight GPU traces make the next Pi tool call faster?**](08-intellect4-pi5/agent/GPU-TRACE-EXPERIMENT.md) **Tested ([Dec 26 cache-slab wall](#dec-26--the-16-gb-cache-slab-wall-on-the-pi)).** Replaying all `12` held-out Pi tasks (`2,806,782` selections, verified to `0` blocks and `0` bytes against hardware) falsified offline GPU-trace steering (`Condition D`) at `2 GiB` (`Condition B` saved `-4.15%`, while pre-prefill lookahead wasted `+91.4 GiB` `measured`), and hardware slab scaling uncovered the `7.48 GiB` shared-weight page-cache wall on the `16 GB` Pi 5.
 
