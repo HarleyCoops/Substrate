@@ -22,7 +22,7 @@ Substrate is an open inference and interpretability engine. On `intellect39-1`, 
 
 **[Build the kit](kit/)** · **[Get INTELLECT-4 in SUBI4ST on Hugging Face](https://huggingface.co/HarleyCooper/INTELLECT-4-Substrate-Store)** · [Explore one expert in JSON Crack](https://jsoncrack.com/editor?json=https://raw.githubusercontent.com/HarleyCoops/Substrate/main/kit/expert-140.json)
 
-**[Substrate Outpost](https://github.com/HarleyCoops/Substrate-Outpost)** is the companion deployment platform. It runs the quantized model, Prime Agent and its tools together on one rented Blackwell GPU. Pick a tool call in Outpost to see which experts helped generate it. Use Substrate to study how an expert computes its contribution.
+**[Substrate Outpost](https://github.com/HarleyCoops/Substrate-Outpost)** is the companion deployment platform. It runs the quantized model, Prime Agent and its tools together on one rented Blackwell GPU. Pick a tool call in Outpost to see which experts helped generate it. Use Substrate to study how an expert computes its contribution. [Watch the agent loop](#watching-an-agent-call-a-tool) or [follow a token through expert 140](#following-a-token-inside-a-single-expert).
 
 ## How a Pi with 16 GB of RAM runs a 67.91 GB model
 
@@ -83,22 +83,117 @@ The arithmetic answer stayed the same, though its first-token probability shifte
 
 It’s slow. On this run, the Pi took 28 seconds to process the arithmetic prompt and another 13.5 seconds to generate the two answer tokens.
 
+## Watching an agent call a tool
+
+**Can an agent repeat the same action while the computation behind it changes?** On MBPP problem 83, INTELLECT-4 made 18 consecutive Python calls with the same arguments, the same result and the same 152 generated tokens. Comparing neighbors gives 17 pairs. At every token we compared the six expert IDs in each of the 40 learned-routing layers.
+
+| Problem 83 · preliminary routing observation | Result |
+| --- | ---: |
+| Aligned comparisons · 17 × 152 × 40 | 103,360 |
+| Learned expert sets that changed | 91.1% |
+| Experts retained on average | 3.32 of 6 |
+| Hash-routed sets that changed in layers 0–2 | 0.0% |
+
+The context grew every time the tool returned. The action stayed the same. **Did different experts produce the same combined direction?** The original trace recorded selections. To answer that question we need the vectors they contributed.
+
+<p align="center">
+  <a href="https://mermaid.ink/svg/pako:eNpVk1uP2jAQhf-KlX0NLbflpmoloICQogp1U15KHybxBCwcO7LNsnTFf-_YENLNk33O-WbGifMR5ZpjNGFRIfU5P4BxLJ3tFGPT37toukflmAN73EV_WKv1wmakrn-kiyRZzNNW_1tmvr4kOgfJVptfFPLkLCRTSqZaS0amvDtpcJbk_Dwp5sgNBaZVhYozg_Yk3T26vLVr6q2IWhngyEDZM5qm5BdyN35aKfYqtLOhrNNHVCy7sLBohvP5JEznfZtrahwAoCEgd-INnNDK3okktN_45SYsF8TOdVmBQYbvFRrX4PQGlUJZs4sArP2BsZJwYWfhDiGsFcFc1Mddh-DWT4XWsVwrZ7Rs6tJGsgzy4z2fS7D2OxZMijdkhZBy8oRQdIo8tkQecfL03B11sizOtdRm8tRpd7P-4BNaItiTqWk-LIbIH3RnPOoPhzXdHvWK3ugT7fycN7Qoij4fP9C8P-LdcY0Oxj1sD-5mi4OlO2bgMnlmvUc9No1ncRov41U4T6Mn8SZe1IM28jrehv47FcUsKtGUIDhd4o_IHbAM1zkDi94MwhaMgEyiDRn_GvdGn5RHIj89PT4rhcK5nzrog_aQj7teL-hrLKEU8uKNKdWStfwq_oZ2nWH1Hl3j_36j0MqAOr5WkAu1p313QAFF_1sj9fokVcD5bdvp0vbgSplARreIFGdOeL1e_wFcVybq?bgColor=ffffff">
+    <img src="assets/intellect4/outpost-tool-loop.png" width="510" alt="INTELLECT-4 calls a tool, receives the result and continues. Aligned tool tokens lead to comparisons of expert activity and a planned replay test.">
+  </a><br>
+  <sub>Open the diagram in Mermaid Ink</sub>
+</p>
+
+*Blue shows the agent run. Green shows what we compare. The dashed steps are a proposed intervention experiment.*
+
+[Outpost’s live observer](https://github.com/HarleyCoops/Substrate-Outpost/blob/main/OBSERVATIONS.md) follows the inference worker across chat, tool calls and benchmarks. For a tool call starting at token $t$, we start with the forward pass at $t-1$ that predicted it. We align the rest of the call the same way and join it to the tool’s result. This lets us ask whether the model became more certain about repeating an action as the context filled.
+
+For a smaller pilot, [the GSM8K runner](https://github.com/HarleyCoops/Substrate-Outpost/blob/main/gsm8k.py) gives each question to a fresh Prime Agent session. INTELLECT-4 runs on the same GPU host as the harness. The agent can call Python to check arithmetic. The controller keeps the answer key and grades the final number separately from tool success. A correct calculation can still answer the wrong question.
+
+On a compatible Outpost, run `./outpost watch --layer 42` in one terminal and `./outpost gsm8k --count 3` in another. The display samples measured forward positions across 43 layers. At the selected layer, it shows each expert’s strongest SwiGLU channel and that channel’s share of the energy. The JSON view also gives a seven-bin histogram of the 2,048 channel magnitudes. The optional archive can retain full vectors around repeated calls. The current CUDA observer copies intermediate values to the worker CPU for measurement. Moving the reductions onto the GPU is a future optimization. The historical daemon exposes routes only. The new observer still needs a Blackwell parity and timing run.
+
 ## Inside expert 140
 
 [**Open the calculation in JSON Crack**](https://jsoncrack.com/editor?json=https://raw.githubusercontent.com/HarleyCoops/Substrate/main/kit/expert-140.json) · [View or download the graph data](kit/expert-140.json) · [Read the expert loop](08-intellect4-pi5/engine/router.S#L470-L574)
 
 At [position 4,262 in the Wow! run](08-intellect4-pi5/pi/results/2026-12-21-wow/position-4262.csv#L43), layer 42 selected `140, 227, 153, 63, 194, 144`. Follow expert 140 from its gate weights at byte offset `67,281,649,664` in the published store to the instructions on the Pi. The engine runs directly on the ARM64 CPU under Linux, without a C runtime.
 
-```mermaid
-flowchart LR
-    A["Layer 42 · router"] --> B["Expert 140 · cache or NVMe"]
-    B --> C["Gate · IQ1_S"]
-    B --> D["Up · IQ1_S"]
-    C --> E["Clamped SwiGLU"]
-    D --> E
-    E --> F["Down · IQ2_XXS"]
-    F --> G["Weight and add"]
+### Following a token inside a single expert
+
+The **router** chooses six experts and gives each a mixture weight. The **gate inside expert 140** controls which of its 2,048 intermediate channels pass a signal. Those are two different decisions. For one token, let $x$ be the 4,096 values entering the expert and define $E(v)=\sum_i v_i^2$. The six labels below mark places where we can measure that quantity.
+
+<p align="center">
+  <a href="https://mermaid.ink/svg/pako:eNp1k99u0zAUxl_lKL3EFUka2qRCk0Y7WqRVlRpCJ1EunMRuozpx5Dhry1QJBkhc8zLc8yh7EmwnXZnEcmV__n3fOfGfOyvhKbGGYFHGd8kGCwnv36wKgJuPK-vq4f4L_PkN74qylrB_HYuXFx6ygz7cYlaTamV9gm73AiYN-1WzEyyJAV1ke_4ZNJmGjhr6XtNR-Rw7MWyo2BEuAUtwbINeliU7QJhdRy0YGXCkQYbzEuom8uHnL8cGyZWvBUMDTpvq33T1cJdNrqPnOhg1vB5OzXDcWL9r65jviv_th6bHhl429A9TKMGMQHyAXYss1OKC15IIE7Ik2XojgXIBjmeftnWpyaUZzhQ_41dQ1XmbMFfKXG6IAJrdNjv-Aip1gCQ9-WeaSxiuqjGhEOOKKJaxYYdg6tAEVVLwLRl2Xrm-E8co4YyLYcex3djrP7Gu1Zm21nRAByR9tDqB7w0GJ6vt92jPbxe7uyyVm6Fb7p9k4XrfRlFKvTR4jEo8P3WDU1Q_6BH73AXcoAmK0Nj8xVkN0QhN0RLNTItnfYHmutCqsBBYORE5zlJ1ye8stWG5ue46Ry8a4QMWGY4ZqQwT42S7FrwutMXSbapPsywryEi3Z_S-PUgDV-uUF_ItzjN20AuXKoud5DD7bMo5g3JvHdE_z8yUErjYhiVOsmKt5m5fAYV6j2ep5ympxGnaTB1XTTcyZ9c4Jky3K0VNjsfjX3CWMHY?bgColor=ffffff">
+    <img src="assets/intellect4/expert-140-energy.png" width="470" alt="Input E0 splits into gate E1 and up E2 before clamped SwiGLU E3, down E4 and scaling E5. The other experts join at the sum.">
+  </a><br>
+  <sub>Open the diagram in Mermaid Ink</sub>
+</p>
+
+The [gate](08-intellect4-pi5/engine/router.S#L489-L499) and [up](08-intellect4-pi5/engine/router.S#L501-L511) projections read the same input. The [ARM64 SwiGLU kernel](08-intellect4-pi5/engine/kernels_q8.S#L437-L482) caps the gate above 10 and clips the up signal on both sides. Then it multiplies corresponding channels.
+
+```math
+g=W_{\mathrm{gate}}x, \quad u=W_{\mathrm{up}}x, \quad
+a_i=\min(g_i,10), \quad b_i=\max(-10,\min(u_i,10))
 ```
+
+```math
+h_i=\underbrace{\frac{a_i}{1+e^{-a_i}}}_{\mathrm{SiLU}(a_i)}\,b_i,
+\qquad y=W_{\mathrm{down}}h, \qquad c_{140}=w_{140}y
+```
+
+### Move the signal one channel
+
+We sent three hand-picked channels through the Pi’s compiled kernel. All three got the same up signal. The gate alone changed.
+
+| Gate | Up | SwiGLU output | Squared output |
+| ---: | ---: | ---: | ---: |
+| −2 | 2 | −0.476812 | 0.227349 |
+| 0 | 2 | 0 | 0 |
+| +2 | 2 | 3.523188 | 12.412854 |
+
+The positive channel carried **98.2%** of the output energy. Now hold the gate fixed at $[-2,2]$ and move the up signal from $[2,0]$ to $[0,2]$. The gate energy stays at 8 and the up energy stays at 4. Output energy rises from **0.227349 to 12.412854**, a **54.6×** change. Measuring only the two input totals would miss the effect of channel alignment.
+
+### Which numbers change as the model answers?
+
+We can inspect both the distribution of the stored parameters and the distribution of their contributions. The first gate row of expert 140 contains 4,096 decoded IQ1_S weights. We counted **1,965 negative and 2,131 positive**, ranging from −0.076153 to +0.080981. These weights stay fixed during ordinary inference. Each token changes the input, so the products $W_{ij}x_j$ can have a different distribution even when the engine reads the same row.
+
+We ran two controlled inputs through **all three of expert 140’s actual matrices** on the Pi. Both contained the numbers 1 through 32 and zeros elsewhere. We moved the nonzero values over by 32 places. These probes use the published weights and synthetic inputs. The Wow! trace supplies the expert identity only.
+
+| ARM64 measurement | Input indices 0–31 | Input indices 32–63 |
+| --- | ---: | ---: |
+| E₀ · input | 11,440 | 11,440 |
+| E₁ · gate | 18,745.32 | 17,785.63 |
+| E₂ · up | 18,877.14 | 20,252.44 |
+| E₃ · SwiGLU | 92,166.17 | 139,125.21 |
+| Strongest SwiGLU channel, zero-based | 783 | 408 |
+| Share of E₃ in the ten strongest channels | 35.116% | 28.943% |
+| E₄ · down | 318,756.67 | 494,042.36 |
+| E₅ · example mixture weight 0.25 | 19,922.29 | 30,877.65 |
+
+The [down projection](08-intellect4-pi5/engine/router.S#L521-L531) returns 4,096 values. The [weighted accumulation](08-intellect4-pi5/engine/router.S#L547-L570) scales them by $w$, so $E_5=w^2 E_4$. We chose 0.25 for the example. It leaves one-sixteenth of the down energy.
+
+[Reproduce the measurements](kit/expert_energy.py) from the repository root on a Pi 5 with NumPy. Without a store argument the script runs the small gate experiments. With the [released store](kit/#obtain-the-local-weights), it checks the three matrix hashes before calling the assembly kernels.
+
+```sh
+make -C 08-intellect4-pi5 build/test_kernels
+python3 kit/expert_energy.py "$STORE"
+```
+
+### When the experts meet
+
+Let $A$ and $B$ be two weighted outputs. The interaction term gives us a direct test of reinforcement and cancellation.
+
+```math
+E(A+B)=E(A)+E(B)+2(A\cdot B)
+```
+
+For example, $[3,4]$ and $[3,4]$ each have energy 25 and together have energy 100. Reverse the second vector to $[-3,-4]$ and the sum has energy zero. With six routed experts and [one shared expert](08-intellect4-pi5/engine/router.S#L583-L670), there are 21 pairs per layer. We can measure all of them before comparing the combined output with the residual stream.
+
+That gives us a test for problem 83. If the expert IDs change but the summed outputs stay aligned, compare the shared branch, the pairwise cross terms and the dominant channels. If the summed outputs diverge but the residuals remain aligned, look at how much of the previous state passes through. If neither stays stable, follow the token probabilities and attention path.
+
+**Magnitude alone cannot establish causation.** A small change can flip a close token decision. For [Failure Is All You Need](#is-failure-all-you-need), the next test is to replay the same prefix, change one contribution, measure the token margin and tool outcome, then roll back and check unrelated prompts. How little of the computation must change to break the loop?
+
+<details>
+<summary>From the first gate row to the ARM64 instructions</summary>
 
 Here are five instructions from the [gate and up kernel](08-intellect4-pi5/engine/kernels_iq.S#L50-L118). The codebook lookup has already unpacked the weight values into `v3` and `v4`.
 
@@ -122,8 +217,7 @@ addv    s7, v7.4s
 
 The [SwiGLU kernel](08-intellect4-pi5/engine/kernels_q8.S#L437-L489) combines the gate and up vectors. The down projection returns 4,096 values. The engine [weights and adds](08-intellect4-pi5/engine/router.S#L547-L574) each routed contribution, then adds the shared expert. Finding an expert in a trace tells us it participated. Measuring its effect on the answer takes a separate experiment.
 
-<details>
-<summary>Reproduce the gate calculation on a Pi 5</summary>
+**Reproduce the gate calculation on a Pi 5**
 
 From the repository root, with NumPy, GNU binutils and the [published store](kit/#obtain-the-local-weights) assembled locally, set `STORE` to the path of the `.store` file. This reads just the first 800-byte gate row and checks its digest before running the assembly test harness.
 
